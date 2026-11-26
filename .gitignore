@@ -6,3 +6,4 @@ node_modules/
 assets/*.wav
 assets/*.mp3
 __pycache__/
+dati/loudness-cache.json

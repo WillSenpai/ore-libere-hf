@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {misura} from './audio-livelli.mjs';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const J = (p) => JSON.parse(fs.readFileSync(path.join(DIR, p), 'utf8'));
 const CAP = J('dati/caption.json'), SFXL = J('dati/sfx.json');
@@ -763,11 +764,19 @@ const VOCE_START = VOFF, VOCE_DUR = VOCE_DUR_N, PARLATO = [Math.max(0, VOFF - 0.
 const DUCK = {version: 1, lanes: [{target: 'volume', points: [
   ...(PARLATO[0] > 0.2 ? [{t: 0, v: 1}, {t: f3(PARLATO[0] - 0.12), v: 1}] : []), {t: Math.max(0, PARLATO[0]), v: 0.25}, {t: PARLATO[1], v: 0.25}, {t: f3(PARLATO[1] + 0.45), v: 1}]}]};
 const LIV = {accento: -13, normale: -18, tenue: -24};
+// ---- livelli audio, calcolati dalle misure dei file (audio-livelli.mjs) e non scritti a mano.
+// MASTER: guadagno unico su voce, musica ed effetti perché il video esca a OBIETTIVO_LUFS. La voce è mono e nel
+// video suona su entrambi i canali: in stereo misura circa +3 dB (era la causa dei -11,2 LUFS delle prove v4.5-v4.7).
 // Musica (William, 26/11/2026): «Quirky Dog» di Kevin MacLeod (incompetech.com), CC BY 4.0, tempo originale,
-// normalizzata a -24 LUFS. Volume 0,56 la porta a circa -29 LUFS, 15 LU sotto la voce (-14,2): William l'ha voluta
-// un po' più alta dell'anteprima (-32). Niente ducking: la voce copre tutto il video e il volume fisso è prevedibile.
+// MUSICA_LU_SOTTO_VOCE sotto la voce, un po' più alta dell'anteprima (18). Niente ducking: la voce copre tutto il video.
 // Credito obbligatorio nella descrizione del post: vedi ../ore-libere-v0/audio/musica/candidati/LICENZE.md
-const MUSICA_VOL = 0.56;
+const OBIETTIVO_LUFS = -14, MUSICA_LU_SOTTO_VOCE = 15;
+const VOCE_FILE = 'assets/voce-montata.wav', MUSICA_FILE = 'assets/musica-quirky-dog.wav';
+const VOCE_L = misura(path.join(DIR, VOCE_FILE)), MUSICA_L = misura(path.join(DIR, MUSICA_FILE));
+const MASTER_DB = OBIETTIVO_LUFS - VOCE_L.stereo, MASTER = 10 ** (MASTER_DB / 20);
+const VOCE_VOL = f3(MASTER);
+const MUSICA_VOL = f3(10 ** ((OBIETTIVO_LUFS - MUSICA_LU_SOTTO_VOCE - MUSICA_L.stereo) / 20));
+console.log(`audio: voce ${VOCE_L.i.toFixed(1)} LUFS (${VOCE_L.canali === 1 ? 'mono' : 'stereo'}, in stereo ${VOCE_L.stereo.toFixed(1)}) · master ${MASTER_DB.toFixed(2)} dB · voce ${VOCE_VOL} · musica ${MUSICA_VOL} (${(OBIETTIVO_LUFS - MUSICA_LU_SOTTO_VOCE)} LUFS)`);
 const SFX = [ // [suono, istante, livello, durata massima, nota]
   ['whoosh03', 6.3, 'normale', null, 'uscita verso il calendario'],
   ['fastswish', T.n168 - 0.3, 'tenue', null, 'il calendario si chiude'], ['hud01', T.n168, 'tenue', null, 'la griglia si alza'],
@@ -809,7 +818,7 @@ const SFX_AP = [
   let lane = corsie.findIndex((fine) => fine <= t);
   if (lane < 0) { corsie.push(0); lane = corsie.length - 1; }
   corsie[lane] = t + dur;
-  const vol = Math.min(3.98, 10 ** ((LIV[liv] - (s.peak ?? -6)) / 20));
+  const vol = Math.min(3.98, MASTER * 10 ** ((LIV[liv] - (s.peak ?? -6)) / 20));   // stesso master della voce
   audioHTML += `      <audio id="sfx${String(i).padStart(2, '0')}-${k}" class="clip" src="${s.file}" data-start="${f3(t)}" data-duration="${dur}" data-track-index="${12 + lane}" data-volume="${vol.toFixed(3)}"${dmax ? ' data-fade-out="0.4"' : ''} data-label="${nota}"></audio>\n`;
 });
 
@@ -840,8 +849,8 @@ ${host('finale', FI.start, FI.dur, 5)}
 ${host('emoji', 0, DUR, 6)}
 ${host('caption', 0, DUR, 7, 'captions')}
 ${host('grana', 0, DUR, 8)}
-      <audio id="voce" class="clip" src="assets/voce-montata.wav" data-start="${VOCE_START}" data-duration="${VOCE_DUR}" data-track-index="10" data-volume="1"></audio>
-      <audio id="musica" class="clip" src="assets/musica-quirky-dog.wav" data-start="0" data-duration="${DURN}" data-track-index="11" data-volume="${MUSICA_VOL}" data-fade-in="0.3" data-fade-out="3"></audio>
+      <audio id="voce" class="clip" src="${VOCE_FILE}" data-start="${VOCE_START}" data-duration="${VOCE_DUR}" data-track-index="10" data-volume="${VOCE_VOL}"></audio>
+      <audio id="musica" class="clip" src="${MUSICA_FILE}" data-start="0" data-duration="${DURN}" data-track-index="11" data-volume="${MUSICA_VOL}" data-fade-in="0.3" data-fade-out="3"></audio>
 ${audioHTML}    </div>
     <script>
       const tl = gsap.timeline({ paused: true });

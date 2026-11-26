@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "npx --yes hyperframes@0.9.86 preview",
     "check": "npx --yes hyperframes@0.9.86 check",
-    "render": "npx --yes hyperframes@0.9.86 render",
-    "publish": "npx --yes hyperframes@0.9.86 publish"
+    "render": "npx --yes hyperframes@0.9.86 render && node verifica-render.mjs",
+    "publish": "npx --yes hyperframes@0.9.86 publish",
+    "verifica-render": "node verifica-render.mjs"
   }
 }
