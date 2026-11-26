@@ -715,7 +715,92 @@ const PILL = ARANCIO_T, SU_PILL = '#fffdf8', GHOST = 0.38;
 const d0 = M(SCURO[0]) + 0.25, d1 = M(SCURO[1]) + 0.3;
 const scuro = (t) => t >= d0 && t < d1;
 const base = (w, t) => (w.k ? (scuro(t) ? '#f3a26f' : ARANCIO_T) : (scuro(t) ? AVORIO : NERO));
-let wi = 0;                                                    // le parole dei gruppi seguono CAP.words in ordine
+// ---- accenti tipografici (v4.8, 26/11/2026): dati/accenti-caption.json. Al massimo uno per caption, sopra lo stile
+// base; tecniche della libreria motion-knowledge (playlist Smertimba: rullo, divisione, tracking, flicker, ordine
+// casuale, typewriter). Regola: la parola resta leggibile mentre la dici e nessuna parola detta sparisce.
+const ACC = J('dati/accenti-caption.json').accenti;
+for (const a of ACC) if (!CAP.groups.some((g) => g.id === a.gruppo && (!a.parole || a.parole.every((p) => g.words.some((w) => w.t === p)))))
+  throw new Error(`accenti-caption: ${a.gruppo} ${a.parole || ''} non corrisponde alle caption`);
+const accentoDi = (g, w) => ACC.find((a) => a.gruppo === g.id && a.parole && a.parole.includes(w.t));
+const rampaUscita = (g) => ACC.some((a) => a.gruppo === g.id && a.tecnica === 'spegni-rampa');
+const lettere = (s) => Array.from(s);
+const semeRnd = (seme) => { let a = seme >>> 0 || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >>> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; };
+const ordineCasuale = (n, seme) => { // rango di ogni lettera, deterministico (Randomize Order con seme fisso)
+  const r = semeRnd(seme), idx = [...Array(n).keys()];
+  for (let i = n - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [idx[i], idx[k]] = [idx[k], idx[i]]; }
+  const rango = Array(n); idx.forEach((f, k) => (rango[f] = k)); return rango;
+};
+const RULLO = 6, RULLO_FINE = -((RULLO - 1) / RULLO) * 100; // cifre per colonna del rullo; yPercent dell'ultima cifra
+function txInterno(g, w, j) {
+  const a = accentoDi(g, w), id = `${g.id}t${j}`;
+  if (!a && !rampaUscita(g)) return w.t;
+  if (a?.tecnica === 'dividi') return `<span id="${id}a" class="mA">${w.t}</span><span id="${id}b" class="mB" aria-hidden="true">${w.t}</span>`;
+  if (a?.tecnica === 'rimpicciolisce') return w.t;
+  return lettere(w.t).map((c, i) => {
+    if (a?.tecnica === 'rullo') { // colonna di cifre: le lettere pari arrivano dall'alto, le dispari dal basso
+      const d = Number(c), altre = [...Array(RULLO - 1)].map((_, k) => (d + 3 * (k + 1) + i) % 10);
+      const col = i % 2 === 0 ? [d, ...altre] : [...altre, d];
+      return `<span class="ch rl"><span id="${id}c${i}" class="col">${col.map((x) => `<span>${x}</span>`).join('')}</span></span>`;
+    }
+    return `<span id="${id}c${i}" class="ch">${c}${a?.tecnica === 'macchina' ? `<span id="${id}k${i}" class="cur"></span>` : ''}</span>`;
+  }).join('');
+}
+function accentua(g, w, j, ws, we, v) {
+  const a = accentoDi(g, w); if (!a) return;
+  const id = `${g.id}t${j}`, n = lettere(w.t).length, C = (i) => `#${id}c${i}`, c = (n - 1) / 2;
+  switch (a.tecnica) {
+    case 'rullo': // lettere-a-rullo-alternate: il fantasma mostra il numero giusto, poi le cifre rotolano e si fermano
+      for (let i = 0; i < n; i++) {
+        const alto = i % 2 === 0, parte = alto ? RULLO_FINE : 0, arriva = alto ? 0 : RULLO_FINE;
+        capTL.set0(C(i), {yPercent: arriva}).to(C(i), {yPercent: parte}, ws - 0.14, 0.01, 'none')
+          .to(C(i), {yPercent: arriva}, ws - 0.12 + i * 0.03, 0.3, 'expo.out');
+      }
+      break;
+    case 'dividi': // testo-diviso-meta-maschera: le due metà della parola si sfalsano e restano divise
+      capTL.set0(`#${id}a`, {x: 0, y: 0}).set0(`#${id}b`, {x: 0, y: 0})
+        .to(`#${id}a`, {x: a.dx, y: -a.dy}, ws + 0.06, 0.2, 'power4.out').to(`#${id}b`, {x: -a.dx, y: a.dy}, ws + 0.06, 0.2, 'power4.out');
+      break;
+    case 'tracking': // text-tracking-expansion / tracking-collapse-reveal: le lettere si allargano o si stringono dal centro
+      for (let i = 0; i < n; i++) capTL.set0(C(i), {x: 0}).to(C(i), {x: (i - c) * a.passo}, ws, a.durata, a.ease);
+      break;
+    case 'flicker': { // random-flicker-reveal al contrario: scatti casuali, poi resta attenuata (mai sotto a.minimo)
+      const r = ordineCasuale(n, 25);
+      for (let i = 0; i < n; i++) {
+        const t0 = ws + 0.12 + r[i] * 0.05;
+        capTL.set0(C(i), {opacity: 1});
+        [[a.minimo, 0], [1, 0.06], [a.minimo, 0.13], [1, 0.2], [a.finale, 0.3]].forEach(([o, dt]) => capTL.to(C(i), {opacity: o}, t0 + dt, 0.01, 'none'));
+      }
+      break;
+    }
+    case 'pezzetti': { // random-order-char-reveal: nel fantasma le lettere sono sparse, poi tornano al posto a caso
+      const r = ordineCasuale(n, 7), rnd = semeRnd(11);
+      for (let i = 0; i < n; i++) {
+        capTL.set0(C(i), {x: Math.round((rnd() - 0.5) * 22), y: Math.round((rnd() - 0.5) * 26), rotation: Math.round((rnd() - 0.5) * 40)})
+          .to(C(i), {x: 0, y: 0, rotation: 0}, ws - 0.04 + r[i] * 0.02, 0.18, 'back.out(1.8)');
+      }
+      break;
+    }
+    case 'lettere': // character-stagger: le lettere atterrano una alla volta, come si contano
+      for (let i = 0; i < n; i++) capTL.set0(C(i), {y: 12, opacity: 0.55}).to(C(i), {y: 0, opacity: 1}, ws + i * 0.05, 0.18, 'back.out(2)');
+      break;
+    case 'macchina': { // typewriter-blinking-cursor: la parola si «inchiostra» lettera per lettera con il cursore
+      const passo = Math.max(0.04, (v.end - v.start) / n);
+      for (let i = 0; i < n; i++) {
+        const K = `#${id}k${i}`, ti = ws + i * passo;
+        capTL.set0(C(i), {opacity: 0.3}).to(C(i), {opacity: 1}, ti, 0.01, 'none');
+        capTL.set0(K, {opacity: 0}).to(K, {opacity: 1}, ti, 0.01, 'none');
+        if (i + 1 < n) capTL.to(K, {opacity: 0}, ti + passo, 0.01, 'none');
+        else for (let t = ti + 0.25, on = false; t < we - 0.05; t += 0.25, on = !on) capTL.to(K, {opacity: on ? 1 : 0}, t, 0.01, 'none');
+      }
+      break;
+    }
+    case 'rimpicciolisce': // la parola si rimpicciolisce mentre la dici
+      capTL.set0(`#${id}`, {scale: 1}).to(`#${id}`, {scale: a.scala}, ws + 0.18, 0.5, 'power3.out');
+      break;
+    default: throw new Error(`accenti-caption: tecnica sconosciuta ${a.tecnica}`);
+  }
+}
+let wi = 0;                                                   // le parole dei gruppi seguono CAP.words in ordine
 CAP.groups.forEach((g, gi) => {
   const tempi = g.words.map((w) => {
     const v = CAP.words[wi++];
@@ -725,7 +810,7 @@ CAP.groups.forEach((g, gi) => {
   const testo = g.words.map((w) => w.t).join(' ');
   const fs_ = testo.length <= 20 ? 56 : testo.length <= 34 ? 50 : 46;
   capHTML += `    <div id="${g.id}" class="clip cap" data-start="${g.start}" data-duration="${f3(g.end - g.start)}" data-layout-allow-safe-zone style="font-size:${fs_}px"><div class="ci">` +
-    g.words.map((w, j) => `<span id="${g.id}w${j}" class="cw"><span id="${g.id}h${j}" class="hl"></span><span id="${g.id}t${j}" class="tx">${w.t}</span></span>`).join('') + '</div></div>\n';
+    g.words.map((w, j) => `<span id="${g.id}w${j}" class="cw"><span id="${g.id}h${j}" class="hl"></span><span id="${g.id}t${j}" class="tx">${txInterno(g, w, j)}</span></span>`).join('') + '</div></div>\n';
   const prima = g.start <= 0.05;
   g.words.forEach((w, j) => {
     const W_ = `#${g.id}w${j}`, Hl = `#${g.id}h${j}`, Tx = `#${g.id}t${j}`;
@@ -747,9 +832,15 @@ CAP.groups.forEach((g, gi) => {
       .to(Tx, {color: base(w, we)}, we + 0.06, 0.1, 'none');
     // di sera o di giorno a metà frase: il colore della parola segue lo sfondo
     for (const tc of [d0, d1]) if (we < tc && g.end > tc) capTL.to(Tx, {color: base(w, tc + 0.1)}, tc - 0.2, 0.4, 'power1.inOut');
-    // uscita a cascata verso l'alto
-    if (g.end < DURN - 0.05) capTL.to(W_, {opacity: 0, y: -22, filter: 'blur(4px)'}, g.end - 0.18 + j * 0.02, 0.16, 'power2.in');
+    accentua(g, w, j, ws, we, tempi[j]);
+    // uscita a cascata verso l'alto (o, per le frasi con «spegni-rampa», lettere che si spengono da sinistra a destra)
+    if (g.end < DURN - 0.05 && !rampaUscita(g)) capTL.to(W_, {opacity: 0, y: -22, filter: 'blur(4px)'}, g.end - 0.18 + j * 0.02, 0.16, 'power2.in');
   });
+  if (rampaUscita(g) && g.end < DURN - 0.05) { // char-fade-ramp-in-out, fase di uscita: parte dopo l'ultima parola detta
+    const el = g.words.flatMap((w, j) => lettere(w.t).map((_, i) => `#${g.id}t${j}c${i}`));
+    const t0 = Math.max(tempi.at(-1).end, g.end - 0.3), passo = Math.min(0.018, Math.max(0.005, (g.end - t0 - 0.1) / Math.max(1, el.length - 1)));
+    el.forEach((s, k) => capTL.set0(s, {opacity: 1}).to(s, {opacity: 0}, t0 + k * passo, 0.1, 'power1.in'));
+  }
 });
 if (wi !== CAP.words.length) throw new Error('caption: parole non usate');
 const caption = scene('caption', `
@@ -757,7 +848,14 @@ const caption = scene('caption', `
     .ci{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;text-align:center;row-gap:4px}
     .cw{position:relative;display:inline-block;margin:0 0.13em;transform-origin:50% 80%;isolation:isolate}
     .hl{position:absolute;left:-0.14em;right:-0.14em;top:0.02em;bottom:-0.02em;border-radius:0.2em;background:${PILL};transform-origin:0% 50%;z-index:-1;box-shadow:0 6px 18px rgba(210,85,29,0.35)}
-    .tx{position:relative;text-shadow:0 2px 0 rgba(18,16,16,0.06),0 10px 26px rgba(18,16,16,0.14)}`, capHTML, capTL);
+    .tx{position:relative;display:inline-block;transform-origin:50% 80%;text-shadow:0 2px 0 rgba(18,16,16,0.06),0 10px 26px rgba(18,16,16,0.14)}
+    .ch{position:relative;display:inline-block}
+    .rl{height:1.12em;overflow:hidden;vertical-align:top}
+    .col{display:block}
+    .col>span{display:block;height:1.12em}
+    .mA{display:inline-block;clip-path:inset(-20% -10% 50% -10%)}
+    .mB{position:absolute;left:0;top:0;display:inline-block;clip-path:inset(50% -10% -20% -10%)}
+    .cur{position:absolute;right:-0.07em;top:0.14em;bottom:0.12em;width:0.07em;border-radius:0.03em;background:currentColor}`, capHTML, capTL);
 
 // ================================================================ audio: voce, musica, un clip per effetto
 const VOCE_START = VOFF, VOCE_DUR = VOCE_DUR_N, PARLATO = [Math.max(0, VOFF - 0.05), f3(VOFF + VOCE_DUR_N + 0.05)];

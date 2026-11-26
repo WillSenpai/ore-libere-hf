@@ -1,0 +1,21 @@
+{
+  "nota": "Accenti tipografici sulle caption (v4.8, 26/11/2026): al massimo uno per caption, sopra lo stile base (fantasma, atterraggio, evidenziatore). Tecniche dalla libreria motion-knowledge (playlist Smertimba). Per togliere un accento basta cancellare la sua voce. «parole» = tutte le parole del gruppo con quel testo; senza «parole» l'accento vale per la frase intera.",
+  "accenti": [
+    {"gruppo": "c2", "parole": ["168"], "tecnica": "rullo", "rif": "lettere-a-rullo-alternate"},
+    {"gruppo": "c3", "parole": ["40"], "tecnica": "rullo", "rif": "lettere-a-rullo-alternate"},
+    {"gruppo": "c5", "parole": ["56"], "tecnica": "rullo", "rif": "lettere-a-rullo-alternate"},
+    {"gruppo": "c6", "parole": ["8"], "tecnica": "rullo", "rif": "lettere-a-rullo-alternate"},
+    {"gruppo": "c8", "parole": ["METÀ"], "tecnica": "dividi", "dx": 0, "dy": 6, "rif": "testo-diviso-meta-maschera"},
+    {"gruppo": "c13", "parole": ["25"], "tecnica": "rullo", "rif": "lettere-a-rullo-alternate"},
+    {"gruppo": "c13", "tecnica": "spegni-rampa", "rif": "char-fade-ramp-in-out"},
+    {"gruppo": "c15", "parole": ["47"], "tecnica": "rullo", "rif": "lettere-a-rullo-alternate"},
+    {"gruppo": "c16", "parole": ["TANTE"], "tecnica": "tracking", "passo": 5, "durata": 0.3, "ease": "power2.out", "rif": "text-tracking-expansion"},
+    {"gruppo": "c21", "parole": ["SPENTA"], "tecnica": "flicker", "minimo": 0.4, "finale": 0.6, "rif": "random-flicker-reveal"},
+    {"gruppo": "c22", "parole": ["PEZZETTI"], "tecnica": "pezzetti", "rif": "random-order-char-reveal"},
+    {"gruppo": "c27", "parole": ["INTERROMPE"], "tecnica": "dividi", "dx": 6, "dy": 2, "rif": "testo-diviso-meta-maschera"},
+    {"gruppo": "c28", "parole": ["UNA", "PER"], "tecnica": "lettere", "rif": "character-stagger"},
+    {"gruppo": "c29", "parole": ["MENO"], "tecnica": "tracking", "passo": -5, "durata": 0.35, "ease": "power3.out", "rif": "tracking-collapse-reveal"},
+    {"gruppo": "c34", "parole": ["SCRIVILO"], "tecnica": "macchina", "rif": "typewriter-blinking-cursor"},
+    {"gruppo": "c35", "parole": ["PICCOLO"], "tecnica": "rimpicciolisce", "scala": 0.82, "rif": "char-scale-up-ramp"}
+  ]
+}
