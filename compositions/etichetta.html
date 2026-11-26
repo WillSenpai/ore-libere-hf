@@ -1,0 +1,28 @@
+<template>
+  <style>#root{position:absolute;inset:0}
+    .e-l{position:absolute;left:0;width:1080px;text-align:center;font-family:'Archivo Black',sans-serif;white-space:nowrap}
+    #e-b{transform-origin:50% 60%}</style>
+  <div id="root" data-composition-id="etichetta" data-width="1080" data-height="1920">
+    <div id="e-wrap" class="clip" data-start="0" data-duration="3.023">
+      <div id="e-a" class="e-l" style="top:271px;font-size:30px;line-height:34px;color:rgba(18,16,16,0.6)">7 GIORNI × 24 ORE</div>
+      <div id="e-b" class="e-l" style="top:307px;font-size:150px;line-height:160px;color:#d2551d"><span id="e-n">0</span></div>
+      <div id="e-c" class="e-l" style="top:471px;font-size:40px;line-height:46px;color:#121010">ORE IN UNA SETTIMANA</div>
+    </div>
+  </div>
+  <script>
+    gsap.set("#e-a", {"opacity":0,"y":14});
+    gsap.set("#e-b", {"opacity":0,"scale":0.8,"filter":"blur(0px)","textShadow":"0 0 0px rgba(232,116,59,0)"});
+    gsap.set("#e-c", {"opacity":0,"y":18,"filter":"blur(6px)"});
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#e-a", {"opacity":0,"y":14}, {"opacity":1,"y":0,"duration":0.45,"ease":"expo.out","immediateRender":false}, 0.565);
+    tl.fromTo("#e-b", {"opacity":0,"scale":0.8}, {"opacity":1,"scale":1,"duration":0.5,"ease":"expo.out","immediateRender":false}, 0.565);
+    tl.fromTo("#e-c", {"opacity":0,"y":18,"filter":"blur(6px)"}, {"opacity":1,"y":0,"filter":"blur(0px)","duration":0.6,"ease":"expo.out","immediateRender":false}, 1.193);
+    tl.fromTo("#e-b", {"scale":1,"textShadow":"0 0 0px rgba(232,116,59,0)"}, {"scale":1.1,"textShadow":"0 0 36px rgba(232,116,59,0.7)","duration":0.22,"ease":"back.out(3)","immediateRender":false}, 1.707);
+    tl.fromTo("#e-b", {"scale":1.1}, {"scale":1,"duration":0.4,"ease":"power2.out","immediateRender":false}, 1.927);
+    tl.fromTo("#e-a", {"opacity":1}, {"opacity":0,"duration":0.2,"ease":"power2.in","immediateRender":false}, 2.267);
+    tl.fromTo("#e-b", {"opacity":1,"filter":"blur(0px)"}, {"opacity":0,"filter":"blur(8px)","duration":0.22,"ease":"power2.in","immediateRender":false}, 2.37);
+    tl.fromTo("#e-c", {"opacity":1,"filter":"blur(0px)"}, {"opacity":0,"filter":"blur(8px)","duration":0.22,"ease":"power2.in","immediateRender":false}, 2.762);
+    tl.fromTo('#e-n', {innerText: 0}, {innerText: 168, snap: {innerText: 1}, duration: 1.142, ease: 'power1.inOut', immediateRender: false}, 0.565);
+    window.__timelines["etichetta"] = tl;
+  </script>
+</template>

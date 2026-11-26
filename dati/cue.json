@@ -1,0 +1,578 @@
+{
+ "DURN": 63.992,
+ "T": {
+  "liber": 2.63,
+  "hai": 3.76,
+  "davvero": 5.12,
+  "fineTitolo": 6.5,
+  "una": 6.69,
+  "settimana": 7.18,
+  "n168": 8.21,
+  "ore168": 9.11,
+  "togli": 9.7,
+  "n40": 10.59,
+  "n56": 13.73,
+  "altri": 13.23,
+  "meta": 20.02,
+  "tragitto": 21.91,
+  "spesa": 22.58,
+  "cena": 23.01,
+  "casa": 23.79,
+  "n25": 26.78,
+  "resti": 30.47,
+  "n47": 31.15,
+  "sembrano": 31.92,
+  "quale": 34.66,
+  "sera": 37.95,
+  "spenta": 38.93,
+  "pezzetti": 40.3,
+  "notifica": 41.34,
+  "altra": 41.95,
+  "cosi": 42.61,
+  "quelle": 44.65,
+  "energia": 47.88,
+  "nessuno": 48.44,
+  "conti": 50.44,
+  "una1": 50.81,
+  "molte": 52.94,
+  "quindi": 55.16,
+  "tocca": 56.37,
+  "quante": 57.96,
+  "fatto": 61.8,
+  "scrivilo": 62.31,
+  "piccolo": 65.12
+ },
+ "SCURO": [
+  37.75,
+  44.45
+ ],
+ "SFX": [
+  [
+   "whoosh03",
+   6.3,
+   "normale",
+   null,
+   "uscita verso il calendario"
+  ],
+  [
+   "fastswish",
+   7.910000000000001,
+   "tenue",
+   null,
+   "il calendario si chiude"
+  ],
+  [
+   "hud01",
+   8.21,
+   "tenue",
+   null,
+   "la griglia si alza"
+  ],
+  [
+   "select02",
+   9.059999999999999,
+   "tenue",
+   null,
+   "IN UNA SETTIMANA"
+  ],
+  [
+   "max003",
+   9.7,
+   "tenue",
+   null,
+   "si accende il lavoro"
+  ],
+  [
+   "min003",
+   10.709999999999999,
+   "normale",
+   null,
+   "via il lavoro, giorno 1"
+  ],
+  [
+   "min003",
+   11.09,
+   "normale",
+   null,
+   "via il lavoro, giorno 2"
+  ],
+  [
+   "min003",
+   11.469999999999999,
+   "normale",
+   null,
+   "via il lavoro, giorno 3"
+  ],
+  [
+   "min003",
+   11.85,
+   "normale",
+   null,
+   "via il lavoro, giorno 4"
+  ],
+  [
+   "min003",
+   12.229999999999999,
+   "normale",
+   null,
+   "via il lavoro, giorno 5"
+  ],
+  [
+   "max006",
+   13.23,
+   "tenue",
+   null,
+   "si accende il sonno"
+  ],
+  [
+   "min001",
+   13.73,
+   "tenue",
+   null,
+   "il sonno affonda, giorno 1"
+  ],
+  [
+   "min001",
+   14.05,
+   "tenue",
+   null,
+   "il sonno affonda, giorno 2"
+  ],
+  [
+   "min001",
+   14.370000000000001,
+   "tenue",
+   null,
+   "il sonno affonda, giorno 3"
+  ],
+  [
+   "min001",
+   14.690000000000001,
+   "tenue",
+   null,
+   "il sonno affonda, giorno 4"
+  ],
+  [
+   "min001",
+   15.01,
+   "tenue",
+   null,
+   "il sonno affonda, giorno 5"
+  ],
+  [
+   "min001",
+   15.33,
+   "tenue",
+   null,
+   "il sonno affonda, giorno 6"
+  ],
+  [
+   "min001",
+   15.65,
+   "tenue",
+   null,
+   "il sonno affonda, giorno 7"
+  ],
+  [
+   "sel003",
+   21.91,
+   "tenue",
+   null,
+   "tragitto"
+  ],
+  [
+   "sel003",
+   22.58,
+   "tenue",
+   null,
+   "spesa"
+  ],
+  [
+   "sel003",
+   23.01,
+   "tenue",
+   null,
+   "cena"
+  ],
+  [
+   "sel003",
+   23.79,
+   "tenue",
+   null,
+   "casa"
+  ],
+  [
+   "revriser",
+   26.580000000000002,
+   "tenue",
+   2.6,
+   "le faccende svaniscono"
+  ],
+  [
+   "subdrop02",
+   31.15,
+   "normale",
+   null,
+   "restano 47 ore"
+  ],
+  [
+   "rumble",
+   31.92,
+   "tenue",
+   null,
+   "la settimana si inclina"
+  ],
+  [
+   "windy",
+   34.66,
+   "tenue",
+   null,
+   "dal mattino alla sera"
+  ],
+  [
+   "sdlow09",
+   37.75,
+   "tenue",
+   3.5,
+   "scende la sera"
+  ],
+  [
+   "notif",
+   40.3,
+   "tenue",
+   null,
+   "notifica 1"
+  ],
+  [
+   "glass002",
+   40.62,
+   "tenue",
+   null,
+   "ora spezzata 1"
+  ],
+  [
+   "notif",
+   41.34,
+   "tenue",
+   null,
+   "notifica 2"
+  ],
+  [
+   "glass002",
+   41.660000000000004,
+   "tenue",
+   null,
+   "ora spezzata 2"
+  ],
+  [
+   "notif",
+   41.95,
+   "tenue",
+   null,
+   "notifica 3"
+  ],
+  [
+   "glass002",
+   42.27,
+   "tenue",
+   null,
+   "ora spezzata 3"
+  ],
+  [
+   "notif",
+   42.61,
+   "tenue",
+   null,
+   "notifica 4"
+  ],
+  [
+   "glass002",
+   42.93,
+   "tenue",
+   null,
+   "ora spezzata 4"
+  ],
+  [
+   "bells",
+   47.88,
+   "tenue",
+   null,
+   "energia"
+  ],
+  [
+   "click02",
+   51,
+   "tenue",
+   null,
+   "ora piena 1: la camera arriva"
+  ],
+  [
+   "click02",
+   51.160000000000004,
+   "tenue",
+   null,
+   "ora piena 2: la camera arriva"
+  ],
+  [
+   "click02",
+   51.65986486486487,
+   "tenue",
+   null,
+   "ora piena 3: la camera arriva"
+  ],
+  [
+   "click02",
+   51.84554054054055,
+   "tenue",
+   null,
+   "ora piena 4: la camera arriva"
+  ],
+  [
+   "click02",
+   52.00554054054055,
+   "tenue",
+   null,
+   "ora piena 5: la camera arriva"
+  ],
+  [
+   "click02",
+   52.191216216216226,
+   "tenue",
+   null,
+   "ora piena 6: la camera arriva"
+  ],
+  [
+   "click02",
+   52.477432432432444,
+   "tenue",
+   null,
+   "ora piena 7: la camera arriva"
+  ],
+  [
+   "click02",
+   52.66310810810812,
+   "tenue",
+   null,
+   "ora piena 8: la camera arriva"
+  ],
+  [
+   "click02",
+   52.82310810810812,
+   "tenue",
+   null,
+   "ora piena 9: la camera arriva"
+  ],
+  [
+   "click02",
+   52.98310810810813,
+   "tenue",
+   null,
+   "ora piena 10: la camera arriva"
+  ],
+  [
+   "click02",
+   53.1687837837838,
+   "tenue",
+   null,
+   "ora piena 11: la camera arriva"
+  ],
+  [
+   "click02",
+   53.328783783783805,
+   "tenue",
+   null,
+   "ora piena 12: la camera arriva"
+  ],
+  [
+   "click02",
+   53.51445945945948,
+   "tenue",
+   null,
+   "ora piena 13: la camera arriva"
+  ],
+  [
+   "click02",
+   53.762972972972996,
+   "tenue",
+   null,
+   "ora piena 14: la camera arriva"
+  ],
+  [
+   "click02",
+   53.922972972973,
+   "tenue",
+   null,
+   "ora piena 15: la camera arriva"
+  ],
+  [
+   "whoosh03",
+   50.25,
+   "tenue",
+   null,
+   "zoom sulla prima ora piena"
+  ],
+  [
+   "hud03",
+   56.37,
+   "tenue",
+   null,
+   "tocca a te"
+  ],
+  [
+   "typing",
+   62.81,
+   "tenue",
+   2.05,
+   "scrittura del commento"
+  ],
+  [
+   "confirm003",
+   65.11,
+   "normale",
+   null,
+   "commento inviato"
+  ]
+ ],
+ "EMO": [
+  [
+   "valigetta",
+   9.7,
+   12.5,
+   455,
+   978,
+   170
+  ],
+  [
+   "zzz",
+   13.23,
+   16.4,
+   563,
+   693,
+   160
+  ],
+  [
+   "pensiero",
+   18.3,
+   20.7,
+   540,
+   1450,
+   150
+  ],
+  [
+   "auto",
+   21.91,
+   23,
+   455,
+   837,
+   120
+  ],
+  [
+   "carrello",
+   22.58,
+   23.7,
+   791,
+   918,
+   120
+  ],
+  [
+   "padella",
+   23.01,
+   24.2,
+   563,
+   1179,
+   120
+  ],
+  [
+   "casa",
+   23.79,
+   25,
+   845,
+   933,
+   120
+  ],
+  [
+   "scintille",
+   31.25,
+   33,
+   540,
+   1450,
+   150
+  ],
+  [
+   "sbadiglio",
+   38.63,
+   40,
+   455,
+   1233,
+   140
+  ],
+  [
+   "idea",
+   47.78,
+   49.6,
+   540,
+   1450,
+   150
+  ],
+  [
+   "pensiero",
+   57.96,
+   61,
+   540,
+   700,
+   190
+  ],
+  [
+   "scrivere",
+   60.75,
+   62.3,
+   965,
+   1040,
+   120
+  ],
+  [
+   "fumetto",
+   62.31,
+   69.344,
+   965,
+   1040,
+   120
+  ]
+ ],
+ "gruppi": 36,
+ "scene": {
+  "TIT": {
+   "start": 0,
+   "dur": 6.95
+  },
+  "CAL": {
+   "start": 6.4,
+   "dur": 2.5
+  },
+  "GR": {
+   "start": 8,
+   "dur": 49
+  },
+  "ET": {
+   "start": 8.1,
+   "dur": 2.8
+  },
+  "NT": {
+   "start": 39.9,
+   "dur": 4
+  },
+  "FI": {
+   "start": 50.5,
+   "dur": 18.844
+  }
+ },
+ "conteggi": {
+  "lavoro": 40,
+  "sonno": 56,
+  "faccende": 25,
+  "libere": 47,
+  "stanche": 19,
+  "spezzate": 13,
+  "piene": 15
+ }
+}

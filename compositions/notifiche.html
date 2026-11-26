@@ -1,0 +1,40 @@
+<template>
+  <style>#root{position:absolute;inset:0}
+    .n-pill{position:absolute;width:330px;height:84px;border-radius:22px;background:rgba(255,253,248,0.97);box-shadow:0 14px 40px rgba(0,0,0,0.35)}
+    .n-ico{position:absolute;left:14px;top:14px;width:56px;height:56px;border-radius:14px;background:#e8743b;display:flex;align-items:center;justify-content:center;gap:5px}
+    .n-ico i{display:block;width:7px;height:7px;border-radius:4px;background:#fffdf8}
+    .n-l{position:absolute;left:86px;top:22px}
+    .n-l b{display:block;height:13px;border-radius:7px;background:#cfc6b6;margin-bottom:12px}</style>
+  <div id="root" data-composition-id="notifiche" data-width="1080" data-height="1920">
+    <div id="n-wrap" class="clip" data-start="0" data-duration="3.856" data-layout-allow-overlap>
+    <div id="n0" class="n-pill" style="left:290px;top:717px"><div class="n-ico"><i></i><i></i><i></i></div><div class="n-l"><b style="width:190px"></b><b style="width:130px"></b></div></div>
+    <div id="n1" class="n-pill" style="left:290px;top:1047px"><div class="n-ico"><i></i><i></i><i></i></div><div class="n-l"><b style="width:190px"></b><b style="width:130px"></b></div></div>
+    <div id="n2" class="n-pill" style="left:558px;top:927px"><div class="n-ico"><i></i><i></i><i></i></div><div class="n-l"><b style="width:190px"></b><b style="width:130px"></b></div></div>
+    <div id="n3" class="n-pill" style="left:558px;top:867px"><div class="n-ico"><i></i><i></i><i></i></div><div class="n-l"><b style="width:190px"></b><b style="width:130px"></b></div></div>
+    </div>
+  </div>
+  <script>
+    gsap.set("#n0", {"opacity":0,"x":0,"y":-70,"scale":0.9,"filter":"blur(6px)"});
+    gsap.set("#n1", {"opacity":0,"x":0,"y":-70,"scale":0.9,"filter":"blur(6px)"});
+    gsap.set("#n2", {"opacity":0,"x":0,"y":-70,"scale":0.9,"filter":"blur(6px)"});
+    gsap.set("#n3", {"opacity":0,"x":0,"y":-70,"scale":0.9,"filter":"blur(6px)"});
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#n0", {"opacity":0,"y":-70,"scale":0.9,"filter":"blur(6px)"}, {"opacity":1,"y":0,"scale":1,"filter":"blur(0px)","duration":0.3,"ease":"expo.out","immediateRender":false}, 0.392);
+    tl.fromTo("#n0", {"y":0}, {"y":14,"duration":0.08,"ease":"power2.in","immediateRender":false}, 0.692);
+    tl.fromTo("#n0", {"y":14}, {"y":0,"duration":0.2,"ease":"power2.out","immediateRender":false}, 0.772);
+    tl.fromTo("#n0", {"opacity":1,"x":0,"filter":"blur(0px)"}, {"opacity":0,"x":260,"filter":"blur(6px)","duration":0.3,"ease":"power3.in","immediateRender":false}, 1.22);
+    tl.fromTo("#n1", {"opacity":0,"y":-70,"scale":0.9,"filter":"blur(6px)"}, {"opacity":1,"y":0,"scale":1,"filter":"blur(0px)","duration":0.3,"ease":"expo.out","immediateRender":false}, 1.402);
+    tl.fromTo("#n1", {"y":0}, {"y":14,"duration":0.08,"ease":"power2.in","immediateRender":false}, 1.702);
+    tl.fromTo("#n1", {"y":14}, {"y":0,"duration":0.2,"ease":"power2.out","immediateRender":false}, 1.782);
+    tl.fromTo("#n2", {"opacity":0,"y":-70,"scale":0.9,"filter":"blur(6px)"}, {"opacity":1,"y":0,"scale":1,"filter":"blur(0px)","duration":0.3,"ease":"expo.out","immediateRender":false}, 1.982);
+    tl.fromTo("#n1", {"opacity":1,"x":0,"filter":"blur(0px)"}, {"opacity":0,"x":260,"filter":"blur(6px)","duration":0.3,"ease":"power3.in","immediateRender":false}, 2.235);
+    tl.fromTo("#n2", {"y":0}, {"y":14,"duration":0.08,"ease":"power2.in","immediateRender":false}, 2.289);
+    tl.fromTo("#n2", {"y":14}, {"y":0,"duration":0.2,"ease":"power2.out","immediateRender":false}, 2.369);
+    tl.fromTo("#n3", {"opacity":0,"y":-70,"scale":0.9,"filter":"blur(6px)"}, {"opacity":1,"y":0,"scale":1,"filter":"blur(0px)","duration":0.3,"ease":"expo.out","immediateRender":false}, 2.622);
+    tl.fromTo("#n2", {"opacity":1,"x":0,"filter":"blur(0px)"}, {"opacity":0,"x":260,"filter":"blur(6px)","duration":0.3,"ease":"power3.in","immediateRender":false}, 2.805);
+    tl.fromTo("#n3", {"y":0}, {"y":14,"duration":0.08,"ease":"power2.in","immediateRender":false}, 2.922);
+    tl.fromTo("#n3", {"y":14}, {"y":0,"duration":0.2,"ease":"power2.out","immediateRender":false}, 3.002);
+    tl.fromTo("#n3", {"opacity":1,"x":0,"filter":"blur(0px)"}, {"opacity":0,"x":260,"filter":"blur(6px)","duration":0.3,"ease":"power3.in","immediateRender":false}, 3.438);
+    window.__timelines["notifiche"] = tl;
+  </script>
+</template>
