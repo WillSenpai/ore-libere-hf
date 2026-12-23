@@ -41,7 +41,7 @@ Start-Sleep 1
 Start-Sleep 6
 Foto 'token'
 $token = cmdkey /list | Select-String 'Studio'
-Esito (-not $token) 'un token rifiutato non viene conservato'
+Esito (-not $token) "un token rifiutato non viene conservato $token"
 [System.Windows.Forms.SendKeys]::SendWait('%{F4}')
 $chiusa = $app.WaitForExit(8000)
 Esito ($chiusa -and $app.ExitCode -eq 0) 'chiusura'

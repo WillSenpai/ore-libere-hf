@@ -34,6 +34,11 @@ mod sistema {
     pub fn scrivi(_: &Path, token: &str) -> Risultato<()> {
         voce()?.set_password(token).map_err(errore)
     }
+
+    #[cfg(test)]
+    pub fn elimina() {
+        voce().unwrap().delete_credential().unwrap();
+    }
 }
 
 #[cfg(not(windows))]
@@ -80,5 +85,7 @@ mod prove {
         scrivi(&cartella, "nuovo").unwrap();
         assert_eq!(leggi(&cartella).unwrap().as_deref(), Some("nuovo"));
         std::fs::remove_dir_all(&cartella).unwrap();
+        #[cfg(windows)]
+        sistema::elimina();
     }
 }
