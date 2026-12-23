@@ -84,13 +84,27 @@ function Verdi($img, [string] $area, [double] $x0, [double] $y0, [double] $x1, [
   if ($tot) { $si / $tot } else { 0 }
 }
 
+# Conta i pixel quasi bianchi del testo nel pannello delle metriche.
+function Testo($img, [string] $area) {
+  $a = $area.Split(',') | ForEach-Object { [int]$_ }
+  $n = 0
+  for ($y = $a[1] + 20; $y -lt $a[1] + 160; $y += 3) {
+    for ($x = $a[0] + 28; $x -lt $a[0] + 230; $x++) {
+      if ($x -ge $img.Width -or $y -ge $img.Height) { continue }
+      $c = $img.GetPixel($x, $y)
+      if ([Math]::Min($c.R, [Math]::Min($c.G, $c.B)) -gt 170) { $n++ }
+    }
+  }
+  $n
+}
+
 function Controlla([string] $momento) {
   $img = Foto $momento
   $area = [W]::Area($script:principale)
   $centro = Verdi $img $area 0.55 0.35 0.9 0.6
-  $pannello = Verdi $img $area 0.03 0.08 0.12 0.25
+  $testo = Testo $img $area
   Esito ($centro -gt 0.95) "$momento`: video visibile (verde $([math]::Round($centro,2)))"
-  Esito ($pannello -lt 0.5) "$momento`: pannello Flutter visibile (verde $([math]::Round($pannello,2)))"
+  Esito ($testo -gt 50) "$momento`: testo Flutter visibile ($testo pixel)"
   if ($Motore -eq 'nativo') {
     $o = [W]::Area($script:overlay)
     Esito ($o -eq $area) "$momento`: overlay allineato ($area / $o)"
@@ -99,9 +113,12 @@ function Controlla([string] $momento) {
 }
 
 $rapporto = "$Uscita\$Motore.json"
-$p = Start-Process $App -PassThru -ArgumentList @(
-  "--motore=$Motore", "`"--rapporto=$rapporto`"", '--dopo=10', '--mpv=ao=null', "`"$Video`""
-) -RedirectStandardError "$Uscita\$Motore.log"
+# Le macchine di prova non hanno GPU: gpu-next va autorizzato a usare WARP.
+$extra = if ($Motore -eq 'nativo') { '--mpv=gpu-context=d3d11', '--mpv=d3d11-warp=yes' } else { @() }
+$p = Start-Process $App -PassThru -ArgumentList (@(
+  "--motore=$Motore", "`"--rapporto=$rapporto`"", '--dopo=10', '--mpv=ao=null',
+  "`"--mpv=log-file=$Uscita\$Motore-mpv.log`"", "`"$Video`""
+) + $extra) -RedirectStandardError "$Uscita\$Motore.log"
 $null = $p.Handle
 Start-Sleep 13
 try {
@@ -145,6 +162,8 @@ try {
   if ($chiusa) { Esito ($p.ExitCode -eq 0) "codice di uscita $($p.ExitCode)" }
 } finally {
   if (-not $p.HasExited) { $p.Kill() }
+  Select-String -Path "$Uscita\$Motore-mpv.log" -Pattern 'vo/|cplayer|\]\[e\]|\]\[w\]' -ErrorAction SilentlyContinue |
+    Select-Object -First 80 | ForEach-Object { "MPV $($_.Line)" }
   Get-Content $rapporto -ErrorAction SilentlyContinue
   Get-Content "$Uscita\$Motore.log" -Tail 20 -ErrorAction SilentlyContinue
 }

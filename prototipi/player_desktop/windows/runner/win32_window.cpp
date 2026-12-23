@@ -169,9 +169,10 @@ bool Win32Window::ToggleFullscreen() {
     SetWindowLongPtr(window_handle_, GWL_STYLE,
                      windowed_style_ & ~WS_OVERLAPPEDWINDOW);
     const RECT& area = monitor.rcMonitor;
-    SetWindowPos(window_handle_, HWND_TOP, area.left, area.top,
+    // SWP_NOZORDER: alzare questa finestra coprirebbe il suo overlay.
+    SetWindowPos(window_handle_, nullptr, area.left, area.top,
                  area.right - area.left, area.bottom - area.top,
-                 SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+                 SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
   } else {
     SetWindowLongPtr(window_handle_, GWL_STYLE, windowed_style_);
     SetWindowPlacement(window_handle_, &windowed_placement_);
