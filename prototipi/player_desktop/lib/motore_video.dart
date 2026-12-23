@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
@@ -76,7 +76,9 @@ class MotoreVideo {
 
   Future<void> apri(String sorgente) async {
     await player.setPlaylistMode(PlaylistMode.single);
-    await player.open(Media(sorgente));
+    // media_kit risolve i percorsi relativi rispetto alla cartella temporanea.
+    final file = File(sorgente);
+    await player.open(Media(file.existsSync() ? file.absolute.path : sorgente));
   }
 
   /// mpv non segnala in modo affidabile un VO che non parte: resta il nero.

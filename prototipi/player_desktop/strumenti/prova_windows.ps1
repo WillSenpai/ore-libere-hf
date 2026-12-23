@@ -59,6 +59,12 @@ function Foto([string] $nome) {
   $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
   $g.Dispose()
   $img.Save("$Uscita\$Motore-$nome.png")
+  # Miniatura nel log, leggibile anche senza scaricare gli artefatti.
+  $mini = New-Object System.Drawing.Bitmap $img, 640, ([int](640 * $img.Height / $img.Width))
+  $mem = New-Object System.IO.MemoryStream
+  $mini.Save($mem, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+  Write-Host "MINIATURA $Motore-$nome $([Convert]::ToBase64String($mem.ToArray()))"
+  $mini.Dispose()
   $img
 }
 
@@ -139,6 +145,7 @@ try {
   if ($chiusa) { Esito ($p.ExitCode -eq 0) "codice di uscita $($p.ExitCode)" }
 } finally {
   if (-not $p.HasExited) { $p.Kill() }
+  Get-Content $rapporto -ErrorAction SilentlyContinue
   Get-Content "$Uscita\$Motore.log" -Tail 20 -ErrorAction SilentlyContinue
 }
 if ($script:falliti) { exit 1 }
