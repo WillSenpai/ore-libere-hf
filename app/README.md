@@ -31,7 +31,8 @@ I casi dubbi finiscono in **Libreria → Da abbinare**. I sottotitoli `.srt` e
 ## Canali TV
 
 Dalla pagina **TV**: **Importa lista** legge un file o un indirizzo M3U,
-**Aggiungi canale** ne inserisce uno a mano. Studio non contiene canali propri.
+**Aggiungi canale** ne inserisce uno a mano. Al primo avvio c'è già la lista
+**Canali italiani** (`canali/italia.m3u`): se la togli non torna.
 
 - Le liste si rileggono ogni giorno, le guide TV ogni 12 ore. Se una lettura
   fallisce restano i canali di prima; l'errore è nelle Impostazioni.

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'opzioni.dart';
@@ -32,6 +33,10 @@ class Preferenze {
   Motore get motore =>
       _valori['nativo'] == true ? Motore.nativo : Motore.texture;
   set motore(Motore v) => _scrivi('nativo', v == Motore.nativo);
+
+  /// I canali compresi nell'app si propongono una volta sola.
+  bool get canaliProposti => _valori['canali'] == true;
+  set canaliProposti(bool v) => _scrivi('canali', v);
 
   void _scrivi(String chiave, Object valore) {
     _valori[chiave] = valore;
@@ -149,11 +154,30 @@ class Stato extends ChangeNotifier {
   Future<void> _aggiornaTv({bool forza = false}) async {
     if (!pronto) return;
     try {
+      await _canaliCompresi();
       await studio.aggiornaTv(forza: forza);
       notifyListeners();
     } catch (e) {
       debugPrint('Canali TV: $e');
     }
+  }
+
+  /// Aggiunge la lista compresa nell'app, o la rinnova quando cambia. Se
+  /// l'utente l'ha tolta non torna.
+  Future<void> _canaliCompresi() async {
+    const nome = 'Canali italiani';
+    final file = File(
+      '${preferenze.cartella}${Platform.pathSeparator}$nome.m3u',
+    );
+    final testo = await rootBundle.loadString('canali/italia.m3u');
+    if (preferenze.canaliProposti) {
+      if (file.existsSync() && file.readAsStringSync() == testo) return;
+      final liste = await studio.listeTv();
+      if (!liste.any((l) => l.nome == nome)) return;
+    }
+    file.writeAsStringSync(testo);
+    await studio.aggiungiListaTv(origine: file.path);
+    preferenze.canaliProposti = true;
   }
 
   Future<void> preferisci(Canale canale, bool preferito) async {

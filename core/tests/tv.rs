@@ -215,3 +215,15 @@ async fn lista_da_file() {
     println!("{} canali, primo {:?}", canali.len(), canali[0]);
     assert!(!canali.is_empty());
 }
+
+/// La lista distribuita con l'app: nessun canale deve andare perso.
+#[tokio::test]
+async fn lista_compresa_nell_app() {
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../app/canali/italia.m3u");
+    let voci = std::fs::read_to_string(file).unwrap();
+    let b = Banco::nuovo().await;
+    b.c.aggiungi_lista_tv(file, None).await.unwrap();
+    let canali = b.c.canali().unwrap();
+    assert_eq!(canali.len(), voci.matches("#EXTINF").count());
+    assert_eq!(canali[0].nome, "Rai 1");
+}

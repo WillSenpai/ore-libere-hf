@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'app/lib/**'
+      - 'app/canali/**'
       - 'app/windows/**'
       - 'app/strumenti/**'
       - 'app/pubspec.*'
