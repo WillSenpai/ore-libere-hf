@@ -65,6 +65,18 @@ class _PaginaTvState extends State<PaginaTv> {
   String _testo = '';
   late final Timer _minuto;
 
+  /// Canali selezionati; nullo quando non si sta selezionando.
+  Set<int>? _scelti;
+
+  Future<void> _sulla(
+    Future<bool> Function(BuildContext, List<Canale>) azione,
+    List<Canale> canali,
+  ) async {
+    if (await azione(context, canali) && mounted) {
+      setState(() => _scelti = null);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -89,9 +101,8 @@ class _PaginaTvState extends State<PaginaTv> {
         return const Messaggio(
           icona: Icons.live_tv,
           testo:
-              'Importa una lista M3U, da un file o da un indirizzo, oppure '
-              'aggiungi un canale alla volta.',
-          azione: PulsantiTv(),
+              'Nelle impostazioni puoi importare una lista M3U o aggiungere '
+              'un canale.',
         );
       }
       final gruppi = <String, int>{};
@@ -127,6 +138,14 @@ class _PaginaTvState extends State<PaginaTv> {
                     (c.ora?.titolo.toLowerCase().contains(cercato) ?? false)),
           )
           .toList();
+      final scelti = _scelti;
+      // Le azioni toccano solo ciò che si vede.
+      final selezione = [
+        if (scelti != null)
+          for (final c in visibili)
+            if (scelti.contains(c.id)) c,
+      ];
+      final tutti = selezione.length == visibili.length;
       Widget scelta(String valore, String nome, int numero) => ChoiceChip(
         label: Text('$nome  $numero'),
         selected: gruppo == valore,
@@ -151,7 +170,12 @@ class _PaginaTvState extends State<PaginaTv> {
                     ),
                   ),
                 ),
-                const PulsantiTv(),
+                if (scelti == null)
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _scelti = {}),
+                    icon: const Icon(Icons.checklist),
+                    label: const Text('Seleziona'),
+                  ),
               ],
             ),
           ),
@@ -170,6 +194,49 @@ class _PaginaTvState extends State<PaginaTv> {
               ],
             ),
           ),
+          if (scelti != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(margine, 12, margine, 0),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('${selezione.length} selezionati'),
+                  OutlinedButton(
+                    onPressed: visibili.isEmpty
+                        ? null
+                        : () => setState(
+                            () => _scelti = {
+                              if (!tutti)
+                                for (final c in visibili) c.id,
+                            },
+                          ),
+                    child: Text(
+                      tutti && visibili.isNotEmpty
+                          ? 'Deseleziona tutti'
+                          : 'Seleziona tutti',
+                    ),
+                  ),
+                  FilledButton.tonal(
+                    onPressed: selezione.isEmpty
+                        ? null
+                        : () => _sulla(_cambiaCategoria, selezione),
+                    child: const Text('Cambia categoria'),
+                  ),
+                  FilledButton.tonal(
+                    onPressed: selezione.isEmpty
+                        ? null
+                        : () => _sulla(_rimuoviCanali, selezione),
+                    child: const Text('Rimuovi'),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _scelti = null),
+                    child: const Text('Annulla'),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: visibili.isEmpty
                 ? const Messaggio(
@@ -195,6 +262,13 @@ class _PaginaTvState extends State<PaginaTv> {
                       visibili[i],
                       key: ValueKey(visibili[i].id),
                       canali: visibili,
+                      scelto: scelti?.contains(visibili[i].id),
+                      suScelta: scelti == null
+                          ? null
+                          : () => setState(() {
+                              final id = visibili[i].id;
+                              if (!scelti.remove(id)) scelti.add(id);
+                            }),
                     ),
                   ),
           ),
@@ -204,8 +278,68 @@ class _PaginaTvState extends State<PaginaTv> {
   );
 }
 
+Future<bool> _cambiaCategoria(BuildContext context, List<Canale> canali) async {
+  final stato = Ambito.di(context);
+  // Si suggeriscono le categorie note e quelle già usate dai canali.
+  final suggerite = {
+    ..._categorie.values,
+    for (final c in await stato.studio.canali()) ...c.gruppi.map(_categoria),
+  }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  if (!context.mounted) return false;
+  var salvata = false;
+  await showDialog<void>(
+    context: context,
+    builder: (_) => _Categoria(stato, canali, suggerite, () => salvata = true),
+  );
+  return salvata;
+}
+
+Future<bool> _rimuoviCanali(BuildContext context, List<Canale> canali) async {
+  final stato = Ambito.di(context);
+  final uno = canali.length == 1 ? canali.single : null;
+  final conferma = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('Rimuovere ${uno?.nome ?? '${canali.length} canali'}?'),
+      content: Text(
+        canali.every((c) => c.manuale)
+            ? 'I canali aggiunti a mano vengono eliminati.'
+            : 'Quelli di una lista non tornano quando viene riletta: si '
+                  'possono ripristinare dalle impostazioni. Quelli aggiunti a '
+                  'mano vengono eliminati.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Annulla'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Rimuovi'),
+        ),
+      ],
+    ),
+  );
+  if (conferma != true) return false;
+  for (final c in canali) {
+    await stato.studio.rimuoviCanale(id: c.id);
+  }
+  stato.ridisegna();
+  return true;
+}
+
 class RiquadroCanale extends StatelessWidget {
-  const RiquadroCanale(this.canale, {super.key, required this.canali});
+  const RiquadroCanale(
+    this.canale, {
+    super.key,
+    required this.canali,
+    this.scelto,
+    this.suScelta,
+  });
+
+  /// Non nullo mentre si selezionano i canali.
+  final bool? scelto;
+  final VoidCallback? suScelta;
 
   static const larghezza = 200.0;
   static const altezza = 164.0;
@@ -215,49 +349,6 @@ class RiquadroCanale extends StatelessWidget {
   /// Elenco in cui muoversi dal player.
   final List<Canale> canali;
 
-  Future<void> _categoriaCanale(BuildContext context) async {
-    final stato = Ambito.di(context);
-    // Si suggeriscono le categorie note e quelle già usate dai canali.
-    final suggerite = {
-      ..._categorie.values,
-      for (final c in await stato.studio.canali()) ...c.gruppi.map(_categoria),
-    }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => _Categoria(stato, canale, suggerite),
-    );
-  }
-
-  Future<void> _rimuovi(BuildContext context) async {
-    final stato = Ambito.di(context);
-    final conferma = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Rimuovere ${canale.nome}?'),
-        content: Text(
-          canale.manuale
-              ? 'Il canale viene eliminato.'
-              : 'Non tornerà quando la lista viene riletta. Si può '
-                    'ripristinare dalle impostazioni.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annulla'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Rimuovi'),
-          ),
-        ],
-      ),
-    );
-    if (conferma != true) return;
-    await stato.studio.rimuoviCanale(id: canale.id);
-    stato.ridisegna();
-  }
-
   @override
   Widget build(BuildContext context) {
     final ora = canale.ora;
@@ -265,52 +356,67 @@ class RiquadroCanale extends StatelessWidget {
       titolo: canale.nome,
       sottotitolo: ora?.titolo ?? canale.nota,
       avanzamento: ora == null ? null : _avanzamento(ora),
-      onTap: () => guardaCanale(context, canale, canali),
+      onTap: suScelta ?? () => guardaCanale(context, canale, canali),
       immagine: Stack(
         fit: StackFit.expand,
         children: [
           LogoCanale(canale),
-          // Con la tastiera si usa P durante la visione.
-          Align(
-            alignment: Alignment.topRight,
-            child: ExcludeFocus(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: canale.preferito
-                        ? 'Togli dai preferiti'
-                        : 'Aggiungi ai preferiti',
-                    iconSize: 20,
-                    onPressed: () =>
-                        Ambito.di(context)
-                            .preferisci(canale, !canale.preferito),
-                    icon: Icon(
-                      canale.preferito ? Icons.star : Icons.star_border,
-                      color: canale.preferito
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).hintColor,
+          if (scelto case final scelto?)
+            Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  scelto ? Icons.check_box : Icons.check_box_outline_blank,
+                  color: scelto
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).hintColor,
+                ),
+              ),
+            )
+          else
+            // Con la tastiera si usa P durante la visione.
+            Align(
+              alignment: Alignment.topRight,
+              child: ExcludeFocus(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: canale.preferito
+                          ? 'Togli dai preferiti'
+                          : 'Aggiungi ai preferiti',
+                      iconSize: 20,
+                      onPressed: () =>
+                          Ambito.di(context)
+                              .preferisci(canale, !canale.preferito),
+                      icon: Icon(
+                        canale.preferito ? Icons.star : Icons.star_border,
+                        color: canale.preferito
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).hintColor,
+                      ),
                     ),
-                  ),
-                  PopupMenuButton<Future<void> Function(BuildContext)>(
-                    tooltip: 'Modifica o rimuovi',
-                    iconSize: 20,
-                    onSelected: (azione) => azione(context),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: _categoriaCanale,
-                        child: const Text('Cambia categoria'),
-                      ),
-                      PopupMenuItem(
-                        value: _rimuovi,
-                        child: const Text('Rimuovi canale'),
-                      ),
-                    ],
-                  ),
-                ],
+                    PopupMenuButton<Future<bool> Function(BuildContext)>(
+                      tooltip: 'Modifica o rimuovi',
+                      iconSize: 20,
+                      onSelected: (azione) => azione(context),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: (context) =>
+                              _cambiaCategoria(context, [canale]),
+                          child: const Text('Cambia categoria'),
+                        ),
+                        PopupMenuItem(
+                          value: (context) => _rimuoviCanali(context, [canale]),
+                          child: const Text('Rimuovi canale'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -622,11 +728,12 @@ class _NuovoCanaleState extends State<_NuovoCanale> {
 }
 
 class _Categoria extends StatefulWidget {
-  const _Categoria(this.stato, this.canale, this.suggerite);
+  const _Categoria(this.stato, this.canali, this.suggerite, this.salvata);
 
   final Stato stato;
-  final Canale canale;
+  final List<Canale> canali;
   final List<String> suggerite;
+  final VoidCallback salvata;
 
   @override
   State<_Categoria> createState() => _CategoriaState();
@@ -634,7 +741,9 @@ class _Categoria extends StatefulWidget {
 
 class _CategoriaState extends State<_Categoria> {
   late final _testo = TextEditingController(
-    text: widget.canale.gruppi.map(_categoria).join('; '),
+    text: widget.canali.length == 1
+        ? widget.canali.single.gruppi.map(_categoria).join('; ')
+        : '',
   );
 
   @override
@@ -644,17 +753,22 @@ class _CategoriaState extends State<_Categoria> {
   }
 
   Future<String?> _salva() async {
-    await widget.stato.studio.impostaGruppiCanale(
-      id: widget.canale.id,
-      gruppi: _testo.text,
-    );
+    for (final c in widget.canali) {
+      await widget.stato.studio.impostaGruppiCanale(
+        id: c.id,
+        gruppi: _testo.text,
+      );
+    }
+    widget.salvata();
     widget.stato.ridisegna();
     return null;
   }
 
   @override
   Widget build(BuildContext context) => _Finestra(
-    titolo: 'Categoria di ${widget.canale.nome}',
+    titolo: widget.canali.length == 1
+        ? 'Categoria di ${widget.canali.single.nome}'
+        : 'Categoria di ${widget.canali.length} canali',
     conferma: 'Salva',
     esegui: _salva,
     campi: [
