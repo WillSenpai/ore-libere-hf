@@ -92,13 +92,16 @@ impl Catalogo {
         archivio.db.execute(
             "INSERT INTO canali (lista_id, chiave, posizione, nome, nota, gruppi, indirizzo)
              VALUES (?1, ?2, (SELECT count(*) FROM canali WHERE lista_id = ?1), ?3, '', ?4, ?2)
-             ON CONFLICT DO UPDATE SET nome = excluded.nome, gruppi = excluded.gruppi",
+             ON CONFLICT DO UPDATE SET nome = excluded.nome, gruppi = excluded.gruppi,
+               gruppi_utente = NULL, nascosto = 0",
             params![lista, voce.indirizzo, voce.nome, voce.gruppi.join(";")],
         )?;
         Ok(())
     }
 
-    /// Toglie un canale inserito a mano; con l'ultimo sparisce anche la lista.
+    /// Toglie un canale. Quelli inseriti a mano si eliminano (con l'ultimo
+    /// sparisce anche la lista); quelli di una lista si nascondono, altrimenti
+    /// tornerebbero alla rilettura.
     pub fn rimuovi_canale(&self, id: i64) -> Risultato<()> {
         let archivio = self.archivio();
         archivio.db.execute(
@@ -106,12 +109,45 @@ impl Catalogo {
              AND lista_id IN (SELECT id FROM liste_tv WHERE origine = ?2)",
             params![id, MANUALE],
         )?;
+        archivio
+            .db
+            .execute("UPDATE canali SET nascosto = 1 WHERE id = ?1", [id])?;
         archivio.db.execute(
             "DELETE FROM liste_tv WHERE origine = ?1
              AND NOT EXISTS (SELECT 1 FROM canali WHERE lista_id = liste_tv.id)",
             [MANUALE],
         )?;
         Ok(())
+    }
+
+    /// Rimette i canali tolti dalle liste e dice quanti.
+    pub fn ripristina_canali(&self) -> Risultato<i64> {
+        let quanti = self
+            .archivio()
+            .db
+            .execute("UPDATE canali SET nascosto = 0 WHERE nascosto", [])?;
+        Ok(quanti as i64)
+    }
+
+    /// Categorie scelte dall'utente, separate da punto e virgola. Senza, torna
+    /// a valere quella della lista.
+    pub fn imposta_gruppi_canale(&self, id: i64, gruppi: &str) -> Risultato<()> {
+        let gruppi = m3u::gruppi(gruppi).join(";");
+        self.archivio().db.execute(
+            "UPDATE canali SET gruppi_utente = nullif(?2, '') WHERE id = ?1",
+            params![id, gruppi],
+        )?;
+        Ok(())
+    }
+
+    /// Scrive in un file M3U i canali mostrati e dice quanti.
+    pub fn esporta_canali(&self, percorso: &str) -> Risultato<i64> {
+        let (guida, canali) = self.archivio().da_esportare()?;
+        if canali.is_empty() {
+            return Err(Errore::Tv("non ci sono canali da esportare"));
+        }
+        std::fs::write(percorso, m3u::scrivi(guida.as_deref(), &canali))?;
+        Ok(canali.len() as i64)
     }
 
     pub fn rimuovi_lista_tv(&self, id: i64) -> Risultato<()> {
@@ -436,8 +472,8 @@ impl Archivio {
     fn liste_tv(&self) -> Risultato<Vec<ListaTv>> {
         let mut q = self.db.prepare(
             "SELECT l.id, l.nome, l.guida, l.aggiornata_il, l.errore, l.origine = ?1,
-                    (SELECT count(*) FROM canali WHERE lista_id = l.id),
-                    (SELECT count(*) FROM canali c WHERE lista_id = l.id
+                    (SELECT count(*) FROM canali WHERE lista_id = l.id AND NOT nascosto),
+                    (SELECT count(*) FROM canali c WHERE lista_id = l.id AND NOT nascosto
                        AND EXISTS (SELECT 1 FROM programmi WHERE canale_id = c.id))
              FROM liste_tv l ORDER BY l.id",
         )?;
@@ -456,11 +492,43 @@ impl Archivio {
         Ok(righe.collect::<Result<_, _>>()?)
     }
 
+    fn da_esportare(&self) -> Risultato<(Option<String>, Vec<m3u::Voce>)> {
+        let guida = self
+            .db
+            .query_row(
+                "SELECT coalesce(guida, guida_lista) FROM liste_tv
+                 WHERE coalesce(guida, guida_lista) IS NOT NULL ORDER BY id LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let mut q = self.db.prepare(
+            "SELECT nome, nota, coalesce(gruppi_utente, gruppi), logo, guida_id, indirizzo,
+                    agente, provenienza
+             FROM canali WHERE NOT nascosto ORDER BY lista_id, posizione",
+        )?;
+        let righe = q.query_map([], |r| {
+            Ok(m3u::Voce {
+                nome: r.get(0)?,
+                nota: r.get(1)?,
+                gruppi: m3u::gruppi(&r.get::<_, String>(2)?),
+                logo: r.get(3)?,
+                guida_id: r.get(4)?,
+                indirizzo: r.get(5)?,
+                agente: r.get(6)?,
+                provenienza: r.get(7)?,
+                ..m3u::Voce::default()
+            })
+        })?;
+        Ok((guida, righe.collect::<Result<_, _>>()?))
+    }
+
     fn canali(&self, ora: i64) -> Risultato<Vec<Canale>> {
         let mut q = self.db.prepare_cached(
-            "SELECT c.id, c.nome, nota, gruppi, logo, indirizzo, agente, provenienza, preferito,
+            "SELECT c.id, c.nome, nota, coalesce(gruppi_utente, gruppi), logo, indirizzo, agente, provenienza, preferito,
                     l.origine = ?1
-             FROM canali c JOIN liste_tv l ON l.id = lista_id ORDER BY lista_id, posizione",
+             FROM canali c JOIN liste_tv l ON l.id = lista_id
+             WHERE NOT nascosto ORDER BY lista_id, posizione",
         )?;
         let mut prossimi = self.db.prepare_cached(
             "SELECT titolo, descrizione, inizio, fine FROM programmi

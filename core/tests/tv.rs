@@ -227,3 +227,67 @@ async fn lista_compresa_nell_app() {
     assert_eq!(canali.len(), voci.matches("#EXTINF").count());
     assert_eq!(canali[0].nome, "Rai 1");
 }
+
+#[tokio::test]
+async fn categoria_e_rimozione_resistono_alla_rilettura() {
+    let b = Banco::nuovo().await;
+    b.risponde("/l", 200, LISTA).await;
+    b.c.aggiungi_lista_tv(&b.url("/l"), None).await.unwrap();
+    let canali = b.c.canali().unwrap();
+    b.c.imposta_gruppi_canale(canali[0].id, "Sport; Film")
+        .unwrap();
+    b.c.rimuovi_canale(canali[1].id).unwrap();
+
+    b.c.aggiorna_tv(true).await.unwrap();
+    assert_eq!(b.nomi(), ["Uno"]);
+    assert_eq!(b.c.canali().unwrap()[0].gruppi, ["Sport", "Film"]);
+    assert_eq!(b.c.liste_tv().unwrap()[0].canali, 1);
+
+    assert_eq!(b.c.ripristina_canali().unwrap(), 1);
+    assert_eq!(b.nomi(), ["Uno", "Due"]);
+    // Vuoto: torna la categoria della lista.
+    b.c.imposta_gruppi_canale(canali[0].id, "  ").unwrap();
+    assert_eq!(b.c.canali().unwrap()[0].gruppi, ["News"]);
+}
+
+#[tokio::test]
+async fn esportazione_si_reimporta_uguale() {
+    let lista = "#EXTM3U x-tvg-url=\"https://g.it/a.xml\"\n\
+        #EXTINF:-1 tvg-id=\"uno.it\" tvg-logo=\"https://l.it/1.png\" group-title=\"News\",Uno, due (720p) [Geo-blocked]\n\
+        #EXTVLCOPT:http-user-agent=Prova/1\n\
+        #EXTVLCOPT:http-referrer=https://v.it/\n\
+        https://v.it/1\n\
+        #EXTINF:-1,Tre [Not 24/7]\nhttps://v.it/3\n\
+        #EXTINF:-1,Via\nhttps://v.it/via\n";
+    let b = Banco::nuovo().await;
+    b.risponde("/l", 200, lista).await;
+    b.c.aggiungi_lista_tv(&b.url("/l"), None).await.unwrap();
+    let canali = b.c.canali().unwrap();
+    b.c.imposta_gruppi_canale(canali[0].id, "Sport").unwrap();
+    b.c.rimuovi_canale(canali[2].id).unwrap();
+
+    let file = std::env::temp_dir().join(format!("studio-esporta-{}.m3u", std::process::id()));
+    let file = file.to_str().unwrap();
+    assert_eq!(b.c.esporta_canali(file).unwrap(), 2);
+    let testo = std::fs::read_to_string(file).unwrap();
+    assert!(testo.starts_with("#EXTM3U x-tvg-url=\"https://g.it/a.xml\"\n"));
+    assert!(testo.contains("tvg-id=\"uno.it\""));
+
+    let altro = Banco::nuovo().await;
+    altro.c.aggiungi_lista_tv(file, None).await.unwrap();
+    let copia = altro.c.canali().unwrap();
+    std::fs::remove_file(file).unwrap();
+    let dati = |c: &studio_core::Canale| {
+        (
+            c.nome.clone(),
+            c.nota.clone(),
+            c.gruppi.clone(),
+            c.logo.clone(),
+            c.indirizzo.clone(),
+            c.agente.clone(),
+            c.provenienza.clone(),
+        )
+    };
+    let prima: Vec<_> = b.c.canali().unwrap().iter().map(dati).collect();
+    assert_eq!(copia.iter().map(dati).collect::<Vec<_>>(), prima);
+}

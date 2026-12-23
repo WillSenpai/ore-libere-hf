@@ -212,6 +212,21 @@ impl Studio {
         self.catalogo.rimuovi_canale(id).map_err(testo)
     }
 
+    pub fn ripristina_canali(&self) -> Esito<i64> {
+        self.catalogo.ripristina_canali().map_err(testo)
+    }
+
+    /// Vuoto per tornare alle categorie della lista.
+    pub fn imposta_gruppi_canale(&self, id: i64, gruppi: String) -> Esito<()> {
+        let esito = self.catalogo.imposta_gruppi_canale(id, &gruppi);
+        esito.map_err(testo)
+    }
+
+    /// Scrive i canali in un file M3U e dice quanti.
+    pub fn esporta_canali(&self, percorso: String) -> Esito<i64> {
+        self.catalogo.esporta_canali(&percorso).map_err(testo)
+    }
+
     pub fn rimuovi_lista_tv(&self, id: i64) -> Esito<()> {
         self.catalogo.rimuovi_lista_tv(id).map_err(testo)
     }

@@ -130,15 +130,37 @@ class _PrincipaleState extends State<Principale> {
               onDestinationSelected: _vai,
               labelType: NavigationRailLabelType.all,
               groupAlignment: -0.9,
-              trailing: stato.aggiornamento
-                  ? const Padding(
-                      padding: EdgeInsets.only(top: 24),
-                      child: SizedBox.square(
+              trailing: Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: Column(
+                  spacing: 16,
+                  children: [
+                    if (stato.aggiornamento || stato.installando)
+                      const SizedBox.square(
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
-                    )
-                  : null,
+                    if (stato.nuovaVersione case final nuova?)
+                      FilledButton(
+                        onPressed: stato.installando
+                            ? null
+                            : () async {
+                                final messaggi = ScaffoldMessenger.of(context);
+                                final errore = await stato.aggiornaApp();
+                                messaggi.showSnackBar(
+                                  SnackBar(content: Text(errore)),
+                                );
+                              },
+                        child: Tooltip(
+                          message: 'Installa la versione ${nuova.versione}',
+                          child: Text(
+                            stato.installando ? 'Scarico…' : 'Aggiorna',
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               destinations: const [
                 NavigationRailDestination(
                   icon: Icon(Icons.home_outlined),

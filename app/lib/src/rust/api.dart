@@ -88,12 +88,21 @@ abstract class Studio implements RustOpaqueInterface {
     required PlatformInt64 stagione,
   });
 
+  /// Scrive i canali in un file M3U e dice quanti.
+  Future<PlatformInt64> esportaCanali({required String percorso});
+
   Future<List<Riga>> home();
 
   /// Percorso locale dell'immagine, pronto per essere mostrato.
   Future<String> immagine({
     required String percorso,
     required Immagine formato,
+  });
+
+  /// Vuoto per tornare alle categorie della lista.
+  Future<void> impostaGruppiCanale({
+    required PlatformInt64 id,
+    required String gruppi,
   });
 
   Future<void> impostaGuidaTv({required PlatformInt64 id, String? guida});
@@ -126,6 +135,8 @@ abstract class Studio implements RustOpaqueInterface {
   Future<void> rimuoviCartella({required String percorso});
 
   Future<void> rimuoviListaTv({required PlatformInt64 id});
+
+  Future<PlatformInt64> ripristinaCanali();
 
   Future<void> salvaVisione({
     required PlatformInt64 video,

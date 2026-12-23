@@ -33,6 +33,9 @@ I casi dubbi finiscono in **Libreria → Da abbinare**. I sottotitoli `.srt` e
 Dalla pagina **TV**: **Importa lista** legge un file o un indirizzo M3U,
 **Aggiungi canale** ne inserisce uno a mano. Al primo avvio c'è già la lista
 **Canali italiani** (`canali/italia.m3u`): se la togli non torna.
+Si scarica da `master`: per aggiornarla basta un push.
+Dal menu ⋮ di un canale si cambia la categoria o lo si rimuove (ripristinabile
+dalle impostazioni); **Esporta** salva i canali in un file M3U.
 
 - Le liste si rileggono ogni giorno, le guide TV ogni 12 ore. Se una lettura
   fallisce restano i canali di prima; l'errore è nelle Impostazioni.
@@ -82,3 +85,8 @@ salvato. Un percorso come argomento apre direttamente quel video.
 
 TMDB è gratuito solo per uso non commerciale. La dicitura richiesta è nelle
 Impostazioni; se l'app verrà distribuita va aggiunto anche il logo TMDB.
+
+## Aggiornamenti
+
+L'app installata controlla l'ultima release di GitHub e mostra **Aggiorna**.
+Per pubblicare: aumentare `version` in `pubspec.yaml` e fare push su `master`.

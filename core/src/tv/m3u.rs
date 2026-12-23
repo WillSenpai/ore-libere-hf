@@ -77,6 +77,49 @@ pub(super) fn leggi(testo: &str) -> Lista {
     lista
 }
 
+/// L'inverso di [`leggi`].
+pub(super) fn scrivi(guida: Option<&str>, canali: &[Voce]) -> String {
+    // Virgolette e ritorni a capo romperebbero la riga.
+    let pulito = |t: &str| t.replace(['"', '\r', '\n'], "");
+    let mut testo = String::from("#EXTM3U");
+    if let Some(guida) = guida {
+        testo += &format!(" x-tvg-url=\"{}\"", pulito(guida));
+    }
+    testo.push('\n');
+    for c in canali {
+        testo += "#EXTINF:-1";
+        for (nome, valore) in [("tvg-id", &c.guida_id), ("tvg-logo", &c.logo)] {
+            if let Some(valore) = valore {
+                testo += &format!(" {nome}=\"{}\"", pulito(valore));
+            }
+        }
+        testo += &format!(
+            " group-title=\"{}\",{}",
+            pulito(&c.gruppi.join(";")),
+            c.nome
+        );
+        for nota in c.nota.split(" · ").filter(|n| !n.is_empty()) {
+            testo += &match nota {
+                "solo in alcuni paesi" => " [Geo-blocked]".to_owned(),
+                "non sempre attivo" => " [Not 24/7]".to_owned(),
+                qualita => format!(" ({qualita})"),
+            };
+        }
+        testo.push('\n');
+        for (opzione, valore) in [
+            ("http-user-agent", &c.agente),
+            ("http-referrer", &c.provenienza),
+        ] {
+            if let Some(valore) = valore {
+                testo += &format!("#EXTVLCOPT:{opzione}={valore}\n");
+            }
+        }
+        testo += &c.indirizzo;
+        testo.push('\n');
+    }
+    testo
+}
+
 /// Un canale inserito a mano, con le stesse regole di quelli di una lista.
 pub(super) fn singola(nome: &str, url: &str, gruppo: &str) -> Option<Voce> {
     let url = url.trim();
@@ -145,7 +188,7 @@ fn separa_nota(nome: &str) -> (String, String) {
     }
 }
 
-fn gruppi(testo: &str) -> Vec<String> {
+pub(super) fn gruppi(testo: &str) -> Vec<String> {
     testo
         .split(';')
         .map(str::trim)

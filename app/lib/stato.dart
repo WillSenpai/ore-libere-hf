@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/widgets.dart';
 
 import 'opzioni.dart';
+import 'aggiornamenti.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
 import 'src/rust/servizi.dart';
@@ -61,6 +63,7 @@ class Stato extends ChangeNotifier {
     _periodico = Timer.periodic(const Duration(minutes: 15), (_) {
       _sincronizza();
       _aggiornaTv();
+      _cercaVersione();
     });
   }
 
@@ -84,6 +87,36 @@ class Stato extends ChangeNotifier {
   bool get pronto => _studio != null;
 
   bool aggiornamento = false;
+
+  /// Versione più nuova da installare, se c'è.
+  Aggiornamento? nuovaVersione;
+  bool installando = false;
+
+  Future<void> _cercaVersione() async {
+    if (!aggiornabile) return;
+    try {
+      final info = await PackageInfo.fromPlatform();
+      nuovaVersione = await cercaAggiornamento(info.version);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Aggiornamenti: $e');
+    }
+  }
+
+  /// Chiude l'app: la riapre l'installer. Restituisce solo se fallisce.
+  Future<String> aggiornaApp() async {
+    installando = true;
+    notifyListeners();
+    try {
+      await installa(nuovaVersione!);
+      exit(0);
+    } catch (e) {
+      installando = false;
+      notifyListeners();
+      return 'Aggiornamento non riuscito: $e';
+    }
+  }
+
   String? erroreRete;
   EsitoLibreria? esitoLibreria;
 
@@ -133,6 +166,7 @@ class Stato extends ChangeNotifier {
     final s = studio;
     // I canali non dipendono da TMDB: vanno per conto loro.
     unawaited(_aggiornaTv(forza: forza));
+    unawaited(_cercaVersione());
     try {
       erroreRete = await s.aggiornaHome(forza: forza);
       notifyListeners();
@@ -162,18 +196,27 @@ class Stato extends ChangeNotifier {
     }
   }
 
-  /// Aggiunge la lista compresa nell'app, o la rinnova quando cambia. Se
+  /// Aggiunge la lista dei canali italiani, o la rinnova quando cambia. Se
   /// l'utente l'ha tolta non torna.
   Future<void> _canaliCompresi() async {
     const nome = 'Canali italiani';
     final file = File(
       '${preferenze.cartella}${Platform.pathSeparator}$nome.m3u',
     );
-    final testo = await rootBundle.loadString('canali/italia.m3u');
     if (preferenze.canaliProposti) {
-      if (file.existsSync() && file.readAsStringSync() == testo) return;
       final liste = await studio.listeTv();
       if (!liste.any((l) => l.nome == nome)) return;
+    }
+    // Quella pubblicata; senza rete l'ultima avuta, o quella compresa.
+    final testo =
+        await scaricaLista() ??
+        (file.existsSync()
+            ? file.readAsStringSync()
+            : await rootBundle.loadString('canali/italia.m3u'));
+    if (preferenze.canaliProposti &&
+        file.existsSync() &&
+        file.readAsStringSync() == testo) {
+      return;
     }
     file.writeAsStringSync(testo);
     await studio.aggiungiListaTv(origine: file.path);

@@ -41,3 +41,11 @@ Name: "{autodesktop}\Studio"; Filename: "{app}\studio.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\studio.exe"; Description: "{cm:LaunchProgram,Studio}"; Flags: nowait postinstall skipifsilent
+; L'aggiornamento dall'app è silenzioso e la riapre.
+Filename: "{app}\studio.exe"; Flags: nowait; Check: DaRiavviare
+
+[Code]
+function DaRiavviare: Boolean;
+begin
+  Result := ExpandConstant('{param:riavvia|0}') = '1';
+end;

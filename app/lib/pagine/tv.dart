@@ -215,8 +215,45 @@ class RiquadroCanale extends StatelessWidget {
   /// Elenco in cui muoversi dal player.
   final List<Canale> canali;
 
+  Future<void> _categoriaCanale(BuildContext context) async {
+    final stato = Ambito.di(context);
+    // Si suggeriscono le categorie note e quelle già usate dai canali.
+    final suggerite = {
+      ..._categorie.values,
+      for (final c in await stato.studio.canali()) ...c.gruppi.map(_categoria),
+    }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _Categoria(stato, canale, suggerite),
+    );
+  }
+
   Future<void> _rimuovi(BuildContext context) async {
     final stato = Ambito.di(context);
+    final conferma = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Rimuovere ${canale.nome}?'),
+        content: Text(
+          canale.manuale
+              ? 'Il canale viene eliminato.'
+              : 'Non tornerà quando la lista viene riletta. Si può '
+                    'ripristinare dalle impostazioni.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annulla'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Rimuovi'),
+          ),
+        ],
+      ),
+    );
+    if (conferma != true) return;
     await stato.studio.rimuoviCanale(id: canale.id);
     stato.ridisegna();
   }
@@ -240,13 +277,6 @@ class RiquadroCanale extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (canale.manuale)
-                    IconButton(
-                      tooltip: 'Togli il canale',
-                      iconSize: 20,
-                      onPressed: () => _rimuovi(context),
-                      icon: const Icon(Icons.close),
-                    ),
                   IconButton(
                     tooltip: canale.preferito
                         ? 'Togli dai preferiti'
@@ -261,6 +291,21 @@ class RiquadroCanale extends StatelessWidget {
                           ? Theme.of(context).colorScheme.primary
                           : Theme.of(context).hintColor,
                     ),
+                  ),
+                  PopupMenuButton<Future<void> Function(BuildContext)>(
+                    tooltip: 'Modifica o rimuovi',
+                    iconSize: 20,
+                    onSelected: (azione) => azione(context),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: _categoriaCanale,
+                        child: const Text('Cambia categoria'),
+                      ),
+                      PopupMenuItem(
+                        value: _rimuovi,
+                        child: const Text('Rimuovi canale'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -310,6 +355,32 @@ class LogoCanale extends StatelessWidget {
 class PulsantiTv extends StatelessWidget {
   const PulsantiTv({super.key});
 
+  Future<void> _esporta(BuildContext context) async {
+    final studio = Ambito.di(context).studio;
+    final messaggi = ScaffoldMessenger.of(context);
+    final posto = await getSaveLocation(
+      suggestedName: 'canali.m3u',
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Liste di canali', extensions: ['m3u']),
+      ],
+    );
+    if (posto == null) return;
+    var percorso = posto.path;
+    // La finestra di salvataggio non sempre aggiunge l'estensione.
+    if (!percorso.toLowerCase().endsWith('.m3u') &&
+        !percorso.toLowerCase().endsWith('.m3u8')) {
+      percorso = '$percorso.m3u';
+    }
+    String esito;
+    try {
+      final quanti = await studio.esportaCanali(percorso: percorso);
+      esito = '$quanti canali esportati.';
+    } catch (e) {
+      esito = '$e';
+    }
+    messaggi.showSnackBar(SnackBar(content: Text(esito)));
+  }
+
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -330,6 +401,11 @@ class PulsantiTv extends StatelessWidget {
         ),
         icon: const Icon(Icons.add),
         label: const Text('Aggiungi canale'),
+      ),
+      OutlinedButton.icon(
+        onPressed: () => _esporta(context),
+        icon: const Icon(Icons.file_download),
+        label: const Text('Esporta'),
       ),
     ],
   );
@@ -384,18 +460,22 @@ class _FinestraState extends State<_Finestra> {
     title: Text(widget.titolo),
     content: SizedBox(
       width: 520,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 16,
-        children: [
-          ...widget.campi,
-          if (_errore != null)
-            Text(
-              _errore!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-        ],
+      child: SingleChildScrollView(
+        // Spazio per l'etichetta del primo campo.
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 16,
+          children: [
+            ...widget.campi,
+            if (_errore != null)
+              Text(
+                _errore!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
+        ),
       ),
     ),
     actions: [
@@ -541,6 +621,66 @@ class _NuovoCanaleState extends State<_NuovoCanale> {
   );
 }
 
+class _Categoria extends StatefulWidget {
+  const _Categoria(this.stato, this.canale, this.suggerite);
+
+  final Stato stato;
+  final Canale canale;
+  final List<String> suggerite;
+
+  @override
+  State<_Categoria> createState() => _CategoriaState();
+}
+
+class _CategoriaState extends State<_Categoria> {
+  late final _testo = TextEditingController(
+    text: widget.canale.gruppi.map(_categoria).join('; '),
+  );
+
+  @override
+  void dispose() {
+    _testo.dispose();
+    super.dispose();
+  }
+
+  Future<String?> _salva() async {
+    await widget.stato.studio.impostaGruppiCanale(
+      id: widget.canale.id,
+      gruppi: _testo.text,
+    );
+    widget.stato.ridisegna();
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) => _Finestra(
+    titolo: 'Categoria di ${widget.canale.nome}',
+    conferma: 'Salva',
+    esegui: _salva,
+    campi: [
+      TextField(
+        controller: _testo,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'Categoria',
+          helperText:
+              'Più categorie separate da ; — vuoto per tornare a quella '
+              'della lista.',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final nome in widget.suggerite)
+            ActionChip(label: Text(nome), onPressed: () => _testo.text = nome),
+        ],
+      ),
+    ],
+  );
+}
+
 /// Liste importate, nelle impostazioni.
 class SezioneTv extends StatelessWidget {
   const SezioneTv({super.key});
@@ -570,6 +710,16 @@ class SezioneTv extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _ripristina(BuildContext context) async {
+    final stato = Ambito.di(context);
+    final messaggi = ScaffoldMessenger.of(context);
+    final quanti = await stato.studio.ripristinaCanali();
+    stato.ridisegna();
+    messaggi.showSnackBar(
+      SnackBar(content: Text('Canali ripristinati: $quanti')),
     );
   }
 
@@ -645,6 +795,14 @@ class SezioneTv extends StatelessWidget {
         ),
       ),
       const Padding(padding: EdgeInsets.all(16), child: PulsantiTv()),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: TextButton.icon(
+          onPressed: () => _ripristina(context),
+          icon: const Icon(Icons.restore),
+          label: const Text('Ripristina canali rimossi'),
+        ),
+      ),
     ],
   );
 }
