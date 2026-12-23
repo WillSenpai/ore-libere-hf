@@ -1,0 +1,157 @@
+use std::{
+    num::NonZeroU32,
+    time::{Duration, SystemTime},
+};
+
+use governor::{DefaultDirectRateLimiter, Quota, RateLimiter};
+use reqwest::{
+    Client, StatusCode,
+    header::{AUTHORIZATION, HeaderMap, HeaderValue, RETRY_AFTER},
+};
+use serde_json::Value;
+
+use crate::{Errore, Risultato, Sorgente, Tipo, Titolo};
+
+const TENTATIVI: u32 = 4;
+const ATTESA_MASSIMA: Duration = Duration::from_secs(30);
+
+/// Client dell'API v3 di TMDB, con limite di richieste e nuovi tentativi.
+pub struct Tmdb {
+    http: Client,
+    base: String,
+    lingua: String,
+    limite: DefaultDirectRateLimiter,
+}
+
+impl Tmdb {
+    /// `lingua` nel formato di TMDB, per esempio `it-IT`.
+    pub fn nuovo(token: &str, lingua: &str) -> Risultato<Self> {
+        Self::con_base("https://api.themoviedb.org/3", token, lingua)
+    }
+
+    /// Come [`Tmdb::nuovo`], ma verso un altro server: serve ai test.
+    pub fn con_base(base: &str, token: &str, lingua: &str) -> Risultato<Self> {
+        let token = token.trim();
+        if token.is_empty() {
+            return Err(Errore::Token);
+        }
+        let mut auth =
+            HeaderValue::from_str(&format!("Bearer {token}")).map_err(|_| Errore::Token)?;
+        auth.set_sensitive(true);
+        let http = Client::builder()
+            .default_headers(HeaderMap::from_iter([(AUTHORIZATION, auth)]))
+            .user_agent(concat!("studio/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(Duration::from_secs(5))
+            .timeout(Duration::from_secs(15))
+            .build()?;
+        // TMDB tollera circa 40 richieste al secondo: si resta sotto.
+        let quota = Quota::per_second(NonZeroU32::new(30).expect("30 non è zero"))
+            .allow_burst(NonZeroU32::new(10).expect("10 non è zero"));
+        Ok(Self {
+            http,
+            base: base.trim_end_matches('/').to_owned(),
+            lingua: lingua.to_owned(),
+            limite: RateLimiter::direct(quota),
+        })
+    }
+
+    pub(crate) fn lingua(&self) -> &str {
+        &self.lingua
+    }
+
+    pub(crate) async fn elenco(&self, sorgente: &Sorgente) -> Risultato<Vec<Titolo>> {
+        match sorgente {
+            Sorgente::Tendenze => {
+                let v = self.leggi("/trending/all/week", &[]).await?;
+                Ok(risultati(&v, None))
+            }
+            Sorgente::Scopri { tipo, filtri } => {
+                let mut query = vec![("include_adult", "false")];
+                query.extend(filtri.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+                let v = self
+                    .leggi(&format!("/discover/{}", tipo.tmdb()), &query)
+                    .await?;
+                Ok(risultati(&v, Some(*tipo)))
+            }
+        }
+    }
+
+    pub(crate) async fn cerca(&self, testo: &str) -> Risultato<Vec<Titolo>> {
+        let query = [("query", testo), ("include_adult", "false")];
+        Ok(risultati(&self.leggi("/search/multi", &query).await?, None))
+    }
+
+    /// Scheda, cast, identificativi e video in una sola richiesta.
+    pub(crate) async fn dettaglio(&self, tipo: Tipo, id: i64) -> Risultato<Value> {
+        // Molti trailer esistono solo in inglese o senza lingua.
+        let codice = self.lingua.split('-').next().unwrap_or("en");
+        let video = format!("{codice},en,null");
+        self.leggi(
+            &format!("/{}/{id}", tipo.tmdb()),
+            &[
+                ("append_to_response", "credits,external_ids,videos"),
+                ("include_video_language", &video),
+            ],
+        )
+        .await
+    }
+
+    async fn leggi(&self, percorso: &str, query: &[(&str, &str)]) -> Risultato<Value> {
+        let url = format!("{}{percorso}", self.base);
+        let mut tentativo = 0;
+        loop {
+            tentativo += 1;
+            self.limite.until_ready().await;
+            let esito = self
+                .http
+                .get(&url)
+                .query(&[("language", self.lingua.as_str())])
+                .query(query)
+                .send()
+                .await;
+            let ultimo = tentativo >= TENTATIVI;
+            let attesa = match esito {
+                Ok(r) if r.status().is_success() => {
+                    return Ok(serde_json::from_slice(&r.bytes().await?)?);
+                }
+                Ok(r) => {
+                    let stato = r.status();
+                    let riprovabile =
+                        stato == StatusCode::TOO_MANY_REQUESTS || stato.is_server_error();
+                    if ultimo || !riprovabile {
+                        return Err(match stato {
+                            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Errore::Token,
+                            StatusCode::NOT_FOUND => Errore::NonTrovato,
+                            altro => Errore::Stato(altro.as_u16()),
+                        });
+                    }
+                    r.headers()
+                        .get(RETRY_AFTER)
+                        .and_then(|v| v.to_str().ok()?.parse().ok())
+                        .map(Duration::from_secs)
+                }
+                Err(e) if ultimo => return Err(e.into()),
+                Err(_) => None,
+            };
+            let attesa = attesa.unwrap_or_else(|| progressiva(tentativo));
+            tokio::time::sleep(attesa.min(ATTESA_MASSIMA)).await;
+        }
+    }
+}
+
+/// 250 ms, 500 ms, 1 s... più fino a 250 ms casuali per non sincronizzare i client.
+fn progressiva(tentativo: u32) -> Duration {
+    let casuale = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |d| d.subsec_nanos() % 250);
+    Duration::from_millis(250 * 2u64.pow(tentativo - 1) + u64::from(casuale))
+}
+
+fn risultati(v: &Value, tipo: Option<Tipo>) -> Vec<Titolo> {
+    v["results"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|x| Titolo::da_json(x, tipo))
+        .collect()
+}
