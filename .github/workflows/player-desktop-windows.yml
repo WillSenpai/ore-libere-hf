@@ -1,0 +1,61 @@
+name: Player desktop (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'prototipi/player_desktop/lib/**'
+      - 'prototipi/player_desktop/windows/**'
+      - 'prototipi/player_desktop/strumenti/**'
+      - 'prototipi/player_desktop/pubspec.*'
+      - '.github/workflows/player-desktop-windows.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prova:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: prototipi/player_desktop
+    steps:
+      - uses: actions/checkout@v4
+      - name: Installa Flutter
+        run: |
+          git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git C:\flutter
+          'C:\flutter\bin' >> $env:GITHUB_PATH
+      - name: Compila
+        run: |
+          flutter build windows --release 2>&1 | Tee-Object compila.txt
+          if ($LASTEXITCODE) {
+            Select-String -Path compila.txt -Pattern 'error' | Select-Object -First 8 |
+              ForEach-Object { Write-Host "::error title=compilazione::$($_.Line)" }
+            exit 1
+          }
+      - name: Pubblica l'app
+        uses: actions/upload-artifact@v4
+        with:
+          name: player_desktop-windows
+          path: prototipi/player_desktop/build/windows/x64/runner/Release
+      - name: Crea il video di prova
+        run: |
+          choco install ffmpeg -y --no-progress | Select-Object -Last 2
+          ffmpeg -v error -f lavfi -i color=c=0x00ff00:s=1280x720:r=24 -t 60 -pix_fmt yuv420p prova.mp4
+      - name: Prova texture
+        if: ${{ !cancelled() }}
+        run: ./strumenti/prova_windows.ps1 -App build/windows/x64/runner/Release/player_desktop.exe -Video prova.mp4 -Motore texture
+      - name: Prova nativo
+        if: ${{ !cancelled() }}
+        run: ./strumenti/prova_windows.ps1 -App build/windows/x64/runner/Release/player_desktop.exe -Video prova.mp4 -Motore nativo
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: prove
+          path: prototipi/player_desktop/prove
