@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studio/opzioni.dart';
@@ -43,7 +45,11 @@ class _Core implements Studio {
 }
 
 class _Stato extends Stato {
-  _Stato(this.core) : super(Preferenze('non-usata'), Motore.texture);
+  _Stato(this.core)
+    : super(
+        Preferenze(Directory.systemTemp.createTempSync('studio').path),
+        Motore.texture,
+      );
 
   final _Core core;
 
@@ -52,8 +58,8 @@ class _Stato extends Stato {
 }
 
 void main() {
-  Future<_Core> apri(WidgetTester t) async {
-    t.view.physicalSize = const Size(900, 700);
+  Future<_Core> apri(WidgetTester t, {double larghezza = 900}) async {
+    t.view.physicalSize = Size(larghezza, 700);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final core = _Core();
@@ -106,5 +112,102 @@ void main() {
     await t.tap(find.text('Salva'));
     await t.pumpAndSettle();
     expect(core.categorie, {1: 'Cucina', 3: 'Cucina'});
+  });
+
+  Future<void> gestisci(
+    WidgetTester t,
+    String pulsante,
+    String categoria,
+  ) async {
+    await t.tap(find.text('Categorie'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('$pulsante $categoria'));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('rinomina una categoria su tutti i suoi canali', (t) async {
+    final core = await apri(t);
+    await gestisci(t, 'Rinomina', 'Sport');
+    await t.enterText(find.byType(TextField).last, 'Calcio');
+    await t.tap(find.text('Salva'));
+    await t.pumpAndSettle();
+    expect(core.categorie, {1: 'Calcio', 2: 'Calcio'});
+    expect(find.text('Calcio  2'), findsOneWidget);
+  });
+
+  testWidgets('la rinomina vale anche per i canali arrivati dopo', (t) async {
+    final core = await apri(t);
+    await gestisci(t, 'Rinomina', 'Sport');
+    await t.enterText(find.byType(TextField).last, 'Calcio');
+    await t.tap(find.text('Salva'));
+    await t.pumpAndSettle();
+    // La lista riletta riporta il nome originale.
+    core.categorie.clear();
+    Ambito.di(t.element(find.byType(PaginaTv))).ridisegna();
+    await t.pumpAndSettle();
+    expect(find.text('Calcio  2'), findsOneWidget);
+    expect(find.text('Sport  2'), findsNothing);
+  });
+
+  testWidgets('elimina una categoria senza togliere i canali', (t) async {
+    final core = await apri(t);
+    await gestisci(t, 'Elimina', 'Film');
+    await t.tap(find.widgetWithText(FilledButton, 'Elimina'));
+    await t.pumpAndSettle();
+    expect(core.rimossi, isEmpty);
+    expect(core.categorie, {3: 'Altro'});
+    expect(find.text('Tutti  3'), findsOneWidget);
+    expect(find.text('Film  1'), findsNothing);
+  });
+
+  testWidgets('crea una categoria e ci mette i canali scelti', (t) async {
+    final core = await apri(t);
+    await t.tap(find.text('Categorie'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Nuova categoria'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Calcio');
+    await t.tap(find.text('Scegli i canali'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tre').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Metti in Calcio'));
+    await t.pumpAndSettle();
+    expect(core.categorie, {3: 'Calcio'});
+    expect(find.text('Calcio  1'), findsOneWidget);
+  });
+
+  testWidgets('la selezione resta cambiando ricerca', (t) async {
+    final core = await apri(t);
+    await t.tap(find.text('Seleziona'));
+    await t.pumpAndSettle();
+    for (final nome in ['Uno', 'Tre']) {
+      await t.enterText(find.byType(TextField).first, nome);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Seleziona tutti'));
+      await t.pumpAndSettle();
+    }
+    expect(find.text('2 selezionati'), findsOneWidget);
+    await t.tap(find.text('Cambia categoria'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Cucina');
+    await t.tap(find.text('Salva'));
+    await t.pumpAndSettle();
+    expect(core.categorie, {1: 'Cucina', 3: 'Cucina'});
+  });
+
+  testWidgets('le frecce scorrono le categorie', (t) async {
+    final core = await apri(t, larghezza: 420);
+    core.categorie.addAll({
+      1: 'Una categoria dal nome lungo',
+      2: 'Un\'altra categoria lunga',
+    });
+    Ambito.di(t.element(find.byType(PaginaTv))).ridisegna();
+    await t.pumpAndSettle();
+    final film = find.text('Film  1');
+    final prima = t.getTopLeft(film).dx;
+    await t.tap(find.byTooltip('Categorie successive'));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(film).dx, lessThan(prima));
   });
 }

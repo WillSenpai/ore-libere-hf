@@ -40,6 +40,11 @@ class Preferenze {
   bool get canaliProposti => _valori['canali'] == true;
   set canaliProposti(bool v) => _scrivi('canali', v);
 
+  /// Categorie rinominate (nome di prima, nome nuovo); vuoto se eliminata.
+  Map<String, String> get categorie =>
+      Map<String, String>.from(_valori['categorie'] as Map? ?? const {});
+  set categorie(Map<String, String> v) => _scrivi('categorie', v);
+
   void _scrivi(String chiave, Object valore) {
     _valori[chiave] = valore;
     Directory(cartella).createSync(recursive: true);

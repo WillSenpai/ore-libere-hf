@@ -34,6 +34,7 @@ Dalla pagina **TV**: **Importa lista** legge un file o un indirizzo M3U,
 **Aggiungi canale** ne inserisce uno a mano. Al primo avvio c'è già la lista
 **Canali italiani** (`canali/italia.m3u`): se la togli non torna.
 Si scarica da `master`: per aggiornarla basta un push.
+Il pulsante **Categorie** le crea, rinomina ed elimina.
 Con **Seleziona** o dal menu ⋮ si cambia la categoria o si rimuove (ripristinabile
 dalle impostazioni); **Esporta** salva i canali in un file M3U.
 

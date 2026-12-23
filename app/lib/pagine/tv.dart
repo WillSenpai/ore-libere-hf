@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../elementi.dart';
@@ -39,6 +40,45 @@ const _categorie = {
 
 String _categoria(String gruppo) => _categorie[gruppo.toLowerCase()] ?? gruppo;
 
+/// Le categorie mostrate di un canale, con le rinomine dell'utente.
+List<String> _categorieDi(Canale canale, Map<String, String> rinomine) {
+  final nomi = {for (final g in canale.gruppi.map(_categoria)) rinomine[g] ?? g}
+    ..remove('');
+  return nomi.isEmpty ? const ['Altro'] : nomi.toList();
+}
+
+/// Un nome scritto di nuovo dall'utente torna a valere com'è.
+void _riusa(Preferenze preferenze, String testo) {
+  final rinomine = preferenze.categorie;
+  for (final nome in testo.split(';')) {
+    rinomine.remove(nome.trim());
+  }
+  preferenze.categorie = rinomine;
+}
+
+/// Sposta i canali della categoria [da] in [a]; con [a] vuoto la elimina.
+Future<void> _sostituisci(Stato stato, String da, String a) async {
+  final rinomine = stato.preferenze.categorie;
+  for (final c in await stato.studio.canali()) {
+    final nomi = _categorieDi(c, rinomine);
+    if (!nomi.contains(da)) continue;
+    final nuovi = {for (final n in nomi) n == da ? a : n}..remove('');
+    await stato.studio.impostaGruppiCanale(
+      id: c.id,
+      // Vuoto vorrebbe dire "quella della lista".
+      gruppi: nuovi.isEmpty ? 'Altro' : nuovi.join(';'),
+    );
+  }
+  // Vale anche per i canali che arriveranno con la lista.
+  rinomine.updateAll((_, nuovo) => nuovo == da ? a : nuovo);
+  rinomine[da] = a;
+  rinomine
+    ..remove(a)
+    ..removeWhere((prima, dopo) => prima == dopo);
+  stato.preferenze.categorie = rinomine;
+  stato.ridisegna();
+}
+
 String orario(int secondi) {
   final d = DateTime.fromMillisecondsSinceEpoch(secondi * 1000);
   String due(int n) => '$n'.padLeft(2, '0');
@@ -68,12 +108,110 @@ class _PaginaTvState extends State<PaginaTv> {
   /// Canali selezionati; nullo quando non si sta selezionando.
   Set<int>? _scelti;
 
+  /// Categoria appena creata, in attesa dei suoi canali.
+  String? _destinazione;
+
+  void _fineSelezione() => setState(() {
+    _scelti = null;
+    _destinazione = null;
+  });
+
+  Future<void> _mettiIn(String categoria, List<Canale> canali) async {
+    final stato = Ambito.di(context);
+    _riusa(stato.preferenze, categoria);
+    for (final c in canali) {
+      await stato.studio.impostaGruppiCanale(id: c.id, gruppi: categoria);
+    }
+    if (mounted) _fineSelezione();
+    stato.ridisegna();
+  }
+
+  Future<void> _gestisci(Map<String, int> categorie) async {
+    final stato = Ambito.di(context);
+    final scelta = await showDialog<(_Azione, String)>(
+      context: context,
+      builder: (_) => _Gestione(categorie),
+    );
+    if (scelta == null || !mounted) return;
+    final (azione, nome) = scelta;
+    switch (azione) {
+      case _Azione.nuova:
+        final nuovo = await _chiediNome('Nuova categoria', 'Scegli i canali');
+        if (nuovo == null || !mounted) return;
+        setState(() {
+          _gruppo = _tutti;
+          _destinazione = nuovo;
+          _scelti = {};
+        });
+      case _Azione.rinomina:
+        final nuovo = await _chiediNome('Rinomina $nome', 'Salva', nome);
+        if (nuovo == null || nuovo == nome) return;
+        if (_gruppo == nome) _gruppo = nuovo;
+        await _sostituisci(stato, nome, nuovo);
+      case _Azione.elimina:
+        final conferma = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text('Eliminare la categoria $nome?'),
+            content: const Text(
+              'I canali restano: senza altre categorie finiscono in Altro.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Annulla'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Elimina'),
+              ),
+            ],
+          ),
+        );
+        if (conferma == true) await _sostituisci(stato, nome, '');
+    }
+  }
+
+  Future<String?> _chiediNome(
+    String titolo,
+    String conferma, [
+    String iniziale = '',
+  ]) async {
+    final testo = TextEditingController(text: iniziale);
+    String? nome;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _Finestra(
+        titolo: titolo,
+        conferma: conferma,
+        esegui: () async {
+          // Il punto e virgola separa le categorie.
+          final scritto = testo.text.replaceAll(';', ' ').trim();
+          if (scritto.isEmpty) throw 'Scrivi un nome.';
+          nome = scritto;
+          return null;
+        },
+        campi: [
+          TextField(
+            controller: testo,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Nome',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+    );
+    return nome;
+  }
+
   Future<void> _sulla(
     Future<bool> Function(BuildContext, List<Canale>) azione,
     List<Canale> canali,
   ) async {
     if (await azione(context, canali) && mounted) {
-      setState(() => _scelti = null);
+      _fineSelezione();
     }
   }
 
@@ -105,10 +243,11 @@ class _PaginaTvState extends State<PaginaTv> {
               'un canale.',
         );
       }
+      final rinomine = Ambito.di(context).preferenze.categorie;
       final gruppi = <String, int>{};
       for (final c in canali) {
-        for (final g in c.gruppi.isEmpty ? ['Altro'] : c.gruppi) {
-          gruppi.update(_categoria(g), (n) => n + 1, ifAbsent: () => 1);
+        for (final g in _categorieDi(c, rinomine)) {
+          gruppi.update(g, (n) => n + 1, ifAbsent: () => 1);
         }
       }
       final nomi = gruppi.keys.toList()
@@ -130,22 +269,21 @@ class _PaginaTvState extends State<PaginaTv> {
             (c) =>
                 (gruppo == _tutti ||
                     (gruppo == _preferiti && c.preferito) ||
-                    (c.gruppi.isEmpty
-                        ? gruppo == 'Altro'
-                        : c.gruppi.any((g) => _categoria(g) == gruppo))) &&
+                    _categorieDi(c, rinomine).contains(gruppo)) &&
                 (cercato.isEmpty ||
                     c.nome.toLowerCase().contains(cercato) ||
                     (c.ora?.titolo.toLowerCase().contains(cercato) ?? false)),
           )
           .toList();
       final scelti = _scelti;
-      // Le azioni toccano solo ciò che si vede.
+      // La scelta resta anche cambiando ricerca o categoria.
       final selezione = [
         if (scelti != null)
-          for (final c in visibili)
+          for (final c in canali)
             if (scelti.contains(c.id)) c,
       ];
-      final tutti = selezione.length == visibili.length;
+      final tutti =
+          scelti != null && visibili.every((c) => scelti.contains(c.id));
       Widget scelta(String valore, String nome, int numero) => ChoiceChip(
         label: Text('$nome  $numero'),
         selected: gruppo == valore,
@@ -157,43 +295,60 @@ class _PaginaTvState extends State<PaginaTv> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(margine, 24, margine, 12),
-            child: Row(
-              spacing: 16,
-              children: [
-                Expanded(
-                  child: TextField(
-                    onChanged: (t) => setState(() => _testo = t),
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      hintText: 'Cerca un canale o un programma',
-                      border: OutlineInputBorder(),
+            child: LayoutBuilder(
+              builder: (context, spazio) {
+                final ricerca = TextField(
+                  onChanged: (t) => setState(() => _testo = t),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Cerca un canale o un programma',
+                    border: OutlineInputBorder(),
+                  ),
+                );
+                final pulsanti = [
+                  if (scelti == null)
+                    OutlinedButton.icon(
+                      onPressed: () => setState(() => _scelti = {}),
+                      icon: const Icon(Icons.checklist),
+                      label: const Text('Seleziona'),
                     ),
-                  ),
-                ),
-                if (scelti == null)
-                  OutlinedButton.icon(
-                    onPressed: () => setState(() => _scelti = {}),
-                    icon: const Icon(Icons.checklist),
-                    label: const Text('Seleziona'),
-                  ),
-              ],
+                  if (scelti == null)
+                    OutlinedButton.icon(
+                      onPressed: () => _gestisci({
+                        for (final nome in nomi) nome: gruppi[nome]!,
+                      }),
+                      icon: const Icon(Icons.category_outlined),
+                      label: const Text('Categorie'),
+                    ),
+                ];
+                // In una finestra stretta i pulsanti vanno sotto.
+                return spazio.maxWidth < 620
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 12,
+                        children: [
+                          ricerca,
+                          Wrap(spacing: 12, runSpacing: 8, children: pulsanti),
+                        ],
+                      )
+                    : Row(
+                        spacing: 16,
+                        children: [
+                          Expanded(child: ricerca),
+                          ...pulsanti,
+                        ],
+                      );
+              },
             ),
           ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: margine),
-              children: [
-                for (final w in [
-                  scelta(_tutti, 'Tutti', canali.length),
-                  if (preferiti > 0) scelta(_preferiti, 'Preferiti', preferiti),
-                  for (final g in nomi) scelta(g, g, gruppi[g]!),
-                ])
-                  Padding(padding: const EdgeInsets.only(right: 8), child: w),
-              ],
-            ),
-          ),
+          _Scorrevole([
+            for (final w in [
+              scelta(_tutti, 'Tutti', canali.length),
+              if (preferiti > 0) scelta(_preferiti, 'Preferiti', preferiti),
+              for (final g in nomi) scelta(g, g, gruppi[g]!),
+            ])
+              Padding(padding: const EdgeInsets.only(right: 8), child: w),
+          ]),
           if (scelti != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(margine, 12, margine, 0),
@@ -206,24 +361,32 @@ class _PaginaTvState extends State<PaginaTv> {
                   OutlinedButton(
                     onPressed: visibili.isEmpty
                         ? null
-                        : () => setState(
-                            () => _scelti = {
-                              if (!tutti)
-                                for (final c in visibili) c.id,
-                            },
-                          ),
+                        : () => setState(() {
+                            final mostrati = visibili.map((c) => c.id);
+                            tutti
+                                ? scelti.removeAll(mostrati)
+                                : scelti.addAll(mostrati);
+                          }),
                     child: Text(
                       tutti && visibili.isNotEmpty
                           ? 'Deseleziona tutti'
                           : 'Seleziona tutti',
                     ),
                   ),
-                  FilledButton.tonal(
-                    onPressed: selezione.isEmpty
-                        ? null
-                        : () => _sulla(_cambiaCategoria, selezione),
-                    child: const Text('Cambia categoria'),
-                  ),
+                  if (_destinazione case final destinazione?)
+                    FilledButton(
+                      onPressed: selezione.isEmpty
+                          ? null
+                          : () => _mettiIn(destinazione, selezione),
+                      child: Text('Metti in $destinazione'),
+                    )
+                  else
+                    FilledButton.tonal(
+                      onPressed: selezione.isEmpty
+                          ? null
+                          : () => _sulla(_cambiaCategoria, selezione),
+                      child: const Text('Cambia categoria'),
+                    ),
                   FilledButton.tonal(
                     onPressed: selezione.isEmpty
                         ? null
@@ -231,7 +394,7 @@ class _PaginaTvState extends State<PaginaTv> {
                     child: const Text('Rimuovi'),
                   ),
                   TextButton(
-                    onPressed: () => setState(() => _scelti = null),
+                    onPressed: _fineSelezione,
                     child: const Text('Annulla'),
                   ),
                 ],
@@ -281,10 +444,14 @@ class _PaginaTvState extends State<PaginaTv> {
 Future<bool> _cambiaCategoria(BuildContext context, List<Canale> canali) async {
   final stato = Ambito.di(context);
   // Si suggeriscono le categorie note e quelle già usate dai canali.
-  final suggerite = {
-    ..._categorie.values,
-    for (final c in await stato.studio.canali()) ...c.gruppi.map(_categoria),
-  }.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+  final rinomine = stato.preferenze.categorie;
+  final suggerite =
+      ({
+          for (final nome in _categorie.values) rinomine[nome] ?? nome,
+          for (final c in await stato.studio.canali())
+            ..._categorieDi(c, rinomine),
+        }..remove('')).toList()
+        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
   if (!context.mounted) return false;
   var salvata = false;
   await showDialog<void>(
@@ -326,6 +493,140 @@ Future<bool> _rimuoviCanali(BuildContext context, List<Canale> canali) async {
   }
   stato.ridisegna();
   return true;
+}
+
+/// Riga che scorre con frecce, rotella e trascinamento.
+class _Scorrevole extends StatefulWidget {
+  const _Scorrevole(this.figli);
+
+  final List<Widget> figli;
+
+  @override
+  State<_Scorrevole> createState() => _ScorrevoleState();
+}
+
+class _ScorrevoleState extends State<_Scorrevole> {
+  final _scorrimento = ScrollController();
+
+  @override
+  void dispose() {
+    _scorrimento.dispose();
+    super.dispose();
+  }
+
+  double _entro(double punto) =>
+      punto.clamp(0, _scorrimento.position.maxScrollExtent);
+
+  void _scorri(int verso) => _scorrimento.animateTo(
+    _entro(
+      _scorrimento.offset +
+          verso * _scorrimento.position.viewportDimension * 0.8,
+    ),
+    duration: const Duration(milliseconds: 250),
+    curve: Curves.easeOut,
+  );
+
+  void _rotella(PointerSignalEvent e) {
+    if (e is! PointerScrollEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(e, (_) {
+      final passo = e.scrollDelta.dx + e.scrollDelta.dy;
+      _scorrimento.jumpTo(_entro(_scorrimento.offset + passo));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: margine - 8),
+    child: Row(
+      children: [
+        IconButton(
+          tooltip: 'Categorie precedenti',
+          onPressed: () => _scorri(-1),
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Expanded(
+          child: SizedBox(
+            height: 48,
+            child: Listener(
+              onPointerSignal: _rotella,
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(context)
+                    .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+                child: ListView(
+                  controller: _scorrimento,
+                  scrollDirection: Axis.horizontal,
+                  children: widget.figli,
+                ),
+              ),
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Categorie successive',
+          onPressed: () => _scorri(1),
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
+    ),
+  );
+}
+
+enum _Azione { nuova, rinomina, elimina }
+
+/// Elenco delle categorie: restituisce cosa fare.
+class _Gestione extends StatelessWidget {
+  const _Gestione(this.categorie);
+
+  final Map<String, int> categorie;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Categorie'),
+    content: SizedBox(
+      width: 420,
+      height: 480,
+      child: ListView(
+        children: [
+          for (final MapEntry(key: nome, value: quanti) in categorie.entries)
+            ListTile(
+              title: Text(nome),
+              subtitle: Text('$quanti canali'),
+              // "Altro" raccoglie ciò che non ha categoria.
+              trailing: nome == 'Altro'
+                  ? null
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Rinomina $nome',
+                          onPressed: () =>
+                              Navigator.pop(context, (_Azione.rinomina, nome)),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
+                          tooltip: 'Elimina $nome',
+                          onPressed: () =>
+                              Navigator.pop(context, (_Azione.elimina, nome)),
+                          icon: const Icon(Icons.delete_outline),
+                        ),
+                      ],
+                    ),
+            ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Chiudi'),
+      ),
+      FilledButton.icon(
+        onPressed: () => Navigator.pop(context, (_Azione.nuova, '')),
+        icon: const Icon(Icons.add),
+        label: const Text('Nuova categoria'),
+      ),
+    ],
+  );
 }
 
 class RiquadroCanale extends StatelessWidget {
@@ -695,6 +996,7 @@ class _NuovoCanaleState extends State<_NuovoCanale> {
   }
 
   Future<String?> _aggiungi() async {
+    _riusa(widget.stato.preferenze, _gruppo.text);
     await widget.stato.studio.aggiungiCanale(
       nome: _nome.text,
       indirizzo: _indirizzo.text,
@@ -742,7 +1044,10 @@ class _Categoria extends StatefulWidget {
 class _CategoriaState extends State<_Categoria> {
   late final _testo = TextEditingController(
     text: widget.canali.length == 1
-        ? widget.canali.single.gruppi.map(_categoria).join('; ')
+        ? _categorieDi(
+            widget.canali.single,
+            widget.stato.preferenze.categorie,
+          ).join('; ')
         : '',
   );
 
@@ -753,6 +1058,7 @@ class _CategoriaState extends State<_Categoria> {
   }
 
   Future<String?> _salva() async {
+    _riusa(widget.stato.preferenze, _testo.text);
     for (final c in widget.canali) {
       await widget.stato.studio.impostaGruppiCanale(
         id: c.id,
