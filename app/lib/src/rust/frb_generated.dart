@@ -72,7 +72,7 @@ class Core extends BaseEntrypoint<CoreApi, CoreApiImpl, CoreWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 753127517;
+  int get rustContentHash => -448933559;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -284,9 +284,16 @@ abstract class CoreApi extends BaseApi {
     required PlatformInt64 id,
   });
 
+  Future<void> crateApiConservaVpn({
+    required String cartellaDati,
+    String? configurazione,
+  });
+
   Future<void> crateApiInizializza();
 
   Future<String?> crateApiTokenSalvato({required String cartellaDati});
+
+  Future<String?> crateApiVpnSalvata({required String cartellaDati});
 
   RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Studio;
 
@@ -1888,6 +1895,40 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<void> crateApiConservaVpn({
+    required String cartellaDati,
+    String? configurazione,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cartellaDati, serializer);
+          sse_encode_opt_String(configurazione, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 44,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiConservaVpnConstMeta,
+        argValues: [cartellaDati, configurazione],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiConservaVpnConstMeta => const TaskConstMeta(
+    debugName: "conserva_vpn",
+    argNames: ["cartellaDati", "configurazione"],
+  );
+
+  @override
   Future<void> crateApiInizializza() {
     return handler.executeNormal(
       NormalTask(
@@ -1896,7 +1937,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1924,7 +1965,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 46,
             port: port_,
           );
         },
@@ -1943,6 +1984,34 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     debugName: "token_salvato",
     argNames: ["cartellaDati"],
   );
+
+  @override
+  Future<String?> crateApiVpnSalvata({required String cartellaDati}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cartellaDati, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 47,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiVpnSalvataConstMeta,
+        argValues: [cartellaDati],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiVpnSalvataConstMeta =>
+      const TaskConstMeta(debugName: "vpn_salvata", argNames: ["cartellaDati"]);
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_Studio => wire

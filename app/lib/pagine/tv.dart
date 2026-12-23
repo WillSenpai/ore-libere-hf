@@ -99,6 +99,7 @@ class PaginaTv extends StatefulWidget {
 
 class _PaginaTvState extends State<PaginaTv> {
   static const _tutti = '';
+  static const _spenti = '\u0000spenti';
   static const _preferiti = '\u0000preferiti';
 
   String _gruppo = _tutti;
@@ -257,10 +258,13 @@ class _PaginaTvState extends State<PaginaTv> {
               : a.toLowerCase().compareTo(b.toLowerCase()),
         );
       final preferiti = canali.where((c) => c.preferito).length;
+      final controllo = Ambito.di(context).controllo;
+      final spenti = canali.where(controllo.spento).length;
       // Il gruppo scelto può sparire quando la lista viene riletta.
       final gruppo =
           gruppi.containsKey(_gruppo) ||
-              (_gruppo == _preferiti && preferiti > 0)
+              (_gruppo == _preferiti && preferiti > 0) ||
+              (_gruppo == _spenti && spenti > 0)
           ? _gruppo
           : _tutti;
       final cercato = _testo.trim().toLowerCase();
@@ -269,6 +273,7 @@ class _PaginaTvState extends State<PaginaTv> {
             (c) =>
                 (gruppo == _tutti ||
                     (gruppo == _preferiti && c.preferito) ||
+                    (gruppo == _spenti && controllo.spento(c)) ||
                     _categorieDi(c, rinomine).contains(gruppo)) &&
                 (cercato.isEmpty ||
                     c.nome.toLowerCase().contains(cercato) ||
@@ -345,6 +350,7 @@ class _PaginaTvState extends State<PaginaTv> {
             for (final w in [
               scelta(_tutti, 'Tutti', canali.length),
               if (preferiti > 0) scelta(_preferiti, 'Preferiti', preferiti),
+              if (spenti > 0) scelta(_spenti, 'Non rispondono', spenti),
               for (final g in nomi) scelta(g, g, gruppi[g]!),
             ])
               Padding(padding: const EdgeInsets.only(right: 8), child: w),
@@ -655,7 +661,9 @@ class RiquadroCanale extends StatelessWidget {
     final ora = canale.ora;
     return Riquadro(
       titolo: canale.nome,
-      sottotitolo: ora?.titolo ?? canale.nota,
+      sottotitolo: Ambito.di(context).controllo.spento(canale)
+          ? 'Non risponde'
+          : ora?.titolo ?? canale.nota,
       avanzamento: ora == null ? null : _avanzamento(ora),
       onTap: suScelta ?? () => guardaCanale(context, canale, canali),
       immagine: Stack(
@@ -1102,6 +1110,54 @@ class _CategoriaState extends State<_Categoria> {
 }
 
 /// Liste importate, nelle impostazioni.
+class _RigaControllo extends StatelessWidget {
+  const _RigaControllo();
+
+  Future<void> _controlla(BuildContext context) async {
+    final messaggi = ScaffoldMessenger.of(context);
+    final errore = await Ambito.di(context).controllaCanali();
+    if (errore != null) {
+      messaggi.showSnackBar(SnackBar(content: Text(errore)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Carica<List<Canale>>(
+    compatto: true,
+    leggi: (s) => s.studio.canali(),
+    costruisci: (context, canali) {
+      final controllo = Ambito.di(context).controllo;
+      final quando = controllo.quando;
+      return ValueListenableBuilder(
+        valueListenable: controllo.avanzamento,
+        builder: (context, avanzamento, _) => ListTile(
+          leading: const Icon(Icons.network_check),
+          title: const Text('Controllo dei canali'),
+          subtitle: Text(switch (avanzamento) {
+            (final fatti, final totale) when fatti < totale =>
+              'Provati $fatti canali su $totale…',
+            (_, _) => 'Riprovo quelli che non hanno risposto…',
+            null when quando == null || quando.year < 2000 =>
+              'Mai eseguito. Si ripete da solo una volta al giorno.',
+            null =>
+              'Ultimo il ${quando.day}/${quando.month} alle '
+                  '${orario(quando.millisecondsSinceEpoch ~/ 1000)}: '
+                  '${canali.where(controllo.spento).length} non rispondono, '
+                  '${canali.where(controllo.viaVpn).length} con la VPN. '
+                  'Si ripete da solo una volta al giorno.',
+          }),
+          trailing: OutlinedButton(
+            onPressed: avanzamento != null || canali.isEmpty
+                ? null
+                : () => _controlla(context),
+            child: const Text('Controlla ora'),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class SezioneTv extends StatelessWidget {
   const SezioneTv({super.key});
 
@@ -1214,6 +1270,7 @@ class SezioneTv extends StatelessWidget {
           ],
         ),
       ),
+      const _RigaControllo(),
       const Padding(padding: EdgeInsets.all(16), child: PulsantiTv()),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

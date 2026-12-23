@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -8,10 +9,12 @@ import 'package:flutter/widgets.dart';
 
 import 'opzioni.dart';
 import 'aggiornamenti.dart';
+import 'controllo.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
 import 'src/rust/servizi.dart';
 import 'src/rust/tv.dart';
+import 'vpn.dart';
 
 /// Preferenze che servono prima di aprire il database.
 class Preferenze {
@@ -40,6 +43,14 @@ class Preferenze {
   bool get canaliProposti => _valori['canali'] == true;
   set canaliProposti(bool v) => _scrivi('canali', v);
 
+  /// La VPN dei canali TV è accesa.
+  bool get vpn => _valori['vpn'] == true;
+  set vpn(bool v) => _scrivi('vpn', v);
+
+  /// Passa dalla VPN ogni canale, non solo quelli che ne hanno bisogno.
+  bool get vpnOvunque => _valori['vpnOvunque'] == true;
+  set vpnOvunque(bool v) => _scrivi('vpnOvunque', v);
+
   /// Categorie rinominate (nome di prima, nome nuovo); vuoto se eliminata.
   Map<String, String> get categorie =>
       Map<String, String>.from(_valori['categorie'] as Map? ?? const {});
@@ -64,7 +75,13 @@ class Preferenze {
 class Stato extends ChangeNotifier {
   Stato(this.preferenze, this.motore) {
     // Il core non ricontrolla comunque più di una volta al minuto.
-    _ritorno = AppLifecycleListener(onResume: _sincronizza);
+    _ritorno = AppLifecycleListener(
+      onResume: _sincronizza,
+      onExitRequested: () async {
+        await vpn.ferma();
+        return AppExitResponse.exit;
+      },
+    );
     _periodico = Timer.periodic(const Duration(minutes: 15), (_) {
       _sincronizza();
       _aggiornaTv();
@@ -79,6 +96,7 @@ class Stato extends ChangeNotifier {
   void dispose() {
     _ritorno.dispose();
     _periodico.cancel();
+    unawaited(vpn.ferma());
     super.dispose();
   }
 
@@ -86,6 +104,86 @@ class Stato extends ChangeNotifier {
 
   /// Motore con cui è partita l'app: cambiarlo richiede il riavvio.
   final Motore motore;
+
+  late final controllo = Controllo(preferenze.cartella);
+  late final vpn = Vpn(
+    cartella: preferenze.cartella,
+    cambiata: () {
+      if (hasListeners) notifyListeners();
+    },
+  );
+
+  /// C'è una configurazione della VPN importata.
+  bool vpnPronta = false;
+  Future<void>? _avvioVpn;
+
+  /// Quante pagine del player sono aperte: il controllo aspetta.
+  int inVisione = 0;
+
+  Future<void> _avviaVpn() async {
+    if (!vpn.disponibile) return;
+    try {
+      final testo = await vpnSalvata(cartellaDati: preferenze.cartella);
+      vpnPronta = testo != null;
+      if (testo != null && preferenze.vpn) await vpn.collega(testo);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('VPN: $e');
+    }
+  }
+
+  /// Conserva la configurazione e si collega. Lancia un testo da mostrare.
+  Future<void> importaVpn(String testo) async {
+    ConfigurazioneVpn(testo);
+    await conservaVpn(cartellaDati: preferenze.cartella, configurazione: testo);
+    vpnPronta = true;
+    await usaVpn(true);
+  }
+
+  Future<void> usaVpn(bool accesa) async {
+    preferenze.vpn = accesa;
+    notifyListeners();
+    if (accesa) {
+      await _avviaVpn();
+      // Solo adesso si può sapere quali canali ne hanno bisogno.
+      if (vpn.proxy != null) await controllaCanali();
+    } else {
+      await vpn.ferma();
+    }
+  }
+
+  Future<void> usaVpnOvunque(bool ovunque) async {
+    preferenze.vpnOvunque = ovunque;
+    notifyListeners();
+    if (vpn.proxy != null) await controllaCanali();
+  }
+
+  Future<void> togliVpn() async {
+    await usaVpn(false);
+    await conservaVpn(cartellaDati: preferenze.cartella);
+    vpnPronta = false;
+    notifyListeners();
+  }
+
+  bool get soloVpn => preferenze.vpn && preferenze.vpnOvunque;
+
+  /// Restituisce il motivo se non si è potuto fare.
+  Future<String?> controllaCanali() async {
+    final errore = await controllo.esegui(
+      await studio.canali(),
+      proxy: () => vpn.proxy,
+      soloVpn: soloVpn,
+      occupato: () => inVisione > 0,
+    );
+    notifyListeners();
+    return errore;
+  }
+
+  void canaleRiuscito(Canale canale, {required bool vpn}) {
+    if (controllo.riuscito(canale, vpn: vpn, soloVpn: soloVpn)) {
+      notifyListeners();
+    }
+  }
 
   Studio? _studio;
   Studio get studio => _studio!;
@@ -114,6 +212,8 @@ class Stato extends ChangeNotifier {
     notifyListeners();
     try {
       await installa(nuovaVersione!);
+      // Un programma aperto non si può sostituire.
+      await vpn.ferma();
       exit(0);
     } catch (e) {
       installando = false;
@@ -159,6 +259,7 @@ class Stato extends ChangeNotifier {
 
   void _usa(Studio nuovo) {
     _studio = nuovo;
+    _avvioVpn ??= _avviaVpn();
     notifyListeners();
     unawaited(aggiorna());
   }
@@ -196,6 +297,10 @@ class Stato extends ChangeNotifier {
       await _canaliCompresi();
       await studio.aggiornaTv(forza: forza);
       notifyListeners();
+      if (controllo.daFare) {
+        await _avvioVpn;
+        await controllaCanali();
+      }
     } catch (e) {
       debugPrint('Canali TV: $e');
     }

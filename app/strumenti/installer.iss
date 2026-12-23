@@ -45,6 +45,15 @@ Filename: "{app}\studio.exe"; Description: "{cm:LaunchProgram,Studio}"; Flags: n
 Filename: "{app}\studio.exe"; Flags: nowait; Check: DaRiavviare
 
 [Code]
+{ Rimasto aperto dopo una chiusura improvvisa, bloccherebbe la copia. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Codice: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM studio-vpn.exe', '', SW_HIDE, ewWaitUntilTerminated, Codice);
+  Result := '';
+end;
+
 function DaRiavviare: Boolean;
 begin
   Result := ExpandConstant('{param:riavvia|0}') = '1';

@@ -24,7 +24,7 @@ $script:falliti = 0
 $cartella = "$env:LOCALAPPDATA\Programs\Studio"
 $p = Start-Process (Resolve-Path $Installer) '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
 Esito ($p.ExitCode -eq 0 -and (Test-Path "$cartella\studio.exe")) "installazione, codice $($p.ExitCode)"
-foreach ($f in 'studio_core.dll', 'libmpv-2.dll', 'vcruntime140.dll', 'msvcp140.dll') {
+foreach ($f in 'studio_core.dll', 'libmpv-2.dll', 'vcruntime140.dll', 'msvcp140.dll', 'studio-vpn.exe') {
   Esito (Test-Path "$cartella\$f") "presente $f"
 }
 Esito (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Studio.lnk") 'voce nel menu Start'

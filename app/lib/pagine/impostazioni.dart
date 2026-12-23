@@ -11,6 +11,7 @@ import '../stato.dart';
 import 'benvenuto.dart';
 import 'servizi.dart';
 import 'tv.dart';
+import 'vpn.dart';
 
 const _lingue = {
   'it-IT': 'Italiano',
@@ -119,6 +120,8 @@ class PaginaImpostazioni extends StatelessWidget {
         ),
         sezione('Canali TV'),
         const SezioneTv(),
+        sezione('VPN per i canali TV'),
+        const SezioneVpn(),
         sezione('Riproduzione'),
         SwitchListTile(
           title: const Text('Video HDR nativo'),

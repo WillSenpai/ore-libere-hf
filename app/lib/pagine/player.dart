@@ -125,6 +125,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   int _tentativi = 0;
   bool _connessione = false;
 
+  /// In diretta il canale non è partito: si tenta con la VPN.
+  bool _provaVpn = false;
+  bool _conVpn = false;
+
   bool get _diretta => widget.canale != null;
   final _ascolti = <StreamSubscription<Object?>>[];
   final _tempi = <FrameTiming>[];
@@ -154,6 +158,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   @override
   void initState() {
     super.initState();
+    _stato.inVisione++;
     SchedulerBinding.instance.addTimingsCallback(_tempi.addAll);
     _uscita = AppLifecycleListener(
       onExitRequested: () async {
@@ -227,10 +232,27 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _regolare = 0;
     _connessione = true;
     if (mounted) setState(() => _errore = null);
+    final proxy = _stato.vpn.proxy;
+    _conVpn =
+        _stato.soloVpn ||
+        proxy != null && (_provaVpn || _stato.controllo.viaVpn(c));
+    if (_conVpn && proxy == null) {
+      // Mai in diretta di nascosto.
+      await _motore?.player.stop();
+      if (!mounted) return;
+      setState(() {
+        _connessione = false;
+        _errore =
+            'La VPN non è collegata: controllala nelle Impostazioni.\n'
+            'Premi Invio per riprovare.';
+      });
+      return;
+    }
     await _motore?.apriDiretta(
       c.indirizzo,
       agente: c.agente,
       provenienza: c.provenienza,
+      proxy: _conVpn ? proxy : null,
     );
   }
 
@@ -244,6 +266,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     if (stato.position != _ultima) {
       // Al primo avvio la posizione può saltare: conta che continui.
       if (_connessione && _ultima > Duration.zero) {
+        if (!_partita) _stato.canaleRiuscito(_canale!, vpn: _conVpn);
         _partita = true;
         setState(() => _connessione = false);
         _mostraControlli();
@@ -269,6 +292,12 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     // Un canale mai partito di solito è spento: si insiste meno.
     final attese = _partita ? const [1, 2, 4, 8, 15] : const [1, 3];
     if (_tentativi >= attese.length) {
+      if (!_partita && !_conVpn && _stato.vpn.proxy != null) {
+        _provaVpn = true;
+        _tentativi = 0;
+        unawaited(_apriCanale());
+        return;
+      }
       final limiti = _canale!.nota.contains('alcuni paesi')
           ? ' La lista lo indica visibile solo in alcuni paesi.'
           : '';
@@ -294,6 +323,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _canale = elenco[(i + verso) % elenco.length];
     _tentativi = 0;
     _partita = false;
+    _provaVpn = false;
     unawaited(_apriCanale());
     unawaited(_leggiCanale());
     _mostraControlli();
@@ -324,6 +354,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   void _pausaORiprova() {
     if (_diretta && _errore != null) {
       _tentativi = 0;
+      _provaVpn = false;
       unawaited(_apriCanale());
     } else {
       _azione((p) => p.playOrPause());
@@ -578,6 +609,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     unawaited(_segnala(Fase.pausa));
     _annuncio?.cancel();
     _uscita.dispose();
+    _stato.inVisione--;
     SchedulerBinding.instance.removeTimingsCallback(_tempi.addAll);
     _nascondi?.cancel();
     _salva?.cancel();

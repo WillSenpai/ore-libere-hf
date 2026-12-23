@@ -43,6 +43,14 @@ dalle impostazioni); **Esporta** salva i canali in un file M3U.
 - La guida è un file XMLTV, anche `.gz`: vale quella indicata dalla lista o
   quella scelta in **Impostazioni → Canali TV**. I canali si abbinano per
   `tvg-id`, altrimenti per nome.
+- Una volta al giorno Studio prova i canali e raccoglie quelli muti in **Non
+  rispondono**; non li toglie da solo. Si ripete da **Impostazioni → Canali TV**.
+- **VPN per i canali TV** (Impostazioni): importa un file `.conf` di WireGuard.
+  Passano dalla VPN solo i canali che in diretta non rispondono, salvo scelta
+  diversa; il resto del PC non cambia. La chiave sta nel Gestore credenziali. Il
+  client è [wireproxy](https://github.com/pufferffish/wireproxy) (ISC): per le
+  build locali si scarica con
+  `strumenti/vpn.ps1 -Cartella build/windows/x64/runner/Release`.
 - I canali protetti da DRM vengono scartati: si aprono solo nella loro app.
 - L'indirizzo di una lista può contenere le credenziali dell'abbonamento: è
   salvato in chiaro nel database locale, e non compare in schermate o errori.

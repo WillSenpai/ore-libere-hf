@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import 'controllo.dart' show agentePredefinito, indirizzoEffettivo;
 import 'opzioni.dart';
 
 /// Un solo player mpv, con l'uscita video scelta da [Motore].
@@ -88,11 +89,14 @@ class MotoreVideo {
     String indirizzo, {
     String? agente,
     String? provenienza,
+    String? proxy,
   }) async {
+    indirizzo = indirizzoEffettivo(indirizzo);
     final dash = Uri.tryParse(indirizzo)?.path.endsWith('.mpd') ?? false;
     for (final (nome, valore) in [
-      ('user-agent', agente ?? 'libmpv'),
+      ('user-agent', agente ?? agentePredefinito),
       ('referrer', provenienza ?? ''),
+      ('http-proxy', proxy == null ? '' : 'http://$proxy'),
       ('network-timeout', '15'),
       // La copia su disco crescerebbe per tutta la durata della diretta.
       ('cache-on-disk', 'no'),

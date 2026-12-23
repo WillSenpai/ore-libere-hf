@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:studio/controllo.dart';
 import 'package:studio/opzioni.dart';
 import 'package:studio/pagine/tv.dart';
 import 'package:studio/src/rust/api.dart';
@@ -52,6 +53,10 @@ class _Stato extends Stato {
       );
 
   final _Core core;
+  Controllo? finto;
+
+  @override
+  Controllo get controllo => finto ?? super.controllo;
 
   @override
   Studio get studio => core;
@@ -175,6 +180,23 @@ void main() {
     await t.pumpAndSettle();
     expect(core.categorie, {3: 'Calcio'});
     expect(find.text('Calcio  1'), findsOneWidget);
+  });
+
+  testWidgets('mostra a parte i canali che non rispondono', (t) async {
+    await apri(t);
+    final stato = Ambito.di(t.element(find.byType(PaginaTv)));
+    final controllo = Controllo(
+      stato.preferenze.cartella,
+      prova: (c, {proxy}) async => c.id != 3,
+    );
+    await t.runAsync(() async => controllo.esegui(await stato.studio.canali()));
+    (stato as _Stato).finto = controllo;
+    stato.ridisegna();
+    await t.pumpAndSettle();
+    expect(find.text('Non risponde'), findsOneWidget);
+    await t.tap(find.text('Non rispondono  1'));
+    await t.pumpAndSettle();
+    expect(find.text('Uno'), findsNothing);
   });
 
   testWidgets('la selezione resta cambiando ricerca', (t) async {

@@ -17,6 +17,19 @@ import 'tv.dart';
 Future<String?> tokenSalvato({required String cartellaDati}) =>
     Core.instance.api.crateApiTokenSalvato(cartellaDati: cartellaDati);
 
+/// Configurazione WireGuard della VPN: contiene la chiave privata.
+Future<String?> vpnSalvata({required String cartellaDati}) =>
+    Core.instance.api.crateApiVpnSalvata(cartellaDati: cartellaDati);
+
+/// Conserva la configurazione della VPN, o la elimina.
+Future<void> conservaVpn({
+  required String cartellaDati,
+  String? configurazione,
+}) => Core.instance.api.crateApiConservaVpn(
+  cartellaDati: cartellaDati,
+  configurazione: configurazione,
+);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>
 abstract class Studio implements RustOpaqueInterface {
   Future<void> abbina({

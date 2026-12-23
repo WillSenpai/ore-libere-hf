@@ -37,6 +37,23 @@ pub fn token_salvato(cartella_dati: String) -> Esito<Option<String>> {
     segreti::leggi(Path::new(&cartella_dati), "tmdb").map_err(testo)
 }
 
+/// Configurazione WireGuard della VPN: contiene la chiave privata.
+pub fn vpn_salvata(cartella_dati: String) -> Esito<Option<String>> {
+    segreti::Deposito::Sistema(cartella_dati.into())
+        .leggi("vpn")
+        .map_err(testo)
+}
+
+/// Conserva la configurazione della VPN, o la elimina.
+pub fn conserva_vpn(cartella_dati: String, configurazione: Option<String>) -> Esito<()> {
+    let deposito = segreti::Deposito::Sistema(cartella_dati.into());
+    match configurazione {
+        Some(c) => deposito.scrivi("vpn", &c),
+        None => deposito.elimina("vpn"),
+    }
+    .map_err(testo)
+}
+
 #[frb(opaque)]
 pub struct Studio {
     catalogo: Catalogo,
