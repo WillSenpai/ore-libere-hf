@@ -89,12 +89,16 @@ class MotoreVideo {
     String? agente,
     String? provenienza,
   }) async {
+    final dash = Uri.tryParse(indirizzo)?.path.endsWith('.mpd') ?? false;
     for (final (nome, valore) in [
       ('user-agent', agente ?? 'libmpv'),
       ('referrer', provenienza ?? ''),
       ('network-timeout', '15'),
       // La copia su disco crescerebbe per tutta la durata della diretta.
       ('cache-on-disk', 'no'),
+      // Con DASH FFmpeg non aspetta i segmenti non ancora pubblicati: li salta e
+      // perde la diretta. Parte 60 s indietro, quindi basta non correre avanti.
+      ('cache-secs', dash ? '20' : '3600000'),
     ]) {
       await _mpv.setProperty(nome, valore);
     }
