@@ -20,6 +20,24 @@ pub enum Errore {
     File(#[from] std::io::Error),
     #[error("impossibile conservare il token: {0}")]
     Segreto(String),
+    #[error("{0} non raggiungibile")]
+    ServizioIrraggiungibile(&'static str),
+    #[error("{0} chiede di attendere: si riprova più tardi")]
+    Attendi(&'static str),
+    #[error("{0} ha risposto con stato {1}")]
+    StatoServizio(&'static str, u16),
+    #[error("risposta di {0} non prevista")]
+    RispostaServizio(&'static str),
+    #[error("{0} ha rifiutato una modifica (stato {1})")]
+    Rifiutata(&'static str, u16),
+    #[error("collegamento a {0} scaduto: ricollega l'account")]
+    AccessoServizio(&'static str),
+    #[error("{0} non accetta il Client ID")]
+    ClientId(&'static str),
+    #[error("codice scaduto: richiedine uno nuovo")]
+    CodiceScaduto,
+    #[error("accesso negato")]
+    AccessoNegato,
     #[error("il database è stato creato da una versione più recente dell'app")]
     VersioneDatabase,
 }

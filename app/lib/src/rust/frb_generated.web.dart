@@ -16,6 +16,8 @@ import 'modelli.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
+import 'servizi.dart';
+
 abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   CoreApiImplPlatform({
     required super.handler,
@@ -56,6 +58,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
+  CodiceAccesso dco_decode_codice_accesso(dynamic raw);
+
+  @protected
   Dettaglio dco_decode_dettaglio(dynamic raw);
 
   @protected
@@ -66,6 +71,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   double dco_decode_f_64(dynamic raw);
+
+  @protected
+  Fase dco_decode_fase(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -98,6 +106,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<Stagione> dco_decode_list_stagione(dynamic raw);
 
   @protected
+  List<StatoServizio> dco_decode_list_stato_servizio(dynamic raw);
+
+  @protected
   List<Titolo> dco_decode_list_titolo(dynamic raw);
 
   @protected
@@ -116,7 +127,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Riga dco_decode_riga(dynamic raw);
 
   @protected
+  Servizio dco_decode_servizio(dynamic raw);
+
+  @protected
   Stagione dco_decode_stagione(dynamic raw);
+
+  @protected
+  StatoServizio dco_decode_stato_servizio(dynamic raw);
 
   @protected
   Tipo dco_decode_tipo(dynamic raw);
@@ -167,6 +184,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  CodiceAccesso sse_decode_codice_accesso(SseDeserializer deserializer);
+
+  @protected
   Dettaglio sse_decode_dettaglio(SseDeserializer deserializer);
 
   @protected
@@ -177,6 +197,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  Fase sse_decode_fase(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -209,6 +232,11 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<Stagione> sse_decode_list_stagione(SseDeserializer deserializer);
 
   @protected
+  List<StatoServizio> sse_decode_list_stato_servizio(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<Titolo> sse_decode_list_titolo(SseDeserializer deserializer);
 
   @protected
@@ -229,7 +257,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Riga sse_decode_riga(SseDeserializer deserializer);
 
   @protected
+  Servizio sse_decode_servizio(SseDeserializer deserializer);
+
+  @protected
   Stagione sse_decode_stagione(SseDeserializer deserializer);
+
+  @protected
+  StatoServizio sse_decode_stato_servizio(SseDeserializer deserializer);
 
   @protected
   Tipo sse_decode_tipo(SseDeserializer deserializer);
@@ -286,6 +320,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_codice_accesso(CodiceAccesso self, SseSerializer serializer);
+
+  @protected
   void sse_encode_dettaglio(Dettaglio self, SseSerializer serializer);
 
   @protected
@@ -296,6 +333,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_fase(Fase self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -334,6 +374,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_list_stagione(List<Stagione> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_stato_servizio(
+    List<StatoServizio> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_titolo(List<Titolo> self, SseSerializer serializer);
 
   @protected
@@ -358,7 +404,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_riga(Riga self, SseSerializer serializer);
 
   @protected
+  void sse_encode_servizio(Servizio self, SseSerializer serializer);
+
+  @protected
   void sse_encode_stagione(Stagione self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stato_servizio(StatoServizio self, SseSerializer serializer);
 
   @protected
   void sse_encode_tipo(Tipo self, SseSerializer serializer);

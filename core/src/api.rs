@@ -6,8 +6,12 @@ use flutter_rust_bridge::frb;
 
 use crate::{
     Catalogo, Errore, Tmdb,
-    modelli::{Dettaglio, Episodio, EsitoLibreria, Immagine, Tipo, Titolo, Video, VoceContinua},
+    modelli::{
+        Dettaglio, Episodio, EsitoLibreria, Immagine, StatoServizio, Tipo, Titolo, Video,
+        VoceContinua,
+    },
     segreti,
+    servizi::{CodiceAccesso, Fase, Servizio},
 };
 
 type Esito<T> = Result<T, String>;
@@ -29,7 +33,7 @@ pub struct Riga {
 
 /// Token salvato in precedenza, se c'è.
 pub fn token_salvato(cartella_dati: String) -> Esito<Option<String>> {
-    segreti::leggi(Path::new(&cartella_dati)).map_err(testo)
+    segreti::leggi(Path::new(&cartella_dati), "tmdb").map_err(testo)
 }
 
 #[frb(opaque)]
@@ -54,7 +58,7 @@ impl Studio {
     /// Verifica il token con TMDB e, se va bene, lo conserva.
     pub async fn conserva_token(&self) -> Esito<()> {
         self.catalogo.verifica_token().await.map_err(testo)?;
-        segreti::scrivi(&self.cartella, self.token.trim()).map_err(testo)
+        segreti::scrivi(&self.cartella, "tmdb", self.token.trim()).map_err(testo)
     }
 
     pub fn home(&self) -> Esito<Vec<Riga>> {
@@ -153,5 +157,41 @@ impl Studio {
 
     pub fn imposta_lista(&self, tipo: Tipo, id: i64, dentro: bool) -> Esito<()> {
         self.catalogo.imposta_lista(tipo, id, dentro).map_err(testo)
+    }
+
+    pub fn stato_servizi(&self) -> Esito<Vec<StatoServizio>> {
+        self.catalogo.stato_servizi().map_err(testo)
+    }
+
+    pub async fn collega(&self, servizio: Servizio, client_id: String) -> Esito<CodiceAccesso> {
+        let codice = self.catalogo.collega(servizio, &client_id).await;
+        codice.map_err(testo)
+    }
+
+    /// Attende l'autorizzazione sul sito. Falso se annullata.
+    pub async fn attendi_accesso(&self, servizio: Servizio) -> Esito<bool> {
+        self.catalogo.attendi_accesso(servizio).await.map_err(testo)
+    }
+
+    pub async fn annulla_accesso(&self, servizio: Servizio) {
+        self.catalogo.annulla_accesso(servizio).await;
+    }
+
+    pub async fn scollega(&self, servizio: Servizio) -> Esito<()> {
+        self.catalogo.scollega(servizio).await.map_err(testo)
+    }
+
+    /// Mette in coda avvio, pausa o fine per Trakt e Simkl.
+    pub fn segnala(&self, video: i64, fase: Fase, posizione_ms: i64, durata_ms: i64) -> Esito<()> {
+        let esito = self.catalogo.segnala(video, fase, posizione_ms, durata_ms);
+        esito.map_err(testo)
+    }
+
+    pub async fn invia_modifiche(&self) -> Esito<()> {
+        self.catalogo.invia_modifiche().await.map_err(testo)
+    }
+
+    pub async fn sincronizza(&self) -> Esito<()> {
+        self.catalogo.sincronizza().await.map_err(testo)
     }
 }

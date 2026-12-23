@@ -15,6 +15,8 @@ import 'modelli.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'servizi.dart';
+
 /// Main entrypoint of the Rust API
 class Core extends BaseEntrypoint<CoreApi, CoreApiImpl, CoreWire> {
   @internal
@@ -69,7 +71,7 @@ class Core extends BaseEntrypoint<CoreApi, CoreApiImpl, CoreWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 386135497;
+  int get rustContentHash => 1481545311;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -100,10 +102,20 @@ abstract class CoreApi extends BaseApi {
     required String percorso,
   });
 
+  Future<void> crateApiStudioAnnullaAccesso({
+    required Studio that,
+    required Servizio servizio,
+  });
+
   Future<Studio> crateApiStudioApri({
     required String cartellaDati,
     required String token,
     required String lingua,
+  });
+
+  Future<bool> crateApiStudioAttendiAccesso({
+    required Studio that,
+    required Servizio servizio,
   });
 
   Future<List<String>> crateApiStudioCartelle({required Studio that});
@@ -116,6 +128,12 @@ abstract class CoreApi extends BaseApi {
   Future<List<Titolo>> crateApiStudioCercaLocale({
     required Studio that,
     required String testoCercato,
+  });
+
+  Future<CodiceAccesso> crateApiStudioCollega({
+    required Studio that,
+    required Servizio servizio,
+    required String clientId,
   });
 
   Future<void> crateApiStudioConservaToken({required Studio that});
@@ -157,6 +175,8 @@ abstract class CoreApi extends BaseApi {
     required PlatformInt64 id,
   });
 
+  Future<void> crateApiStudioInviaModifiche({required Studio that});
+
   Future<List<Titolo>> crateApiStudioLibreria({required Studio that});
 
   Future<List<Titolo>> crateApiStudioLista({required Studio that});
@@ -175,10 +195,29 @@ abstract class CoreApi extends BaseApi {
     required PlatformInt64 durataMs,
   });
 
+  Future<void> crateApiStudioScollega({
+    required Studio that,
+    required Servizio servizio,
+  });
+
   Future<void> crateApiStudioSegnaVisto({
     required Studio that,
     required PlatformInt64 video,
     required bool visto,
+  });
+
+  Future<void> crateApiStudioSegnala({
+    required Studio that,
+    required PlatformInt64 video,
+    required Fase fase,
+    required PlatformInt64 posizioneMs,
+    required PlatformInt64 durataMs,
+  });
+
+  Future<void> crateApiStudioSincronizza({required Studio that});
+
+  Future<List<StatoServizio>> crateApiStudioStatoServizi({
+    required Studio that,
   });
 
   Future<List<Video>> crateApiStudioVideoDi({
@@ -357,6 +396,44 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       );
 
   @override
+  Future<void> crateApiStudioAnnullaAccesso({
+    required Studio that,
+    required Servizio servizio,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_servizio(servizio, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiStudioAnnullaAccessoConstMeta,
+        argValues: [that, servizio],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioAnnullaAccessoConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_annulla_accesso",
+        argNames: ["that", "servizio"],
+      );
+
+  @override
   Future<Studio> crateApiStudioApri({
     required String cartellaDati,
     required String token,
@@ -372,7 +449,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 6,
             port: port_,
           );
         },
@@ -394,6 +471,44 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<bool> crateApiStudioAttendiAccesso({
+    required Studio that,
+    required Servizio servizio,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_servizio(servizio, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioAttendiAccessoConstMeta,
+        argValues: [that, servizio],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioAttendiAccessoConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_attendi_accesso",
+        argNames: ["that", "servizio"],
+      );
+
+  @override
   Future<List<String>> crateApiStudioCartelle({required Studio that}) {
     return handler.executeNormal(
       NormalTask(
@@ -406,7 +521,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 8,
             port: port_,
           );
         },
@@ -441,7 +556,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 9,
             port: port_,
           );
         },
@@ -478,7 +593,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 10,
             port: port_,
           );
         },
@@ -499,6 +614,45 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<CodiceAccesso> crateApiStudioCollega({
+    required Studio that,
+    required Servizio servizio,
+    required String clientId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_servizio(servizio, serializer);
+          sse_encode_String(clientId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_codice_accesso,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioCollegaConstMeta,
+        argValues: [that, servizio, clientId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioCollegaConstMeta => const TaskConstMeta(
+    debugName: "Studio_collega",
+    argNames: ["that", "servizio", "clientId"],
+  );
+
+  @override
   Future<void> crateApiStudioConservaToken({required Studio that}) {
     return handler.executeNormal(
       NormalTask(
@@ -511,7 +665,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 12,
             port: port_,
           );
         },
@@ -547,7 +701,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 13,
             port: port_,
           );
         },
@@ -587,7 +741,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 14,
             port: port_,
           );
         },
@@ -626,7 +780,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 15,
             port: port_,
           );
         },
@@ -659,7 +813,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 16,
             port: port_,
           );
         },
@@ -696,7 +850,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 17,
             port: port_,
           );
         },
@@ -737,7 +891,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 18,
             port: port_,
           );
         },
@@ -776,7 +930,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 19,
             port: port_,
           );
         },
@@ -797,6 +951,40 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<void> crateApiStudioInviaModifiche({required Studio that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioInviaModificheConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioInviaModificheConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_invia_modifiche",
+        argNames: ["that"],
+      );
+
+  @override
   Future<List<Titolo>> crateApiStudioLibreria({required Studio that}) {
     return handler.executeNormal(
       NormalTask(
@@ -809,7 +997,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 21,
             port: port_,
           );
         },
@@ -840,7 +1028,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 22,
             port: port_,
           );
         },
@@ -871,7 +1059,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 23,
             port: port_,
           );
         },
@@ -906,7 +1094,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 24,
             port: port_,
           );
         },
@@ -948,7 +1136,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 25,
             port: port_,
           );
         },
@@ -966,6 +1154,43 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   TaskConstMeta get kCrateApiStudioSalvaVisioneConstMeta => const TaskConstMeta(
     debugName: "Studio_salva_visione",
     argNames: ["that", "video", "posizioneMs", "durataMs"],
+  );
+
+  @override
+  Future<void> crateApiStudioScollega({
+    required Studio that,
+    required Servizio servizio,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_servizio(servizio, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioScollegaConstMeta,
+        argValues: [that, servizio],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioScollegaConstMeta => const TaskConstMeta(
+    debugName: "Studio_scollega",
+    argNames: ["that", "servizio"],
   );
 
   @override
@@ -987,7 +1212,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1005,6 +1230,115 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   TaskConstMeta get kCrateApiStudioSegnaVistoConstMeta => const TaskConstMeta(
     debugName: "Studio_segna_visto",
     argNames: ["that", "video", "visto"],
+  );
+
+  @override
+  Future<void> crateApiStudioSegnala({
+    required Studio that,
+    required PlatformInt64 video,
+    required Fase fase,
+    required PlatformInt64 posizioneMs,
+    required PlatformInt64 durataMs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_i_64(video, serializer);
+          sse_encode_fase(fase, serializer);
+          sse_encode_i_64(posizioneMs, serializer);
+          sse_encode_i_64(durataMs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioSegnalaConstMeta,
+        argValues: [that, video, fase, posizioneMs, durataMs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioSegnalaConstMeta => const TaskConstMeta(
+    debugName: "Studio_segnala",
+    argNames: ["that", "video", "fase", "posizioneMs", "durataMs"],
+  );
+
+  @override
+  Future<void> crateApiStudioSincronizza({required Studio that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioSincronizzaConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioSincronizzaConstMeta =>
+      const TaskConstMeta(debugName: "Studio_sincronizza", argNames: ["that"]);
+
+  @override
+  Future<List<StatoServizio>> crateApiStudioStatoServizi({
+    required Studio that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_stato_servizio,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStatoServiziConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStatoServiziConstMeta => const TaskConstMeta(
+    debugName: "Studio_stato_servizi",
+    argNames: ["that"],
   );
 
   @override
@@ -1026,7 +1360,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1055,7 +1389,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1083,7 +1417,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1157,6 +1491,19 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  CodiceAccesso dco_decode_codice_accesso(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return CodiceAccesso(
+      codice: dco_decode_String(arr[0]),
+      indirizzo: dco_decode_String(arr[1]),
+      scadeTra: dco_decode_i_64(arr[2]),
+    );
+  }
+
+  @protected
   Dettaglio dco_decode_dettaglio(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1211,6 +1558,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   double dco_decode_f_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
+  }
+
+  @protected
+  Fase dco_decode_fase(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Fase.values[raw as int];
   }
 
   @protected
@@ -1281,6 +1634,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  List<StatoServizio> dco_decode_list_stato_servizio(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_stato_servizio).toList();
+  }
+
+  @protected
   List<Titolo> dco_decode_list_titolo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_titolo).toList();
@@ -1324,6 +1683,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  Servizio dco_decode_servizio(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return Servizio.values[raw as int];
+  }
+
+  @protected
   Stagione dco_decode_stagione(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1334,6 +1699,22 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       nome: dco_decode_String(arr[1]),
       episodi: dco_decode_i_64(arr[2]),
       poster: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  StatoServizio dco_decode_stato_servizio(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return StatoServizio(
+      servizio: dco_decode_servizio(arr[0]),
+      clientId: dco_decode_String(arr[1]),
+      collegato: dco_decode_bool(arr[2]),
+      sincronizzatoIl: dco_decode_opt_box_autoadd_i_64(arr[3]),
+      errore: dco_decode_opt_String(arr[4]),
+      inCoda: dco_decode_i_64(arr[5]),
     );
   }
 
@@ -1471,6 +1852,19 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  CodiceAccesso sse_decode_codice_accesso(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_codice = sse_decode_String(deserializer);
+    var var_indirizzo = sse_decode_String(deserializer);
+    var var_scadeTra = sse_decode_i_64(deserializer);
+    return CodiceAccesso(
+      codice: var_codice,
+      indirizzo: var_indirizzo,
+      scadeTra: var_scadeTra,
+    );
+  }
+
+  @protected
   Dettaglio sse_decode_dettaglio(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_titolo = sse_decode_titolo(deserializer);
@@ -1537,6 +1931,13 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   double sse_decode_f_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  Fase sse_decode_fase(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Fase.values[inner];
   }
 
   @protected
@@ -1639,6 +2040,20 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  List<StatoServizio> sse_decode_list_stato_servizio(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <StatoServizio>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_stato_servizio(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<Titolo> sse_decode_list_titolo(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1708,6 +2123,13 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  Servizio sse_decode_servizio(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return Servizio.values[inner];
+  }
+
+  @protected
   Stagione sse_decode_stagione(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_numero = sse_decode_i_64(deserializer);
@@ -1719,6 +2141,25 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       nome: var_nome,
       episodi: var_episodi,
       poster: var_poster,
+    );
+  }
+
+  @protected
+  StatoServizio sse_decode_stato_servizio(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_servizio = sse_decode_servizio(deserializer);
+    var var_clientId = sse_decode_String(deserializer);
+    var var_collegato = sse_decode_bool(deserializer);
+    var var_sincronizzatoIl = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_errore = sse_decode_opt_String(deserializer);
+    var var_inCoda = sse_decode_i_64(deserializer);
+    return StatoServizio(
+      servizio: var_servizio,
+      clientId: var_clientId,
+      collegato: var_collegato,
+      sincronizzatoIl: var_sincronizzatoIl,
+      errore: var_errore,
+      inCoda: var_inCoda,
     );
   }
 
@@ -1873,6 +2314,14 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_codice_accesso(CodiceAccesso self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.codice, serializer);
+    sse_encode_String(self.indirizzo, serializer);
+    sse_encode_i_64(self.scadeTra, serializer);
+  }
+
+  @protected
   void sse_encode_dettaglio(Dettaglio self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_titolo(self.titolo, serializer);
@@ -1912,6 +2361,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   void sse_encode_f_64(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_fase(Fase self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -1999,6 +2454,18 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_list_stato_servizio(
+    List<StatoServizio> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_stato_servizio(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_titolo(List<Titolo> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -2060,12 +2527,29 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_servizio(Servizio self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_stagione(Stagione self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self.numero, serializer);
     sse_encode_String(self.nome, serializer);
     sse_encode_i_64(self.episodi, serializer);
     sse_encode_opt_String(self.poster, serializer);
+  }
+
+  @protected
+  void sse_encode_stato_servizio(StatoServizio self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_servizio(self.servizio, serializer);
+    sse_encode_String(self.clientId, serializer);
+    sse_encode_bool(self.collegato, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.sincronizzatoIl, serializer);
+    sse_encode_opt_String(self.errore, serializer);
+    sse_encode_i_64(self.inCoda, serializer);
   }
 
   @protected
@@ -2171,6 +2655,13 @@ class StudioImpl extends RustOpaque implements Studio {
   Future<void> aggiungiCartella({required String percorso}) => Core.instance.api
       .crateApiStudioAggiungiCartella(that: this, percorso: percorso);
 
+  Future<void> annullaAccesso({required Servizio servizio}) => Core.instance.api
+      .crateApiStudioAnnullaAccesso(that: this, servizio: servizio);
+
+  /// Attende l'autorizzazione sul sito. Falso se annullata.
+  Future<bool> attendiAccesso({required Servizio servizio}) => Core.instance.api
+      .crateApiStudioAttendiAccesso(that: this, servizio: servizio);
+
   Future<List<String>> cartelle() =>
       Core.instance.api.crateApiStudioCartelle(that: this);
 
@@ -2183,6 +2674,15 @@ class StudioImpl extends RustOpaque implements Studio {
       .instance
       .api
       .crateApiStudioCercaLocale(that: this, testoCercato: testoCercato);
+
+  Future<CodiceAccesso> collega({
+    required Servizio servizio,
+    required String clientId,
+  }) => Core.instance.api.crateApiStudioCollega(
+    that: this,
+    servizio: servizio,
+    clientId: clientId,
+  );
 
   /// Verifica il token con TMDB e, se va bene, lo conserva.
   Future<void> conservaToken() =>
@@ -2232,6 +2732,9 @@ class StudioImpl extends RustOpaque implements Studio {
   Future<bool> inLista({required Tipo tipo, required PlatformInt64 id}) =>
       Core.instance.api.crateApiStudioInLista(that: this, tipo: tipo, id: id);
 
+  Future<void> inviaModifiche() =>
+      Core.instance.api.crateApiStudioInviaModifiche(that: this);
+
   Future<List<Titolo>> libreria() =>
       Core.instance.api.crateApiStudioLibreria(that: this);
 
@@ -2255,6 +2758,9 @@ class StudioImpl extends RustOpaque implements Studio {
     durataMs: durataMs,
   );
 
+  Future<void> scollega({required Servizio servizio}) =>
+      Core.instance.api.crateApiStudioScollega(that: this, servizio: servizio);
+
   Future<void> segnaVisto({
     required PlatformInt64 video,
     required bool visto,
@@ -2263,6 +2769,26 @@ class StudioImpl extends RustOpaque implements Studio {
     video: video,
     visto: visto,
   );
+
+  /// Mette in coda avvio, pausa o fine per Trakt e Simkl.
+  Future<void> segnala({
+    required PlatformInt64 video,
+    required Fase fase,
+    required PlatformInt64 posizioneMs,
+    required PlatformInt64 durataMs,
+  }) => Core.instance.api.crateApiStudioSegnala(
+    that: this,
+    video: video,
+    fase: fase,
+    posizioneMs: posizioneMs,
+    durataMs: durataMs,
+  );
+
+  Future<void> sincronizza() =>
+      Core.instance.api.crateApiStudioSincronizza(that: this);
+
+  Future<List<StatoServizio>> statoServizi() =>
+      Core.instance.api.crateApiStudioStatoServizi(that: this);
 
   Future<List<Video>> videoDi({
     required Tipo tipo,

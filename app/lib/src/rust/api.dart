@@ -8,6 +8,8 @@ import 'modelli.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'servizi.dart';
+
 // These functions are ignored because they are not marked as `pub`: `testo`
 
 /// Token salvato in precedenza, se c'è.
@@ -29,6 +31,8 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<void> aggiungiCartella({required String percorso});
 
+  Future<void> annullaAccesso({required Servizio servizio});
+
   static Future<Studio> apri({
     required String cartellaDati,
     required String token,
@@ -39,11 +43,19 @@ abstract class Studio implements RustOpaqueInterface {
     lingua: lingua,
   );
 
+  /// Attende l'autorizzazione sul sito. Falso se annullata.
+  Future<bool> attendiAccesso({required Servizio servizio});
+
   Future<List<String>> cartelle();
 
   Future<List<Titolo>> cerca({required String testoCercato});
 
   Future<List<Titolo>> cercaLocale({required String testoCercato});
+
+  Future<CodiceAccesso> collega({
+    required Servizio servizio,
+    required String clientId,
+  });
 
   /// Verifica il token con TMDB e, se va bene, lo conserva.
   Future<void> conservaToken();
@@ -73,6 +85,8 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<bool> inLista({required Tipo tipo, required PlatformInt64 id});
 
+  Future<void> inviaModifiche();
+
   Future<List<Titolo>> libreria();
 
   Future<List<Titolo>> lista();
@@ -87,7 +101,21 @@ abstract class Studio implements RustOpaqueInterface {
     required PlatformInt64 durataMs,
   });
 
+  Future<void> scollega({required Servizio servizio});
+
   Future<void> segnaVisto({required PlatformInt64 video, required bool visto});
+
+  /// Mette in coda avvio, pausa o fine per Trakt e Simkl.
+  Future<void> segnala({
+    required PlatformInt64 video,
+    required Fase fase,
+    required PlatformInt64 posizioneMs,
+    required PlatformInt64 durataMs,
+  });
+
+  Future<void> sincronizza();
+
+  Future<List<StatoServizio>> statoServizi();
 
   Future<List<Video>> videoDi({required Tipo tipo, required PlatformInt64 id});
 }

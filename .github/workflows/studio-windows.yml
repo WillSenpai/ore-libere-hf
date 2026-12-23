@@ -96,3 +96,27 @@ jobs:
       - name: Prova nativo
         if: ${{ !cancelled() }}
         run: ./strumenti/prova_windows.ps1 -App build/windows/x64/runner/Release/studio.exe -Video prova.mp4 -Motore nativo
+
+  # Gli artefatti scadono, le release no: quella di master resta scaricabile.
+  release:
+    needs: installer
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          gh run download "$GITHUB_RUN_ID" -n Studio-installa
+          versione="v$(sed -nE 's/^version: ([0-9.]+).*/\1/p' app/pubspec.yaml)"
+          if gh release view "$versione" >/dev/null 2>&1; then
+            gh release upload "$versione" Studio-installa.exe --clobber
+          else
+            gh release create "$versione" Studio-installa.exe --target "$GITHUB_SHA" \
+              --title "Studio $versione" --notes "Scarica ed esegui Studio-installa.exe."
+          fi

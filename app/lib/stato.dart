@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'opzioni.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
+import 'src/rust/servizi.dart';
 
 /// Preferenze che servono prima di aprire il database.
 class Preferenze {
@@ -48,7 +49,24 @@ class Preferenze {
 
 /// Stato condiviso. Ogni notifica significa: i dati locali sono cambiati.
 class Stato extends ChangeNotifier {
-  Stato(this.preferenze, this.motore);
+  Stato(this.preferenze, this.motore) {
+    // Il core non ricontrolla comunque più di una volta al minuto.
+    _ritorno = AppLifecycleListener(onResume: _sincronizza);
+    _periodico = Timer.periodic(
+      const Duration(minutes: 15),
+      (_) => _sincronizza(),
+    );
+  }
+
+  late final AppLifecycleListener _ritorno;
+  late final Timer _periodico;
+
+  @override
+  void dispose() {
+    _ritorno.dispose();
+    _periodico.cancel();
+    super.dispose();
+  }
 
   final Preferenze preferenze;
 
@@ -112,6 +130,8 @@ class Stato extends ChangeNotifier {
       notifyListeners();
       esitoLibreria = await s.aggiornaLibreria();
       erroreRete ??= esitoLibreria?.errore;
+      notifyListeners();
+      await s.sincronizza();
     } catch (e) {
       erroreRete = '$e';
     } finally {
@@ -122,7 +142,50 @@ class Stato extends ChangeNotifier {
     if (!identical(s, _studio)) await aggiorna();
   }
 
-  void cambiato() => notifyListeners();
+  /// Legge da Trakt e Simkl; i loro errori si vedono nelle impostazioni.
+  Future<void> _sincronizza() async {
+    if (!pronto || aggiornamento) return;
+    try {
+      await studio.sincronizza();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Sincronizzazione: $e');
+    }
+  }
+
+  /// I dati locali sono cambiati: ridisegna e avvisa Trakt e Simkl.
+  void cambiato() {
+    notifyListeners();
+    unawaited(_invia());
+  }
+
+  Future<void> _invia() async {
+    try {
+      await studio.inviaModifiche();
+    } catch (e) {
+      debugPrint('Invio modifiche: $e');
+    }
+  }
+
+  /// Avvio, pausa o fine per Trakt e Simkl. Senza account non fa nulla.
+  Future<void> segnala(
+    Video video,
+    Fase fase,
+    Duration posizione,
+    Duration durata,
+  ) async {
+    try {
+      await studio.segnala(
+        video: video.id,
+        fase: fase,
+        posizioneMs: posizione.inMilliseconds,
+        durataMs: durata.inMilliseconds,
+      );
+    } catch (e) {
+      debugPrint('Riproduzione non segnalata: $e');
+    }
+    await _invia();
+  }
 }
 
 class Ambito extends InheritedNotifier<Stato> {

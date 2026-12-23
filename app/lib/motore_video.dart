@@ -48,7 +48,15 @@ class MotoreVideo {
 
   NativePlayer get _mpv => player.platform! as NativePlayer;
 
+  /// Punto di partenza in percentuale per il prossimo file.
+  double? _percento;
+
   Future<void> prepara() async {
+    _mpv.onLoadHooks.add(() async {
+      final p = _percento;
+      _percento = null;
+      if (p != null) await _mpv.setProperty('start', '$p%');
+    });
     // Carica anche i file .srt e .ass che stanno accanto al video.
     await _mpv.setProperty('sub-auto', 'fuzzy');
     await _mpv.setProperty('slang', 'it,ita,en,eng');
@@ -74,7 +82,9 @@ class MotoreVideo {
     }
   }
 
-  Future<void> apri(String sorgente, {Duration? da}) async {
+  /// [percento] serve quando la durata del file non è ancora nota.
+  Future<void> apri(String sorgente, {Duration? da, double? percento}) async {
+    _percento = da == null ? percento : null;
     // media_kit risolve i percorsi relativi rispetto alla cartella temporanea.
     final file = File(sorgente);
     await player.open(

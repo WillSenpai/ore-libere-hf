@@ -3,7 +3,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+use crate::Servizio;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tipo {
     Film,
@@ -169,6 +171,19 @@ pub struct Video {
 pub struct VoceContinua {
     pub titolo: Titolo,
     pub video: Video,
+}
+
+/// Collegamento a Trakt o Simkl, da mostrare nelle impostazioni.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StatoServizio {
+    pub servizio: Servizio,
+    pub client_id: String,
+    pub collegato: bool,
+    /// Secondi dal 1970.
+    pub sincronizzato_il: Option<i64>,
+    pub errore: Option<String>,
+    /// Modifiche locali non ancora inviate.
+    pub in_coda: i64,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]

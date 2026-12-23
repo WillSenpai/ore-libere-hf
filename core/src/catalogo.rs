@@ -14,7 +14,10 @@ use crate::{
     Dettaglio, Episodio, Errore, EsitoLibreria, Immagine, RigaHome, Risultato, Sorgente, Tipo,
     Titolo, Tmdb, Video, VoceContinua,
     archivio::{Archivio, ETA_MASSIMA, GIORNO},
-    libreria, nomi, url_immagine,
+    libreria, nomi,
+    segreti::Deposito,
+    servizi::{Cliente, Indirizzi, Servizio},
+    url_immagine,
 };
 
 const TTL_DETTAGLI: i64 = 14 * GIORNO;
@@ -36,6 +39,9 @@ pub struct Catalogo {
     tmdb: Tmdb,
     ora: Orologio,
     immagini: PathBuf,
+    clienti: [Cliente; 2],
+    /// Ultimo controllo di ogni servizio.
+    controlli: Mutex<[Option<i64>; 2]>,
 }
 
 /// Esito dell'aggiornamento di una riga della Home.
@@ -51,7 +57,18 @@ impl Catalogo {
         let percorso = percorso.as_ref();
         let immagini = percorso.with_file_name("immagini");
         elimina_immagini_vecchie(&immagini);
-        Self::con(Archivio::apri(percorso)?, tmdb, Box::new(adesso), immagini)
+        let cartella = percorso.parent().unwrap_or(Path::new("")).to_owned();
+        let cliente = |s| {
+            let deposito = Deposito::Sistema(cartella.clone());
+            Cliente::nuovo(s, Indirizzi::veri(s), deposito)
+        };
+        Self::con(
+            Archivio::apri(percorso)?,
+            tmdb,
+            Box::new(adesso),
+            immagini,
+            [cliente(Servizio::Trakt)?, cliente(Servizio::Simkl)?],
+        )
     }
 
     /// Catalogo temporaneo con un orologio a scelta: serve ai test.
@@ -59,8 +76,28 @@ impl Catalogo {
         tmdb: Tmdb,
         ora: impl Fn() -> i64 + Send + Sync + 'static,
     ) -> Risultato<Self> {
+        Self::in_memoria_con(tmdb, ora, Servizio::TUTTI.map(Indirizzi::veri))
+    }
+
+    /// Come [`Catalogo::in_memoria`], con altri indirizzi per Trakt e Simkl.
+    pub fn in_memoria_con(
+        tmdb: Tmdb,
+        ora: impl Fn() -> i64 + Send + Sync + 'static,
+        [trakt, simkl]: [Indirizzi; 2],
+    ) -> Risultato<Self> {
         let immagini = std::env::temp_dir().join("studio-immagini");
-        Self::con(Archivio::in_memoria()?, tmdb, Box::new(ora), immagini)
+        let cliente = |s, i| Cliente::nuovo(s, i, Deposito::in_memoria());
+        let clienti = [
+            cliente(Servizio::Trakt, trakt)?,
+            cliente(Servizio::Simkl, simkl)?,
+        ];
+        Self::con(
+            Archivio::in_memoria()?,
+            tmdb,
+            Box::new(ora),
+            immagini,
+            clienti,
+        )
     }
 
     fn con(
@@ -68,6 +105,7 @@ impl Catalogo {
         tmdb: Tmdb,
         ora: Orologio,
         immagini: PathBuf,
+        clienti: [Cliente; 2],
     ) -> Risultato<Self> {
         archivio.imposta_lingua(tmdb.lingua())?;
         archivio.elimina_scaduti(ora())?;
@@ -83,6 +121,8 @@ impl Catalogo {
             tmdb,
             ora,
             immagini,
+            clienti,
+            controlli: Mutex::default(),
         })
     }
 
@@ -282,7 +322,16 @@ impl Catalogo {
                 self.archivio().segna_cercato(chiave, id?, ora)?;
             }
         }
-        let mancanti = self.archivio().senza_metadati(ora - TTL_LIBRERIA)?;
+        // Un file nuovo può essere già stato visto altrove.
+        self.archivio().applica_visti()?;
+        self.rinnova_metadati().await
+    }
+
+    /// Schede dei titoli in libreria e in lista che mancano o sono vecchie.
+    pub(crate) async fn rinnova_metadati(&self) -> Risultato<()> {
+        let mancanti = self
+            .archivio()
+            .senza_metadati((self.ora)() - TTL_LIBRERIA)?;
         for gruppo in mancanti.chunks(RICERCHE_INSIEME) {
             let lavori = gruppo.iter().map(|(t, id)| self.scarica_dettaglio(*t, *id));
             for r in join_all(lavori).await {
@@ -331,14 +380,16 @@ impl Catalogo {
         if durata_ms <= 0 {
             return Ok(());
         }
-        let visto = posizione_ms.saturating_mul(10) >= durata_ms.saturating_mul(9);
+        let visto = e_visto(posizione_ms, durata_ms);
         let posizione = if visto { 0 } else { posizione_ms.max(0) };
         self.archivio()
             .salva_visione(video, posizione, durata_ms, visto, (self.ora)())
     }
 
     pub fn segna_visto(&self, video: i64, visto: bool) -> Risultato<()> {
-        self.archivio().segna_visto(video, visto)
+        let mut archivio = self.archivio();
+        archivio.segna_visto(video, visto)?;
+        archivio.segnala_visto(video, visto, (self.ora)())
     }
 
     /// Un elemento per titolo: il video interrotto oppure, se finito, il
@@ -383,8 +434,10 @@ impl Catalogo {
     }
 
     pub fn imposta_lista(&self, tipo: Tipo, id: i64, dentro: bool) -> Risultato<()> {
-        self.archivio()
-            .imposta_lista(tipo, id, dentro, (self.ora)())
+        let ora = (self.ora)();
+        let mut archivio = self.archivio();
+        archivio.imposta_lista(tipo, id, dentro, ora)?;
+        archivio.segnala_lista(tipo, id, dentro, ora)
     }
 
     pub fn impostazione(&self, chiave: &str) -> Risultato<Option<String>> {
@@ -395,10 +448,29 @@ impl Catalogo {
         self.archivio().imposta(chiave, valore)
     }
 
-    fn archivio(&self) -> MutexGuard<'_, Archivio> {
+    pub(crate) fn ora(&self) -> i64 {
+        (self.ora)()
+    }
+
+    pub(crate) fn cliente(&self, s: Servizio) -> &Cliente {
+        &self.clienti[s as usize]
+    }
+
+    pub(crate) fn controlli(&self) -> MutexGuard<'_, [Option<i64>; 2]> {
+        self.controlli
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn archivio(&self) -> MutexGuard<'_, Archivio> {
         // Le scritture sono transazioni: dopo un panic il database è coerente.
         self.archivio.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// Oltre il 90% restano i titoli di coda.
+pub(crate) fn e_visto(posizione_ms: i64, durata_ms: i64) -> bool {
+    posizione_ms.saturating_mul(10) >= durata_ms.saturating_mul(9)
 }
 
 type Chiave = (Tipo, String, Option<i64>);

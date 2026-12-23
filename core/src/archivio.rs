@@ -8,6 +8,7 @@ use crate::{Errore, RigaHome, Risultato, Sorgente, Tipo, Titolo, Video, nomi::No
 const MIGRAZIONI: &[&str] = &[
     include_str!("../migrazioni/001.sql"),
     include_str!("../migrazioni/002.sql"),
+    include_str!("../migrazioni/003.sql"),
 ];
 
 /// I termini di TMDB vietano cache oltre sei mesi: si resta sotto i 180 giorni.
@@ -18,7 +19,7 @@ const COLONNE: &str = "t.tipo, t.tmdb_id, t.titolo, t.titolo_originale, t.anno, 
                        t.poster, t.sfondo, t.voto, t.popolarita";
 
 pub(crate) struct Archivio {
-    db: Connection,
+    pub(crate) db: Connection,
 }
 
 impl Archivio {
@@ -492,7 +493,11 @@ impl Archivio {
         Ok(())
     }
 
-    fn video(&self, filtro: &str, parametri: impl rusqlite::Params) -> Risultato<Vec<Video>> {
+    pub(crate) fn video(
+        &self,
+        filtro: &str,
+        parametri: impl rusqlite::Params,
+    ) -> Risultato<Vec<Video>> {
         let mut query = self.db.prepare_cached(&format!(
             "SELECT id, percorso, nome, anno, tipo, tmdb_id, stagione, episodio, episodio_fine,
                     posizione_ms, durata_ms, visto FROM video WHERE {filtro}"

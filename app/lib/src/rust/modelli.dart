@@ -7,6 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+import 'servizi.dart';
+
 /// Scheda completa di un titolo.
 class Dettaglio {
   final Titolo titolo;
@@ -198,6 +200,50 @@ class Stagione {
           nome == other.nome &&
           episodi == other.episodi &&
           poster == other.poster;
+}
+
+/// Collegamento a Trakt o Simkl, da mostrare nelle impostazioni.
+class StatoServizio {
+  final Servizio servizio;
+  final String clientId;
+  final bool collegato;
+
+  /// Secondi dal 1970.
+  final PlatformInt64? sincronizzatoIl;
+  final String? errore;
+
+  /// Modifiche locali non ancora inviate.
+  final PlatformInt64 inCoda;
+
+  const StatoServizio({
+    required this.servizio,
+    required this.clientId,
+    required this.collegato,
+    this.sincronizzatoIl,
+    this.errore,
+    required this.inCoda,
+  });
+
+  @override
+  int get hashCode =>
+      servizio.hashCode ^
+      clientId.hashCode ^
+      collegato.hashCode ^
+      sincronizzatoIl.hashCode ^
+      errore.hashCode ^
+      inCoda.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StatoServizio &&
+          runtimeType == other.runtimeType &&
+          servizio == other.servizio &&
+          clientId == other.clientId &&
+          collegato == other.collegato &&
+          sincronizzatoIl == other.sincronizzatoIl &&
+          errore == other.errore &&
+          inCoda == other.inCoda;
 }
 
 enum Tipo { film, serie }

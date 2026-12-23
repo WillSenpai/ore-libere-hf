@@ -9,6 +9,7 @@ import '../main.dart' show riavvia;
 import '../opzioni.dart';
 import '../stato.dart';
 import 'benvenuto.dart';
+import 'servizi.dart';
 
 const _lingue = {
   'it-IT': 'Italiano',
@@ -158,6 +159,8 @@ class PaginaImpostazioni extends StatelessWidget {
             child: const Text('Cambia'),
           ),
         ),
+        sezione('Trakt e Simkl'),
+        const SezioneServizi(),
         sezione('Informazioni'),
         ListTile(
           title: const Text(
@@ -165,7 +168,8 @@ class PaginaImpostazioni extends StatelessWidget {
             'by TMDB.',
           ),
           subtitle: const Text(
-            'Disponibilità in streaming fornita da JustWatch.',
+            'Disponibilità in streaming fornita da JustWatch. Studio usa Trakt '
+            'e Simkl ma non è approvato né certificato da loro.',
           ),
           onTap: () => launchUrl(Uri.parse('https://www.themoviedb.org')),
         ),

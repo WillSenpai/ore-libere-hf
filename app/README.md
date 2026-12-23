@@ -5,9 +5,10 @@ L'interfaccia è in Flutter, la logica nel core Rust (`../core`).
 
 ## Installazione su Windows
 
-1. Su GitHub: **Actions → Studio (Windows)** → ultima esecuzione riuscita →
-   **Artifacts → Studio-installa**.
-2. Estrai lo zip ed esegui `Studio-installa.exe`. Non serve l'amministratore.
+1. Su GitHub: **Releases** → ultima versione → `Studio-installa.exe`. Non
+   scade e si pubblica da sola quando le prove su `master` passano.
+   Per una versione di prova: **Actions → Studio (Windows) → Artifacts**.
+2. Eseguilo. Non serve l'amministratore.
    L'app non è firmata: se SmartScreen avvisa, **Ulteriori informazioni →
    Esegui comunque**.
 3. Incolla l'"API Read Access Token" di TMDB.
@@ -26,6 +27,19 @@ visione, in `%LOCALAPPDATA%\Studio\dati`, restano.
 
 I casi dubbi finiscono in **Libreria → Da abbinare**. I sottotitoli `.srt` e
 `.ass` con lo stesso nome del video si caricano da soli.
+
+## Trakt e Simkl
+
+Facoltativi, da **Impostazioni → Trakt e Simkl**: tengono allineati visti, punti
+di visione e lista "Da vedere". Basta collegarne uno. Serve un Client ID, gratuito:
+
+| | Dove si crea | Cosa scegliere |
+|---|---|---|
+| Trakt | <https://app.trakt.tv/settings/apps> (richiede un account GitHub collegato) | redirect URI `http://localhost` |
+| Simkl | <https://simkl.com/settings/developer/> | tipo **TV, devices & command line** |
+
+Il Client ID non è segreto e non serve alcun Client Secret. Poi si conferma un
+codice sul sito, anche dal telefono. Senza rete le modifiche restano in coda.
 
 ## Tasti
 

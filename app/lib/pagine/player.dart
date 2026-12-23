@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:media_kit_video/media_kit_video.dart' as mkv;
 import '../motore_video.dart';
 import '../opzioni.dart';
 import '../src/rust/modelli.dart';
+import '../src/rust/servizi.dart';
 import '../stato.dart';
 
 String siglaEpisodio(Video v) =>
@@ -39,6 +41,10 @@ Future<void> riproduci(
   );
   stato.cambiato();
 }
+
+/// Durata convenzionale che il core usa per i punti arrivati da Trakt e Simkl,
+/// di cui si conosce solo la percentuale.
+const _durataIgnota = 100000;
 
 class PaginaPlayer extends StatefulWidget {
   const PaginaPlayer({
@@ -75,6 +81,11 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   Timer? _nascondi;
   Timer? _salva;
   Timer? _controllo;
+  Timer? _annuncio;
+  late final AppLifecycleListener _uscita;
+
+  /// Vero se Trakt e Simkl sanno che questo video è in riproduzione.
+  bool _inOnda = false;
   bool _controlli = true;
   bool _pannello = false;
   String? _errore;
@@ -93,6 +104,18 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   void initState() {
     super.initState();
     SchedulerBinding.instance.addTimingsCallback(_tempi.addAll);
+    _uscita = AppLifecycleListener(
+      onExitRequested: () async {
+        _segna();
+        // Senza rete la pausa resta in coda: non si trattiene la chiusura.
+        await _segnala(Fase.pausa)
+            .timeout(const Duration(seconds: 2), onTimeout: () {});
+        // mpv va fermato prima che sparisca la finestra in cui disegna.
+        await _chiudiMotore()
+            .timeout(const Duration(seconds: 2), onTimeout: () {});
+        return AppExitResponse.exit;
+      },
+    );
     if (widget.opzioni.rapporto != null) {
       Timer(widget.opzioni.dopo, _scriviRapporto);
     }
@@ -110,15 +133,11 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       if (!mounted) return;
       setState(() {});
       final video = _video;
-      final inizio =
-          da ??
-          (video != null && video.posizioneMs > 0
-              ? Duration(milliseconds: video.posizioneMs)
-              : null);
-      await motore.apri(
-        video?.percorso ?? widget.opzioni.sorgente!,
-        da: inizio,
-      );
+      if (video == null || da != null) {
+        await motore.apri(video?.percorso ?? widget.opzioni.sorgente!, da: da);
+      } else {
+        await _apriVideo(motore, video);
+      }
       _controllo = Timer(const Duration(seconds: 5), () async {
         if (await motore.uscitaVideoAttiva() || !mounted) return;
         await _nonParte('Il video non si apre.');
@@ -130,6 +149,14 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     }
   }
 
+  Future<void> _apriVideo(MotoreVideo motore, Video v) => motore.apri(
+    v.percorso,
+    da: v.posizioneMs > 0 && v.durataMs != _durataIgnota
+        ? Duration(milliseconds: v.posizioneMs)
+        : null,
+    percento: v.posizioneMs > 0 ? v.posizioneMs * 100 / v.durataMs : null,
+  );
+
   void _ascolta(Player player) {
     _ascolti.addAll([
       // Molti sono tentativi falliti e recuperati (es. hwdec): non bloccanti.
@@ -140,7 +167,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       player.stream.playing.listen((attivo) {
         if (!attivo) _segna();
         _mostraControlli();
+        _annuncia();
       }),
+      player.stream.duration.listen((_) => _annuncia()),
       player.stream.completed.listen((finito) {
         if (finito) unawaited(_finito());
       }),
@@ -191,8 +220,37 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     );
   }
 
+  /// Dice a Trakt e Simkl che la riproduzione è partita o in pausa. Aspetta
+  /// un secondo: conta lo stato finale, non ogni tocco, e nel frattempo mpv ha
+  /// la posizione vera.
+  void _annuncia() {
+    _annuncio?.cancel();
+    _annuncio = Timer(const Duration(seconds: 1), () {
+      final stato = _player?.state;
+      if (stato == null || stato.duration <= Duration.zero) return;
+      if (stato.playing != _inOnda) {
+        unawaited(_segnala(stato.playing ? Fase.inizio : Fase.pausa));
+      }
+    });
+  }
+
+  Future<void> _segnala(Fase fase) async {
+    final video = _video;
+    final stato = _player?.state;
+    if (video == null || stato == null) return;
+    if (fase != Fase.inizio && !_inOnda) return;
+    _inOnda = fase == Fase.inizio;
+    await _stato.segnala(
+      video,
+      fase,
+      fase == Fase.fine ? stato.duration : stato.position,
+      stato.duration,
+    );
+  }
+
   Future<void> _finito() async {
     _segna(finito: true);
+    unawaited(_segnala(Fase.fine));
     if (_successivo != null) {
       await _passaAlSuccessivo();
     } else if (mounted && widget.video != null) {
@@ -203,13 +261,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   Future<void> _passaAlSuccessivo() async {
     final prossimo = _successivo;
     if (prossimo == null) return;
+    unawaited(_segnala(Fase.pausa));
     setState(() => _video = prossimo);
-    await _motore?.apri(
-      prossimo.percorso,
-      da: prossimo.posizioneMs > 0
-          ? Duration(milliseconds: prossimo.posizioneMs)
-          : null,
-    );
+    final motore = _motore;
+    if (motore != null) await _apriVideo(motore, prossimo);
   }
 
   Future<void> _scriviRapporto() async {
@@ -338,6 +393,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   @override
   void dispose() {
     _segna();
+    unawaited(_segnala(Fase.pausa));
+    _annuncio?.cancel();
+    _uscita.dispose();
     SchedulerBinding.instance.removeTimingsCallback(_tempi.addAll);
     _nascondi?.cancel();
     _salva?.cancel();

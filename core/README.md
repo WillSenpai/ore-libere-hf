@@ -1,4 +1,4 @@
-# Core: catalogo
+# Core: catalogo e sincronizzazione
 
 Metadati di film e serie da TMDB, conservati in SQLite. La Home e le schede
 già aperte si leggono anche senza rete.
@@ -29,6 +29,20 @@ In PowerShell: `$env:TMDB_TOKEN = "..."`. Il token non va mai salvato nel repo.
 - Le righe della Home sono dati (`Sorgente` in JSON), non codice: si possono
   aggiungere e rimuovere con qualsiasi filtro di `/discover`.
 - Cambiare lingua svuota i titoli salvati, non le righe.
+
+## Trakt e Simkl
+
+- `servizi/`: accesso con codice, invio e lettura; `sincronia.rs`: le regole.
+- Le modifiche locali passano da una coda in SQLite, svuotata prima di leggere
+  lo stato remoto. Si applicano solo le differenze rispetto alla copia
+  precedente, e solo se tutto lo scaricamento è riuscito.
+- Avvio, pausa e fine partono solo su azioni vere, mai a intervalli.
+- Il refresh token vale una volta sola: un rinnovo alla volta.
+- Togliere da Simkl un titolo intero ne cancella la cronologia: si fa solo se al
+  momento risulta da vedere e senza episodi visti.
+- Oltre il 90% un video è visto; fermarsi tra 80% e 90% si invia come pausa.
+- Gli episodi seguono la numerazione TMDB: gli anime numerati diversamente dai
+  servizi possono non corrispondere.
 
 ## Da ricordare per l'interfaccia
 

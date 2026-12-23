@@ -1,5 +1,5 @@
-//! Core del media center. Per ora contiene il catalogo: metadati da TMDB,
-//! conservati in SQLite e leggibili anche senza rete.
+//! Core del media center: catalogo TMDB, libreria e sincronizzazione,
+//! conservati in SQLite e utilizzabili anche senza rete.
 
 pub mod api;
 mod archivio;
@@ -12,12 +12,15 @@ mod libreria;
 pub mod modelli;
 mod nomi;
 mod segreti;
+pub mod servizi;
+mod sincronia;
 mod tmdb;
 
 pub use catalogo::{Catalogo, EsitoRiga};
 pub use errore::{Errore, Risultato};
 pub use modelli::{
-    Dettaglio, Episodio, EsitoLibreria, Immagine, Interprete, RigaHome, Sorgente, Stagione, Tipo,
-    Titolo, Video, VoceContinua, url_immagine,
+    Dettaglio, Episodio, EsitoLibreria, Immagine, Interprete, RigaHome, Sorgente, Stagione,
+    StatoServizio, Tipo, Titolo, Video, VoceContinua, url_immagine,
 };
+pub use servizi::{CodiceAccesso, Fase, Indirizzi, Servizio};
 pub use tmdb::Tmdb;
