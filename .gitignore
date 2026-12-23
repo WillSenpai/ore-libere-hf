@@ -1,9 +1,0 @@
-# Render e cache di HyperFrames: si rigenerano
-renders/
-.hyperframes/
-node_modules/
-# Audio grandi (voce montata e musiche): restano sul disco, l'originale della voce è conservato a parte
-assets/*.wav
-assets/*.mp3
-__pycache__/
-dati/loudness-cache.json
