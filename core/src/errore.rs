@@ -16,6 +16,10 @@ pub enum Errore {
     Formato(#[from] serde_json::Error),
     #[error("database: {0}")]
     Database(#[from] rusqlite::Error),
+    #[error("file: {0}")]
+    File(#[from] std::io::Error),
+    #[error("impossibile conservare il token: {0}")]
+    Segreto(String),
     #[error("il database è stato creato da una versione più recente dell'app")]
     VersioneDatabase,
 }

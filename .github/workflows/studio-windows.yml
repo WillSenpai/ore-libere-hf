@@ -1,0 +1,98 @@
+name: Studio (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'app/lib/**'
+      - 'app/windows/**'
+      - 'app/strumenti/**'
+      - 'app/pubspec.*'
+      - 'core/**'
+      - '!**.md'
+      - '.github/workflows/studio-windows.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            C:\flutter
+            ~\AppData\Local\Pub\Cache
+            ~\.cargo\registry
+            app/build
+            core/target
+            app/prova.mp4
+          key: studio-${{ github.sha }}
+          restore-keys: studio-
+      - name: Installa Flutter
+        run: |
+          if (-not (Test-Path C:\flutter\bin)) { git clone -q --depth 1 -b 3.50.4 https://github.com/flutter/flutter.git C:\flutter }
+          'C:\flutter\bin' >> $env:GITHUB_PATH
+      - name: Prove del core
+        working-directory: core
+        run: |
+          cargo test --locked 2>&1 | Tee-Object prove.txt
+          if ($LASTEXITCODE) {
+            Select-String -Path prove.txt -Pattern '^error|FAILED|panicked' | Select-Object -First 8 |
+              ForEach-Object { Write-Host "::error title=core::$($_.Line)" }
+            exit 1
+          }
+      - name: Compila
+        run: |
+          flutter build windows --release 2>&1 | Tee-Object compila.txt
+          if ($LASTEXITCODE) {
+            Select-String -Path compila.txt -Pattern 'error' | Select-Object -First 8 |
+              ForEach-Object { Write-Host "::error title=compilazione::$($_.Line)" }
+            exit 1
+          }
+      - name: Crea l'installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Select-Object -Last 2 }
+          $versione = (Select-String -Path pubspec.yaml -Pattern '^version: ([\d.]+)').Matches[0].Groups[1].Value
+          & $iscc /Qp "/DVersione=$versione" strumenti/installer.iss
+          if ($LASTEXITCODE) { Write-Host '::error title=installer::Inno Setup non riuscito'; exit 1 }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Studio-installa
+          path: app/build/installer/Studio-installa.exe
+      - name: Crea il video di prova
+        run: |
+          if (Test-Path prova.mp4) { exit 0 }
+          choco install ffmpeg -y --no-progress | Select-Object -Last 2
+          ffmpeg -v error -f lavfi -i color=c=0x00ff00:s=1280x720:r=24 -t 60 -pix_fmt yuv420p prova.mp4
+      - uses: actions/cache/save@v6
+        with:
+          path: |
+            C:\flutter
+            ~\AppData\Local\Pub\Cache
+            ~\.cargo\registry
+            app/build
+            core/target
+            app/prova.mp4
+          key: studio-${{ github.sha }}
+      - name: Prova l'installer
+        if: ${{ !cancelled() }}
+        run: ./strumenti/prova_installer.ps1 -Installer build/installer/Studio-installa.exe
+      - name: Prova texture
+        if: ${{ !cancelled() }}
+        run: ./strumenti/prova_windows.ps1 -App build/windows/x64/runner/Release/studio.exe -Video prova.mp4 -Motore texture
+      - name: Prova nativo
+        if: ${{ !cancelled() }}
+        run: ./strumenti/prova_windows.ps1 -App build/windows/x64/runner/Release/studio.exe -Video prova.mp4 -Motore nativo

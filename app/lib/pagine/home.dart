@@ -1,0 +1,96 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../elementi.dart';
+import '../src/rust/api.dart';
+import '../src/rust/modelli.dart';
+import '../stato.dart';
+import 'player.dart';
+
+class PaginaHome extends StatelessWidget {
+  const PaginaHome({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final errore = Ambito.osserva(context).erroreRete;
+    return Carica<(List<VoceContinua>, List<Titolo>, List<Riga>)>(
+      leggi: (s) async => (
+        await s.studio.continuaAGuardare(),
+        await s.studio.lista(),
+        await s.studio.home(),
+      ),
+      costruisci: (context, dati) {
+        final (continua, lista, righe) = dati;
+        final piene = righe.where((r) => r.titoli.isNotEmpty).toList();
+        if (continua.isEmpty && lista.isEmpty && piene.isEmpty) {
+          return errore == null
+              ? const Center(child: CircularProgressIndicator())
+              : Messaggio(
+                  icona: Icons.cloud_off,
+                  testo: errore,
+                  azione: FilledButton(
+                    onPressed: () => Ambito.di(context).aggiorna(),
+                    child: const Text('Riprova'),
+                  ),
+                );
+        }
+        return ListView(
+          padding: const EdgeInsets.only(top: 24, bottom: 24),
+          children: [
+            if (errore != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(margine, 0, margine, 16),
+                child: Text(
+                  'Alcuni dati non sono aggiornati: $errore',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            if (continua.isNotEmpty)
+              RigaScorrevole(
+                nome: 'Continua a guardare',
+                numero: continua.length,
+                larghezza: 280,
+                altezza: 206,
+                elemento: (i) => _Continua(continua[i]),
+              ),
+            if (lista.isNotEmpty) _riga('Da vedere', lista),
+            for (final r in piene) _riga(r.nome, r.titoli),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _riga(String nome, List<Titolo> titoli) => RigaScorrevole(
+    key: ValueKey(nome),
+    nome: nome,
+    numero: titoli.length,
+    elemento: (i) => Locandina(titoli[i]),
+  );
+}
+
+class _Continua extends StatelessWidget {
+  const _Continua(this.voce);
+
+  final VoceContinua voce;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = voce.video;
+    return Riquadro(
+      immagine: ImmagineTmdb(
+        voce.titolo.sfondo,
+        Immagine.sfondo,
+        icona: Icons.play_circle_outline,
+      ),
+      titolo: voce.titolo.titolo,
+      sottotitolo: v.episodio == null
+          ? 'Riprendi'
+          : '${v.posizioneMs > 0 ? 'Riprendi' : 'Prossimo episodio'} · '
+                '${siglaEpisodio(v)}',
+      avanzamento: v.posizioneMs > 0 && v.durataMs > 0
+          ? v.posizioneMs / v.durataMs
+          : null,
+      onTap: () => riproduci(context, v, voce.titolo),
+    );
+  }
+}

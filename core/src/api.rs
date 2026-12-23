@@ -1,0 +1,157 @@
+//! Funzioni esposte a Flutter. Gli errori arrivano già come testo leggibile.
+
+use std::path::{Path, PathBuf};
+
+use flutter_rust_bridge::frb;
+
+use crate::{
+    Catalogo, Errore, Tmdb,
+    modelli::{Dettaglio, Episodio, EsitoLibreria, Immagine, Tipo, Titolo, Video, VoceContinua},
+    segreti,
+};
+
+type Esito<T> = Result<T, String>;
+
+fn testo(e: Errore) -> String {
+    e.to_string()
+}
+
+#[frb(init)]
+pub fn inizializza() {
+    flutter_rust_bridge::setup_default_user_utils();
+}
+
+pub struct Riga {
+    pub id: i64,
+    pub nome: String,
+    pub titoli: Vec<Titolo>,
+}
+
+/// Token salvato in precedenza, se c'è.
+pub fn token_salvato(cartella_dati: String) -> Esito<Option<String>> {
+    segreti::leggi(Path::new(&cartella_dati)).map_err(testo)
+}
+
+#[frb(opaque)]
+pub struct Studio {
+    catalogo: Catalogo,
+    cartella: PathBuf,
+    token: String,
+}
+
+impl Studio {
+    pub fn apri(cartella_dati: String, token: String, lingua: String) -> Esito<Studio> {
+        let cartella = PathBuf::from(cartella_dati);
+        std::fs::create_dir_all(&cartella).map_err(|e| testo(e.into()))?;
+        let tmdb = Tmdb::nuovo(&token, &lingua).map_err(testo)?;
+        Ok(Studio {
+            catalogo: Catalogo::apri(cartella.join("studio.db"), tmdb).map_err(testo)?,
+            cartella,
+            token,
+        })
+    }
+
+    /// Verifica il token con TMDB e, se va bene, lo conserva.
+    pub async fn conserva_token(&self) -> Esito<()> {
+        self.catalogo.verifica_token().await.map_err(testo)?;
+        segreti::scrivi(&self.cartella, self.token.trim()).map_err(testo)
+    }
+
+    pub fn home(&self) -> Esito<Vec<Riga>> {
+        let righe = self.catalogo.home().map_err(testo)?;
+        Ok(righe
+            .into_iter()
+            .map(|r| Riga {
+                id: r.id,
+                nome: r.nome,
+                titoli: r.titoli,
+            })
+            .collect())
+    }
+
+    /// Aggiorna le righe scadute; restituisce il primo errore, se c'è.
+    pub async fn aggiorna_home(&self, forza: bool) -> Esito<Option<String>> {
+        let esiti = self.catalogo.aggiorna_home(forza).await.map_err(testo)?;
+        Ok(esiti.into_iter().find_map(|e| e.esito.err()).map(testo))
+    }
+
+    pub async fn cerca(&self, testo_cercato: String) -> Esito<Vec<Titolo>> {
+        self.catalogo.cerca(&testo_cercato).await.map_err(testo)
+    }
+
+    pub fn cerca_locale(&self, testo_cercato: String) -> Esito<Vec<Titolo>> {
+        self.catalogo.cerca_locale(&testo_cercato).map_err(testo)
+    }
+
+    pub async fn dettaglio(&self, tipo: Tipo, id: i64) -> Esito<Dettaglio> {
+        self.catalogo.dettaglio(tipo, id).await.map_err(testo)
+    }
+
+    pub async fn episodi(&self, serie: i64, stagione: i64) -> Esito<Vec<Episodio>> {
+        self.catalogo.episodi(serie, stagione).await.map_err(testo)
+    }
+
+    /// Percorso locale dell'immagine, pronto per essere mostrato.
+    pub async fn immagine(&self, percorso: String, formato: Immagine) -> Esito<String> {
+        let file = self.catalogo.immagine(&percorso, formato).await;
+        file.map(|f| f.to_string_lossy().into_owned())
+            .map_err(testo)
+    }
+
+    pub fn cartelle(&self) -> Esito<Vec<String>> {
+        self.catalogo.cartelle().map_err(testo)
+    }
+
+    pub fn aggiungi_cartella(&self, percorso: String) -> Esito<()> {
+        self.catalogo.aggiungi_cartella(&percorso).map_err(testo)
+    }
+
+    pub fn rimuovi_cartella(&self, percorso: String) -> Esito<()> {
+        self.catalogo.rimuovi_cartella(&percorso).map_err(testo)
+    }
+
+    pub async fn aggiorna_libreria(&self) -> Esito<EsitoLibreria> {
+        self.catalogo.aggiorna_libreria().await.map_err(testo)
+    }
+
+    pub fn libreria(&self) -> Esito<Vec<Titolo>> {
+        self.catalogo.libreria().map_err(testo)
+    }
+
+    pub fn non_abbinati(&self) -> Esito<Vec<Video>> {
+        self.catalogo.non_abbinati().map_err(testo)
+    }
+
+    pub fn video_di(&self, tipo: Tipo, id: i64) -> Esito<Vec<Video>> {
+        self.catalogo.video_di(tipo, id).map_err(testo)
+    }
+
+    pub async fn abbina(&self, video: i64, tipo: Tipo, id: i64) -> Esito<()> {
+        self.catalogo.abbina(video, tipo, id).await.map_err(testo)
+    }
+
+    pub fn salva_visione(&self, video: i64, posizione_ms: i64, durata_ms: i64) -> Esito<()> {
+        let esito = self.catalogo.salva_visione(video, posizione_ms, durata_ms);
+        esito.map_err(testo)
+    }
+
+    pub fn segna_visto(&self, video: i64, visto: bool) -> Esito<()> {
+        self.catalogo.segna_visto(video, visto).map_err(testo)
+    }
+
+    pub fn continua_a_guardare(&self) -> Esito<Vec<VoceContinua>> {
+        self.catalogo.continua().map_err(testo)
+    }
+
+    pub fn lista(&self) -> Esito<Vec<Titolo>> {
+        self.catalogo.lista().map_err(testo)
+    }
+
+    pub fn in_lista(&self, tipo: Tipo, id: i64) -> Esito<bool> {
+        self.catalogo.in_lista(tipo, id).map_err(testo)
+    }
+
+    pub fn imposta_lista(&self, tipo: Tipo, id: i64, dentro: bool) -> Esito<()> {
+        self.catalogo.imposta_lista(tipo, id, dentro).map_err(testo)
+    }
+}

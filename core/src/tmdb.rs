@@ -18,6 +18,8 @@ const ATTESA_MASSIMA: Duration = Duration::from_secs(30);
 /// Client dell'API v3 di TMDB, con limite di richieste e nuovi tentativi.
 pub struct Tmdb {
     http: Client,
+    /// Senza token: i file immagine stanno su un altro server.
+    immagini: Client,
     base: String,
     lingua: String,
     limite: DefaultDirectRateLimiter,
@@ -47,8 +49,14 @@ impl Tmdb {
         // TMDB tollera circa 40 richieste al secondo: si resta sotto.
         let quota = Quota::per_second(NonZeroU32::new(30).expect("30 non è zero"))
             .allow_burst(NonZeroU32::new(10).expect("10 non è zero"));
+        let immagini = Client::builder()
+            .user_agent(concat!("studio/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(Duration::from_secs(5))
+            .timeout(Duration::from_secs(30))
+            .build()?;
         Ok(Self {
             http,
+            immagini,
             base: base.trim_end_matches('/').to_owned(),
             lingua: lingua.to_owned(),
             limite: RateLimiter::direct(quota),
@@ -57,6 +65,20 @@ impl Tmdb {
 
     pub(crate) fn lingua(&self) -> &str {
         &self.lingua
+    }
+
+    /// Codice del paese ricavato dalla lingua: `it-IT` → `IT`.
+    pub(crate) fn paese(&self) -> &str {
+        self.lingua.split_once('-').map_or("IT", |(_, p)| p)
+    }
+
+    pub(crate) async fn verifica(&self) -> Risultato<()> {
+        self.leggi("/configuration", &[]).await.map(drop)
+    }
+
+    pub(crate) async fn scarica_immagine(&self, url: &str) -> Risultato<Vec<u8>> {
+        let risposta = self.immagini.get(url).send().await?.error_for_status()?;
+        Ok(risposta.bytes().await?.to_vec())
     }
 
     pub(crate) async fn elenco(&self, sorgente: &Sorgente) -> Risultato<Vec<Titolo>> {
@@ -81,6 +103,32 @@ impl Tmdb {
         Ok(risultati(&self.leggi("/search/multi", &query).await?, None))
     }
 
+    /// Ricerca di un solo tipo, usata per abbinare i file.
+    pub(crate) async fn cerca_tipo(
+        &self,
+        tipo: Tipo,
+        nome: &str,
+        anno: Option<i64>,
+    ) -> Risultato<Vec<Titolo>> {
+        let anno = anno.map(|a| a.to_string());
+        let mut query = vec![("query", nome), ("include_adult", "false")];
+        if let Some(anno) = &anno {
+            query.push(match tipo {
+                Tipo::Film => ("year", anno),
+                Tipo::Serie => ("first_air_date_year", anno),
+            });
+        }
+        let v = self
+            .leggi(&format!("/search/{}", tipo.tmdb()), &query)
+            .await?;
+        Ok(risultati(&v, Some(tipo)))
+    }
+
+    pub(crate) async fn stagione(&self, serie: i64, numero: i64) -> Risultato<Value> {
+        self.leggi(&format!("/tv/{serie}/season/{numero}"), &[])
+            .await
+    }
+
     /// Scheda, cast, identificativi e video in una sola richiesta.
     pub(crate) async fn dettaglio(&self, tipo: Tipo, id: i64) -> Risultato<Value> {
         // Molti trailer esistono solo in inglese o senza lingua.
@@ -89,7 +137,10 @@ impl Tmdb {
         self.leggi(
             &format!("/{}/{id}", tipo.tmdb()),
             &[
-                ("append_to_response", "credits,external_ids,videos"),
+                (
+                    "append_to_response",
+                    "credits,external_ids,videos,watch/providers",
+                ),
                 ("include_video_language", &video),
             ],
         )

@@ -114,12 +114,77 @@ pub struct Dettaglio {
     pub tvdb_id: Option<i64>,
     /// Identificativo YouTube.
     pub trailer: Option<String>,
+    /// Servizi in abbonamento che lo offrono nel paese dell'utente (JustWatch).
+    pub streaming: Vec<String>,
+    /// Pagina TMDB con tutte le opzioni legali, noleggio e acquisto compresi.
+    pub dove_guardarlo: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Episodio {
+    pub numero: i64,
+    pub nome: String,
+    pub trama: String,
+    pub data: Option<String>,
+    pub immagine: Option<String>,
+}
+
+impl Episodio {
+    pub(crate) fn da_stagione(v: &Value) -> Vec<Self> {
+        elenco(&v["episodes"])
+            .filter_map(|e| {
+                Some(Self {
+                    numero: e["episode_number"].as_i64()?,
+                    nome: testo(&e["name"]).unwrap_or_default(),
+                    trama: testo(&e["overview"]).unwrap_or_default(),
+                    data: testo(&e["air_date"]),
+                    immagine: testo(&e["still_path"]),
+                })
+            })
+            .collect()
+    }
+}
+
+/// Un file della libreria.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Video {
+    pub id: i64,
+    pub percorso: String,
+    /// Titolo ricavato dal nome del file.
+    pub nome: String,
+    pub anno: Option<i64>,
+    pub tipo: Tipo,
+    pub tmdb_id: Option<i64>,
+    pub stagione: Option<i64>,
+    pub episodio: Option<i64>,
+    /// Ultimo episodio, se il file ne contiene più d'uno.
+    pub episodio_fine: Option<i64>,
+    pub posizione_ms: i64,
+    pub durata_ms: i64,
+    pub visto: bool,
+}
+
+/// Elemento di "Continua a guardare": un video interrotto o l'episodio dopo.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VoceContinua {
+    pub titolo: Titolo,
+    pub video: Video,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct EsitoLibreria {
+    pub video: i64,
+    pub da_abbinare: i64,
+    /// Cartelle non leggibili ora, per esempio su un disco scollegato.
+    pub cartelle_non_lette: Vec<String>,
+    /// Primo errore di rete, se l'abbinamento non è stato completato.
+    pub errore: Option<String>,
 }
 
 impl Dettaglio {
     const MAX_CAST: usize = 20;
 
-    pub(crate) fn da_json(v: &Value, tipo: Tipo) -> Option<Self> {
+    pub(crate) fn da_json(v: &Value, tipo: Tipo, paese: &str) -> Option<Self> {
         let autori: Vec<String> = match tipo {
             Tipo::Film => elenco(&v["credits"]["crew"])
                 .filter(|p| p["job"] == "Director")
@@ -136,6 +201,7 @@ impl Dettaglio {
                 })
                 .and_then(|x| testo(&x["key"]))
         };
+        let offerte = &v["watch/providers"]["results"][paese];
         Some(Self {
             titolo: Titolo::da_json(v, Some(tipo))?,
             slogan: testo(&v["tagline"]),
@@ -168,6 +234,10 @@ impl Dettaglio {
             imdb_id: testo(&v["external_ids"]["imdb_id"]),
             tvdb_id: v["external_ids"]["tvdb_id"].as_i64(),
             trailer: trailer(true).or_else(|| trailer(false)),
+            streaming: elenco(&offerte["flatrate"])
+                .filter_map(|x| testo(&x["provider_name"]))
+                .collect(),
+            dove_guardarlo: testo(&offerte["link"]),
         })
     }
 }
@@ -204,16 +274,23 @@ pub enum Immagine {
     PosterGrande,
     Sfondo,
     Volto,
+    Fotogramma,
+}
+
+impl Immagine {
+    pub(crate) fn taglia(self) -> &'static str {
+        match self {
+            Immagine::Poster => "w342",
+            Immagine::PosterGrande => "w500",
+            Immagine::Sfondo => "w1280",
+            Immagine::Volto => "w185",
+            Immagine::Fotogramma => "w300",
+        }
+    }
 }
 
 pub fn url_immagine(percorso: &str, formato: Immagine) -> String {
-    let taglia = match formato {
-        Immagine::Poster => "w342",
-        Immagine::PosterGrande => "w500",
-        Immagine::Sfondo => "w1280",
-        Immagine::Volto => "w185",
-    };
-    format!("https://image.tmdb.org/t/p/{taglia}{percorso}")
+    format!("https://image.tmdb.org/t/p/{}{percorso}", formato.taglia())
 }
 
 fn testo(v: &Value) -> Option<String> {

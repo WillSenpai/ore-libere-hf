@@ -1,0 +1,103 @@
+import 'dart:io' show File;
+
+import 'package:flutter/services.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+
+import 'opzioni.dart';
+
+/// Un solo player mpv, con l'uscita video scelta da [Motore].
+class MotoreVideo {
+  MotoreVideo(this.motore, {this.opzioniMpv = const {}});
+
+  static const _canale = MethodChannel('studio/finestra');
+
+  static const proprietaMisurate = [
+    'mpv-version',
+    'current-vo',
+    'current-gpu-context',
+    'target-colorspace-hint',
+    'hwdec-current',
+    'video-params/pixelformat',
+    'video-params/gamma',
+    'video-params/primaries',
+    'video-target-params/pixelformat',
+    'video-target-params/gamma',
+    'video-target-params/primaries',
+    'container-fps',
+    'estimated-vf-fps',
+    'frame-drop-count',
+    'decoder-frame-drop-count',
+    'mistimed-frame-count',
+    'osd-width',
+    'osd-height',
+    'time-pos',
+  ];
+
+  final Motore motore;
+  final Map<String, String> opzioniMpv;
+
+  /// I sottotitoli li disegna mpv: vale per entrambi i motori e rispetta gli
+  /// stili ASS.
+  final Player player = Player(
+    configuration: const PlayerConfiguration(title: 'Studio', libass: true),
+  );
+
+  /// Presente solo con [Motore.texture].
+  VideoController? controller;
+
+  NativePlayer get _mpv => player.platform! as NativePlayer;
+
+  Future<void> prepara() async {
+    // Carica anche i file .srt e .ass che stanno accanto al video.
+    await _mpv.setProperty('sub-auto', 'fuzzy');
+    await _mpv.setProperty('slang', 'it,ita,en,eng');
+    for (final o in opzioniMpv.entries) {
+      await _mpv.setProperty(o.key, o.value);
+    }
+    switch (motore) {
+      case Motore.texture:
+        controller = VideoController(player);
+      case Motore.nativo:
+        final id = await _canale.invokeMethod<int>('idFinestraVideo');
+        if (id == null) {
+          throw StateError('Motore nativo non disponibile su questo sistema.');
+        }
+        // L'ordine conta: `wid` va impostato prima di creare il VO.
+        await _mpv.setProperty('wid', '$id');
+        await _mpv.setProperty('input-vo-keyboard', 'no');
+        await _mpv.setProperty('input-cursor', 'no');
+        await _mpv.setProperty('hwdec', 'auto-safe');
+        await _mpv.setProperty('vo', 'gpu-next');
+        // media_kit parte con il video disattivato.
+        await _mpv.setProperty('vid', 'auto');
+    }
+  }
+
+  Future<void> apri(String sorgente, {Duration? da}) async {
+    // media_kit risolve i percorsi relativi rispetto alla cartella temporanea.
+    final file = File(sorgente);
+    await player.open(
+      Media(file.existsSync() ? file.absolute.path : sorgente, start: da),
+    );
+  }
+
+  /// mpv non segnala in modo affidabile un VO che non parte: resta il nero.
+  Future<bool> uscitaVideoAttiva() async =>
+      (await _mpv.getProperty('current-vo')).isNotEmpty;
+
+  static bool _intero = false;
+  static bool get schermoIntero => _intero;
+
+  static Future<void> impostaSchermoIntero(bool intero) async {
+    if (intero == _intero) return;
+    _intero = await _canale.invokeMethod<bool>('schermoIntero') ?? false;
+  }
+
+  Future<Map<String, String>> metriche() async => {
+    'motore': motore.name,
+    for (final p in proprietaMisurate) p: await _mpv.getProperty(p),
+  };
+
+  Future<void> chiudi() => player.dispose();
+}

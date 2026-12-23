@@ -1,0 +1,5 @@
+rust_input: crate::api
+rust_root: ../core/
+dart_output: lib/src/rust
+dart_entrypoint_class_name: Core
+dart_format_line_length: 80

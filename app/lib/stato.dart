@@ -1,0 +1,138 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+
+import 'opzioni.dart';
+import 'src/rust/api.dart';
+import 'src/rust/modelli.dart';
+
+/// Preferenze che servono prima di aprire il database.
+class Preferenze {
+  Preferenze(this.cartella) {
+    try {
+      final v = jsonDecode(_file.readAsStringSync());
+      if (v is Map<String, dynamic>) _valori = v;
+    } on Exception {
+      // Assente o illeggibile: valgono i valori predefiniti.
+    }
+  }
+
+  final String cartella;
+  Map<String, dynamic> _valori = {};
+
+  File get _file => File('$cartella${Platform.pathSeparator}preferenze.json');
+
+  String get lingua => _valori['lingua'] as String? ?? 'it-IT';
+  set lingua(String v) => _scrivi('lingua', v);
+
+  Motore get motore =>
+      _valori['nativo'] == true ? Motore.nativo : Motore.texture;
+  set motore(Motore v) => _scrivi('nativo', v == Motore.nativo);
+
+  void _scrivi(String chiave, Object valore) {
+    _valori[chiave] = valore;
+    Directory(cartella).createSync(recursive: true);
+    _file.writeAsStringSync(jsonEncode(_valori));
+  }
+
+  static String cartellaPredefinita() {
+    final a = Platform.environment;
+    final scelta = a['STUDIO_DATI'];
+    if (scelta != null && scelta.isNotEmpty) return scelta;
+    if (Platform.isWindows) return '${a['LOCALAPPDATA']}\\Studio\\dati';
+    return '${a['XDG_DATA_HOME'] ?? '${a['HOME']}/.local/share'}/studio';
+  }
+}
+
+/// Stato condiviso. Ogni notifica significa: i dati locali sono cambiati.
+class Stato extends ChangeNotifier {
+  Stato(this.preferenze, this.motore);
+
+  final Preferenze preferenze;
+
+  /// Motore con cui è partita l'app: cambiarlo richiede il riavvio.
+  final Motore motore;
+
+  Studio? _studio;
+  Studio get studio => _studio!;
+  bool get pronto => _studio != null;
+
+  bool aggiornamento = false;
+  String? erroreRete;
+  EsitoLibreria? esitoLibreria;
+
+  /// Apre l'app con il token già salvato. Falso se bisogna chiederlo.
+  Future<bool> avvia() async {
+    final token =
+        Platform.environment['TMDB_TOKEN'] ??
+        await tokenSalvato(cartellaDati: preferenze.cartella);
+    if (token == null || token.isEmpty) return false;
+    _usa(await _apri(token));
+    return true;
+  }
+
+  Future<void> usaToken(String token) async {
+    final nuovo = await _apri(token);
+    try {
+      await nuovo.conservaToken();
+    } catch (_) {
+      nuovo.dispose();
+      rethrow;
+    }
+    _usa(nuovo);
+  }
+
+  Future<void> cambiaLingua(String lingua) async {
+    preferenze.lingua = lingua;
+    await avvia();
+  }
+
+  Future<Studio> _apri(String token) => Studio.apri(
+    cartellaDati: preferenze.cartella,
+    token: token,
+    lingua: preferenze.lingua,
+  );
+
+  void _usa(Studio nuovo) {
+    _studio = nuovo;
+    notifyListeners();
+    unawaited(aggiorna());
+  }
+
+  /// Rinnova Home e libreria. Un errore non toglie i dati già presenti.
+  Future<void> aggiorna({bool forza = false}) async {
+    if (aggiornamento) return;
+    aggiornamento = true;
+    notifyListeners();
+    final s = studio;
+    try {
+      erroreRete = await s.aggiornaHome(forza: forza);
+      notifyListeners();
+      esitoLibreria = await s.aggiornaLibreria();
+      erroreRete ??= esitoLibreria?.errore;
+    } catch (e) {
+      erroreRete = '$e';
+    } finally {
+      aggiornamento = false;
+      notifyListeners();
+    }
+    // Token o lingua cambiati nel frattempo: si riparte con quelli nuovi.
+    if (!identical(s, _studio)) await aggiorna();
+  }
+
+  void cambiato() => notifyListeners();
+}
+
+class Ambito extends InheritedNotifier<Stato> {
+  const Ambito({super.key, required Stato stato, required super.child})
+    : super(notifier: stato);
+
+  /// Senza dipendenza: per eventi e letture una tantum.
+  static Stato di(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<Ambito>()!.notifier!;
+
+  static Stato osserva(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Ambito>()!.notifier!;
+}

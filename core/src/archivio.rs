@@ -3,12 +3,15 @@ use std::path::Path;
 use rusqlite::{Connection, OptionalExtension, Row, Transaction, params};
 use serde_json::Value;
 
-use crate::{Errore, RigaHome, Risultato, Sorgente, Tipo, Titolo};
+use crate::{Errore, RigaHome, Risultato, Sorgente, Tipo, Titolo, Video, nomi::NomeLetto};
 
-const MIGRAZIONI: &[&str] = &[include_str!("../migrazioni/001.sql")];
+const MIGRAZIONI: &[&str] = &[
+    include_str!("../migrazioni/001.sql"),
+    include_str!("../migrazioni/002.sql"),
+];
 
 /// I termini di TMDB vietano cache oltre sei mesi: si resta sotto i 180 giorni.
-const ETA_MASSIMA: i64 = 170 * GIORNO;
+pub(crate) const ETA_MASSIMA: i64 = 170 * GIORNO;
 pub(crate) const GIORNO: i64 = 86_400;
 
 const COLONNE: &str = "t.tipo, t.tmdb_id, t.titolo, t.titolo_originale, t.anno, t.trama, \
@@ -58,6 +61,7 @@ impl Archivio {
             .optional()?;
         if attuale.as_deref() != Some(lingua) {
             tx.execute("DELETE FROM titoli", [])?;
+            tx.execute("DELETE FROM stagioni", [])?;
             tx.execute("UPDATE righe_home SET aggiornata_il = NULL", [])?;
             tx.execute(
                 "INSERT INTO impostazioni VALUES ('lingua', ?1)
@@ -75,6 +79,8 @@ impl Archivio {
             "UPDATE titoli SET dettagli = NULL, dettagli_il = NULL WHERE dettagli_il < ?1",
             [limite],
         )?;
+        self.db
+            .execute("DELETE FROM stagioni WHERE aggiornata_il < ?1", [limite])?;
         Ok(self
             .db
             .execute("DELETE FROM titoli WHERE aggiornato_il < ?1", [limite])?)
@@ -211,12 +217,15 @@ impl Archivio {
         Ok(tx.commit()?)
     }
 
-    pub fn impostata(&self, chiave: &str) -> Risultato<bool> {
-        Ok(self.db.query_row(
-            "SELECT EXISTS (SELECT 1 FROM impostazioni WHERE chiave = ?1)",
-            [chiave],
-            |r| r.get(0),
-        )?)
+    pub fn impostazione(&self, chiave: &str) -> Risultato<Option<String>> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT valore FROM impostazioni WHERE chiave = ?1",
+                [chiave],
+                |r| r.get(0),
+            )
+            .optional()?)
     }
 
     pub fn imposta(&self, chiave: &str, valore: &str) -> Risultato<()> {
@@ -226,6 +235,285 @@ impl Archivio {
             [chiave, valore],
         )?;
         Ok(())
+    }
+
+    pub fn cartelle(&self) -> Risultato<Vec<(i64, String)>> {
+        let mut query = self
+            .db
+            .prepare_cached("SELECT id, percorso FROM cartelle ORDER BY percorso")?;
+        let righe = query.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(righe.collect::<Result<_, _>>()?)
+    }
+
+    pub fn aggiungi_cartella(&self, percorso: &str) -> Risultato<()> {
+        self.db.execute(
+            "INSERT INTO cartelle (percorso) VALUES (?1) ON CONFLICT DO NOTHING",
+            [percorso],
+        )?;
+        Ok(())
+    }
+
+    pub fn rimuovi_cartella(&self, percorso: &str) -> Risultato<()> {
+        self.db
+            .execute("DELETE FROM cartelle WHERE percorso = ?1", [percorso])?;
+        Ok(())
+    }
+
+    /// Registra i file trovati. Quelli già noti conservano abbinamento e punto
+    /// di visione; se `completa`, gli altri della cartella risultano assenti.
+    pub fn salva_scansione(
+        &mut self,
+        cartella: i64,
+        trovati: &[(String, NomeLetto)],
+        completa: bool,
+    ) -> Risultato<()> {
+        let tx = self.db.transaction()?;
+        // La cartella può essere stata tolta durante la scansione.
+        let esiste: bool = tx.query_row(
+            "SELECT EXISTS (SELECT 1 FROM cartelle WHERE id = ?1)",
+            [cartella],
+            |r| r.get(0),
+        )?;
+        if !esiste {
+            return Ok(());
+        }
+        if completa {
+            tx.execute(
+                "UPDATE video SET presente = 0 WHERE cartella_id = ?1",
+                [cartella],
+            )?;
+        }
+        {
+            let mut query = tx.prepare_cached(
+                "INSERT INTO video (cartella_id, percorso, nome, anno, stagione, episodio,
+                                    episodio_fine, tipo)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                 ON CONFLICT (percorso) DO UPDATE SET presente = 1",
+            )?;
+            for (percorso, n) in trovati {
+                query.execute(params![
+                    cartella,
+                    percorso,
+                    n.nome,
+                    n.anno,
+                    n.stagione,
+                    n.episodio,
+                    n.episodio_fine,
+                    n.tipo.nome()
+                ])?;
+            }
+        }
+        Ok(tx.commit()?)
+    }
+
+    /// Nomi distinti ancora senza titolo e non cercati dopo `prima_di`.
+    pub fn da_cercare(&self, prima_di: i64) -> Risultato<Vec<(Tipo, String, Option<i64>)>> {
+        let mut query = self.db.prepare_cached(
+            "SELECT DISTINCT tipo, nome, anno FROM video
+             WHERE presente AND tmdb_id IS NULL AND nome <> ''
+               AND (cercato_il IS NULL OR cercato_il < ?1)",
+        )?;
+        let righe = query.query_map([prima_di], |r| {
+            Ok((Tipo::da_nome(&r.get::<_, String>(0)?), r.get(1)?, r.get(2)?))
+        })?;
+        Ok(righe.collect::<Result<_, _>>()?)
+    }
+
+    pub fn segna_cercato(
+        &self,
+        (tipo, nome, anno): &(Tipo, String, Option<i64>),
+        tmdb_id: Option<i64>,
+        ora: i64,
+    ) -> Risultato<()> {
+        self.db.execute(
+            "UPDATE video SET tmdb_id = ?4, cercato_il = ?5
+             WHERE tipo = ?1 AND nome = ?2 AND anno IS ?3 AND tmdb_id IS NULL",
+            params![tipo.nome(), nome, anno, tmdb_id, ora],
+        )?;
+        Ok(())
+    }
+
+    /// Abbinamento scelto dall'utente: vale per tutti i file con lo stesso nome.
+    pub fn abbina(&self, video: i64, tipo: Tipo, tmdb_id: i64) -> Risultato<()> {
+        self.db.execute(
+            "UPDATE video SET tipo = ?2, tmdb_id = ?3
+             WHERE (nome, anno IS NULL, coalesce(anno, 0), tipo) =
+                   (SELECT nome, anno IS NULL, coalesce(anno, 0), tipo FROM video WHERE id = ?1)",
+            params![video, tipo.nome(), tmdb_id],
+        )?;
+        Ok(())
+    }
+
+    /// Titoli della libreria e della lista senza metadati recenti.
+    pub fn senza_metadati(&self, prima_di: i64) -> Risultato<Vec<(Tipo, i64)>> {
+        let mut query = self.db.prepare_cached(
+            "SELECT tipo, tmdb_id FROM (
+               SELECT tipo, tmdb_id FROM video WHERE presente AND tmdb_id IS NOT NULL
+               UNION SELECT tipo, tmdb_id FROM lista) v
+             WHERE NOT EXISTS (SELECT 1 FROM titoli t WHERE t.tipo = v.tipo
+                               AND t.tmdb_id = v.tmdb_id AND t.aggiornato_il >= ?1)",
+        )?;
+        let righe = query.query_map([prima_di], |r| {
+            Ok((Tipo::da_nome(&r.get::<_, String>(0)?), r.get(1)?))
+        })?;
+        Ok(righe.collect::<Result<_, _>>()?)
+    }
+
+    pub fn libreria(&self) -> Risultato<Vec<Titolo>> {
+        self.titoli(
+            &format!(
+                "SELECT {COLONNE} FROM titoli t WHERE EXISTS (
+                   SELECT 1 FROM video v
+                   WHERE v.presente AND v.tipo = t.tipo AND v.tmdb_id = t.tmdb_id)
+                 ORDER BY t.titolo COLLATE NOCASE"
+            ),
+            [],
+        )
+    }
+
+    pub fn titolo(&self, tipo: Tipo, id: i64) -> Risultato<Option<Titolo>> {
+        let trovati = self.titoli(
+            &format!("SELECT {COLONNE} FROM titoli t WHERE t.tipo = ?1 AND t.tmdb_id = ?2"),
+            params![tipo.nome(), id],
+        )?;
+        Ok(trovati.into_iter().next())
+    }
+
+    pub fn video_di(&self, tipo: Tipo, id: i64) -> Risultato<Vec<Video>> {
+        self.video(
+            "presente AND tipo = ?1 AND tmdb_id = ?2 ORDER BY stagione, episodio, percorso",
+            params![tipo.nome(), id],
+        )
+    }
+
+    pub fn non_abbinati(&self) -> Risultato<Vec<Video>> {
+        self.video(
+            "presente AND tmdb_id IS NULL ORDER BY nome, stagione, episodio, percorso",
+            [],
+        )
+    }
+
+    /// Video guardati, dal più recente.
+    pub fn guardati(&self) -> Risultato<Vec<Video>> {
+        self.video(
+            "presente AND tmdb_id IS NOT NULL AND guardato_il IS NOT NULL
+             ORDER BY guardato_il DESC, id DESC",
+            [],
+        )
+    }
+
+    pub fn conta_video(&self) -> Risultato<(i64, i64)> {
+        Ok(self.db.query_row(
+            "SELECT count(*), count(*) - count(tmdb_id) FROM video WHERE presente",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?)
+    }
+
+    pub fn salva_visione(
+        &self,
+        video: i64,
+        posizione_ms: i64,
+        durata_ms: i64,
+        visto: bool,
+        ora: i64,
+    ) -> Risultato<()> {
+        self.db.execute(
+            "UPDATE video SET posizione_ms = ?2, durata_ms = ?3, visto = ?4, guardato_il = ?5
+             WHERE id = ?1",
+            params![video, posizione_ms, durata_ms, visto, ora],
+        )?;
+        Ok(())
+    }
+
+    /// Segna a mano un video; non lo porta in "Continua a guardare".
+    pub fn segna_visto(&self, video: i64, visto: bool) -> Risultato<()> {
+        self.db.execute(
+            "UPDATE video SET visto = ?2, posizione_ms = 0 WHERE id = ?1",
+            params![video, visto],
+        )?;
+        Ok(())
+    }
+
+    pub fn stagione(&self, serie: i64, numero: i64) -> Risultato<Option<(Value, i64)>> {
+        let riga: Option<(String, i64)> = self
+            .db
+            .query_row(
+                "SELECT json(dettagli), aggiornata_il FROM stagioni
+                 WHERE tmdb_id = ?1 AND numero = ?2",
+                [serie, numero],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        riga.map(|(json, il)| Ok((serde_json::from_str(&json)?, il)))
+            .transpose()
+    }
+
+    pub fn salva_stagione(&self, serie: i64, numero: i64, json: &Value, ora: i64) -> Risultato<()> {
+        self.db.execute(
+            "INSERT INTO stagioni VALUES (?1, ?2, jsonb(?3), ?4)
+             ON CONFLICT DO UPDATE SET dettagli = excluded.dettagli,
+                                       aggiornata_il = excluded.aggiornata_il",
+            params![serie, numero, json.to_string(), ora],
+        )?;
+        Ok(())
+    }
+
+    pub fn lista(&self) -> Risultato<Vec<Titolo>> {
+        self.titoli(
+            &format!(
+                "SELECT {COLONNE} FROM lista l JOIN titoli t USING (tipo, tmdb_id)
+                 ORDER BY l.aggiunto_il DESC, t.titolo"
+            ),
+            [],
+        )
+    }
+
+    pub fn in_lista(&self, tipo: Tipo, id: i64) -> Risultato<bool> {
+        Ok(self.db.query_row(
+            "SELECT EXISTS (SELECT 1 FROM lista WHERE tipo = ?1 AND tmdb_id = ?2)",
+            params![tipo.nome(), id],
+            |r| r.get(0),
+        )?)
+    }
+
+    pub fn imposta_lista(&self, tipo: Tipo, id: i64, dentro: bool, ora: i64) -> Risultato<()> {
+        if dentro {
+            self.db.execute(
+                "INSERT INTO lista VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING",
+                params![tipo.nome(), id, ora],
+            )?;
+        } else {
+            self.db.execute(
+                "DELETE FROM lista WHERE tipo = ?1 AND tmdb_id = ?2",
+                params![tipo.nome(), id],
+            )?;
+        }
+        Ok(())
+    }
+
+    fn video(&self, filtro: &str, parametri: impl rusqlite::Params) -> Risultato<Vec<Video>> {
+        let mut query = self.db.prepare_cached(&format!(
+            "SELECT id, percorso, nome, anno, tipo, tmdb_id, stagione, episodio, episodio_fine,
+                    posizione_ms, durata_ms, visto FROM video WHERE {filtro}"
+        ))?;
+        let righe = query.query_map(parametri, |r| {
+            Ok(Video {
+                id: r.get(0)?,
+                percorso: r.get(1)?,
+                nome: r.get(2)?,
+                anno: r.get(3)?,
+                tipo: Tipo::da_nome(&r.get::<_, String>(4)?),
+                tmdb_id: r.get(5)?,
+                stagione: r.get(6)?,
+                episodio: r.get(7)?,
+                episodio_fine: r.get(8)?,
+                posizione_ms: r.get(9)?,
+                durata_ms: r.get(10)?,
+                visto: r.get(11)?,
+            })
+        })?;
+        Ok(righe.collect::<Result<_, _>>()?)
     }
 
     fn titoli(&self, sql: &str, parametri: impl rusqlite::Params) -> Risultato<Vec<Titolo>> {
