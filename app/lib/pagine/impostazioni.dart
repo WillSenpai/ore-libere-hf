@@ -10,6 +10,7 @@ import '../opzioni.dart';
 import '../stato.dart';
 import 'benvenuto.dart';
 import 'servizi.dart';
+import 'tv.dart';
 
 const _lingue = {
   'it-IT': 'Italiano',
@@ -116,6 +117,8 @@ class PaginaImpostazioni extends StatelessWidget {
             ],
           ),
         ),
+        sezione('Canali TV'),
+        const SezioneTv(),
         sezione('Riproduzione'),
         SwitchListTile(
           title: const Text('Video HDR nativo'),

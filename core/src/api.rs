@@ -12,6 +12,7 @@ use crate::{
     },
     segreti,
     servizi::{CodiceAccesso, Fase, Servizio},
+    tv::{Canale, ListaTv},
 };
 
 type Esito<T> = Result<T, String>;
@@ -193,5 +194,48 @@ impl Studio {
 
     pub async fn sincronizza(&self) -> Esito<()> {
         self.catalogo.sincronizza().await.map_err(testo)
+    }
+
+    /// Aggiunge una lista M3U da un indirizzo o da un file.
+    pub async fn aggiungi_lista_tv(&self, origine: String, guida: Option<String>) -> Esito<i64> {
+        let id = self.catalogo.aggiungi_lista_tv(&origine, guida.as_deref());
+        id.await.map_err(testo)
+    }
+
+    /// Aggiunge a mano un singolo canale.
+    pub fn aggiungi_canale(&self, nome: String, indirizzo: String, gruppo: String) -> Esito<()> {
+        let esito = self.catalogo.aggiungi_canale(&nome, &indirizzo, &gruppo);
+        esito.map_err(testo)
+    }
+
+    pub fn rimuovi_canale(&self, id: i64) -> Esito<()> {
+        self.catalogo.rimuovi_canale(id).map_err(testo)
+    }
+
+    pub fn rimuovi_lista_tv(&self, id: i64) -> Esito<()> {
+        self.catalogo.rimuovi_lista_tv(id).map_err(testo)
+    }
+
+    pub async fn imposta_guida_tv(&self, id: i64, guida: Option<String>) -> Esito<()> {
+        let esito = self.catalogo.imposta_guida_tv(id, guida.as_deref()).await;
+        esito.map_err(testo)
+    }
+
+    pub fn liste_tv(&self) -> Esito<Vec<ListaTv>> {
+        self.catalogo.liste_tv().map_err(testo)
+    }
+
+    pub fn canali(&self) -> Esito<Vec<Canale>> {
+        self.catalogo.canali().map_err(testo)
+    }
+
+    pub fn preferisci_canale(&self, id: i64, preferito: bool) -> Esito<()> {
+        let esito = self.catalogo.preferisci_canale(id, preferito);
+        esito.map_err(testo)
+    }
+
+    /// Rilegge liste e guide scadute, o tutte se `forza`.
+    pub async fn aggiorna_tv(&self, forza: bool) -> Esito<()> {
+        self.catalogo.aggiorna_tv(forza).await.map_err(testo)
     }
 }

@@ -38,6 +38,10 @@ pub enum Errore {
     CodiceScaduto,
     #[error("accesso negato")]
     AccessoNegato,
+    #[error("{0}")]
+    Tv(&'static str),
+    #[error("il server ha risposto con stato {0}")]
+    StatoTv(u16),
     #[error("il database è stato creato da una versione più recente dell'app")]
     VersioneDatabase,
 }

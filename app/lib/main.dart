@@ -13,6 +13,7 @@ import 'pagine/home.dart';
 import 'pagine/impostazioni.dart';
 import 'pagine/libreria.dart';
 import 'pagine/player.dart';
+import 'pagine/tv.dart';
 import 'src/rust/frb_generated.dart';
 import 'stato.dart';
 
@@ -154,6 +155,11 @@ class _PrincipaleState extends State<Principale> {
                   label: Text('Libreria'),
                 ),
                 NavigationRailDestination(
+                  icon: Icon(Icons.live_tv_outlined),
+                  selectedIcon: Icon(Icons.live_tv),
+                  label: Text('TV'),
+                ),
+                NavigationRailDestination(
                   icon: Icon(Icons.settings_outlined),
                   selectedIcon: Icon(Icons.settings),
                   label: Text('Impostazioni'),
@@ -164,7 +170,8 @@ class _PrincipaleState extends State<Principale> {
               child: switch (_pagina) {
                 0 => const PaginaHome(),
                 1 => const PaginaCerca(),
-                2 => PaginaLibreria(apriImpostazioni: () => _vai(3)),
+                2 => PaginaLibreria(apriImpostazioni: () => _vai(4)),
+                3 => const PaginaTv(),
                 _ => const PaginaImpostazioni(),
               },
             ),

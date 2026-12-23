@@ -28,6 +28,20 @@ visione, in `%LOCALAPPDATA%\Studio\dati`, restano.
 I casi dubbi finiscono in **Libreria → Da abbinare**. I sottotitoli `.srt` e
 `.ass` con lo stesso nome del video si caricano da soli.
 
+## Canali TV
+
+Dalla pagina **TV**: **Importa lista** legge un file o un indirizzo M3U,
+**Aggiungi canale** ne inserisce uno a mano. Studio non contiene canali propri.
+
+- Le liste si rileggono ogni giorno, le guide TV ogni 12 ore. Se una lettura
+  fallisce restano i canali di prima; l'errore è nelle Impostazioni.
+- La guida è un file XMLTV, anche `.gz`: vale quella indicata dalla lista o
+  quella scelta in **Impostazioni → Canali TV**. I canali si abbinano per
+  `tvg-id`, altrimenti per nome.
+- I canali protetti da DRM vengono scartati: si aprono solo nella loro app.
+- L'indirizzo di una lista può contenere le credenziali dell'abbonamento: è
+  salvato in chiaro nel database locale, e non compare in schermate o errori.
+
 ## Trakt e Simkl
 
 Facoltativi, da **Impostazioni → Trakt e Simkl**: tengono allineati visti, punti
@@ -49,6 +63,7 @@ codice sul sito, anche dal telefono. Senza rete le modifiche restano in coda.
 | Ctrl+F / F5 | cerca / aggiorna tutto |
 | Spazio | pausa |
 | ← → / ↑ ↓ | 10 secondi / volume |
+| ← → oppure Pag↑ Pag↓, P | nei canali TV: cambia canale, preferito |
 | F, S, A, N, I | schermo intero, sottotitoli, audio, episodio dopo, metriche |
 
 ## Sviluppo

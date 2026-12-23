@@ -8,6 +8,7 @@ import 'opzioni.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
 import 'src/rust/servizi.dart';
+import 'src/rust/tv.dart';
 
 /// Preferenze che servono prima di aprire il database.
 class Preferenze {
@@ -52,10 +53,10 @@ class Stato extends ChangeNotifier {
   Stato(this.preferenze, this.motore) {
     // Il core non ricontrolla comunque più di una volta al minuto.
     _ritorno = AppLifecycleListener(onResume: _sincronizza);
-    _periodico = Timer.periodic(
-      const Duration(minutes: 15),
-      (_) => _sincronizza(),
-    );
+    _periodico = Timer.periodic(const Duration(minutes: 15), (_) {
+      _sincronizza();
+      _aggiornaTv();
+    });
   }
 
   late final AppLifecycleListener _ritorno;
@@ -125,6 +126,8 @@ class Stato extends ChangeNotifier {
     aggiornamento = true;
     notifyListeners();
     final s = studio;
+    // I canali non dipendono da TMDB: vanno per conto loro.
+    unawaited(_aggiornaTv(forza: forza));
     try {
       erroreRete = await s.aggiornaHome(forza: forza);
       notifyListeners();
@@ -141,6 +144,25 @@ class Stato extends ChangeNotifier {
     // Token o lingua cambiati nel frattempo: si riparte con quelli nuovi.
     if (!identical(s, _studio)) await aggiorna();
   }
+
+  /// Rilegge liste e guide scadute; i loro errori sono nelle impostazioni.
+  Future<void> _aggiornaTv({bool forza = false}) async {
+    if (!pronto) return;
+    try {
+      await studio.aggiornaTv(forza: forza);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Canali TV: $e');
+    }
+  }
+
+  Future<void> preferisci(Canale canale, bool preferito) async {
+    await studio.preferisciCanale(id: canale.id, preferito: preferito);
+    notifyListeners();
+  }
+
+  /// Rilegge i dati mostrati, senza altri effetti.
+  void ridisegna() => notifyListeners();
 
   /// Legge da Trakt e Simkl; i loro errori si vedono nelle impostazioni.
   Future<void> _sincronizza() async {

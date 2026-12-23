@@ -17,6 +17,7 @@ import 'modelli.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
 import 'servizi.dart';
+import 'tv.dart';
 
 abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   CoreApiImplPlatform({
@@ -58,6 +59,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
+  Programma dco_decode_box_autoadd_programma(dynamic raw);
+
+  @protected
+  Canale dco_decode_canale(dynamic raw);
+
+  @protected
   CodiceAccesso dco_decode_codice_accesso(dynamic raw);
 
   @protected
@@ -91,10 +98,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<Canale> dco_decode_list_canale(dynamic raw);
+
+  @protected
   List<Episodio> dco_decode_list_episodio(dynamic raw);
 
   @protected
   List<Interprete> dco_decode_list_interprete(dynamic raw);
+
+  @protected
+  List<ListaTv> dco_decode_list_lista_tv(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -118,10 +131,19 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<VoceContinua> dco_decode_list_voce_continua(dynamic raw);
 
   @protected
+  ListaTv dco_decode_lista_tv(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  Programma? dco_decode_opt_box_autoadd_programma(dynamic raw);
+
+  @protected
+  Programma dco_decode_programma(dynamic raw);
 
   @protected
   Riga dco_decode_riga(dynamic raw);
@@ -184,6 +206,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
+  Programma sse_decode_box_autoadd_programma(SseDeserializer deserializer);
+
+  @protected
+  Canale sse_decode_canale(SseDeserializer deserializer);
+
+  @protected
   CodiceAccesso sse_decode_codice_accesso(SseDeserializer deserializer);
 
   @protected
@@ -217,10 +245,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<Canale> sse_decode_list_canale(SseDeserializer deserializer);
+
+  @protected
   List<Episodio> sse_decode_list_episodio(SseDeserializer deserializer);
 
   @protected
   List<Interprete> sse_decode_list_interprete(SseDeserializer deserializer);
+
+  @protected
+  List<ListaTv> sse_decode_list_lista_tv(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -248,10 +282,19 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  ListaTv sse_decode_lista_tv(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  Programma? sse_decode_opt_box_autoadd_programma(SseDeserializer deserializer);
+
+  @protected
+  Programma sse_decode_programma(SseDeserializer deserializer);
 
   @protected
   Riga sse_decode_riga(SseDeserializer deserializer);
@@ -320,6 +363,15 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_programma(
+    Programma self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_canale(Canale self, SseSerializer serializer);
+
+  @protected
   void sse_encode_codice_accesso(CodiceAccesso self, SseSerializer serializer);
 
   @protected
@@ -353,6 +405,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_canale(List<Canale> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_episodio(List<Episodio> self, SseSerializer serializer);
 
   @protected
@@ -360,6 +415,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
     List<Interprete> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_lista_tv(List<ListaTv> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
@@ -392,6 +450,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_lista_tv(ListaTv self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -399,6 +460,15 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
     PlatformInt64? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_programma(
+    Programma? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_programma(Programma self, SseSerializer serializer);
 
   @protected
   void sse_encode_riga(Riga self, SseSerializer serializer);

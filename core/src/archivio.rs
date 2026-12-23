@@ -9,6 +9,7 @@ const MIGRAZIONI: &[&str] = &[
     include_str!("../migrazioni/001.sql"),
     include_str!("../migrazioni/002.sql"),
     include_str!("../migrazioni/003.sql"),
+    include_str!("../migrazioni/004.sql"),
 ];
 
 /// I termini di TMDB vietano cache oltre sei mesi: si resta sotto i 180 giorni.

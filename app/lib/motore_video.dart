@@ -82,6 +82,25 @@ class MotoreVideo {
     }
   }
 
+  /// Apre un canale dal vivo. [agente] e [provenienza] sono le intestazioni
+  /// che alcuni server pretendono.
+  Future<void> apriDiretta(
+    String indirizzo, {
+    String? agente,
+    String? provenienza,
+  }) async {
+    for (final (nome, valore) in [
+      ('user-agent', agente ?? 'libmpv'),
+      ('referrer', provenienza ?? ''),
+      ('network-timeout', '15'),
+      // La copia su disco crescerebbe per tutta la durata della diretta.
+      ('cache-on-disk', 'no'),
+    ]) {
+      await _mpv.setProperty(nome, valore);
+    }
+    await player.open(Media(indirizzo));
+  }
+
   /// [percento] serve quando la durata del file non è ancora nota.
   Future<void> apri(String sorgente, {Duration? da, double? percento}) async {
     _percento = da == null ? percento : null;

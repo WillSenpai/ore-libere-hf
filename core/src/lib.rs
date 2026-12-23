@@ -15,6 +15,7 @@ mod segreti;
 pub mod servizi;
 mod sincronia;
 mod tmdb;
+pub mod tv;
 
 pub use catalogo::{Catalogo, EsitoRiga};
 pub use errore::{Errore, Risultato};
@@ -24,3 +25,4 @@ pub use modelli::{
 };
 pub use servizi::{CodiceAccesso, Fase, Indirizzi, Servizio};
 pub use tmdb::Tmdb;
+pub use tv::{Canale, ListaTv, Programma};

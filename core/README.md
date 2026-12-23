@@ -1,4 +1,4 @@
-# Core: catalogo e sincronizzazione
+# Core: catalogo, sincronizzazione e TV
 
 Metadati di film e serie da TMDB, conservati in SQLite. La Home e le schede
 già aperte si leggono anche senza rete.
@@ -29,6 +29,16 @@ In PowerShell: `$env:TMDB_TOKEN = "..."`. Il token non va mai salvato nel repo.
 - Le righe della Home sono dati (`Sorgente` in JSON), non codice: si possono
   aggiungere e rimuovere con qualsiasi filtro di `/discover`.
 - Cambiare lingua svuota i titoli salvati, non le righe.
+
+## Canali TV
+
+`tv/m3u.rs` legge le liste, `tv/guida.rs` le guide XMLTV, `tv/mod.rs` scarica e
+conserva. Una rilettura mantiene id e preferiti dei canali già noti; un errore
+non toglie mai i dati precedenti. Si accettano solo indirizzi http, https, udp e
+rtp: una lista esterna non deve poter aprire file del computer. Per le dirette
+non vanno attivate le opzioni `reconnect` di FFmpeg: ci pensa il player.
+
+Con `LISTA_TV=percorso cargo test --test tv` si prova una lista vera.
 
 ## Trakt e Simkl
 

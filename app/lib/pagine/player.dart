@@ -13,7 +13,9 @@ import '../motore_video.dart';
 import '../opzioni.dart';
 import '../src/rust/modelli.dart';
 import '../src/rust/servizi.dart';
+import '../src/rust/tv.dart';
 import '../stato.dart';
+import 'tv.dart' show orario;
 
 String siglaEpisodio(Video v) =>
     'S${v.stagione ?? 1} E${v.episodio}'
@@ -42,6 +44,25 @@ Future<void> riproduci(
   stato.cambiato();
 }
 
+/// Apre un canale; [canali] è l'elenco in cui spostarsi.
+Future<void> guardaCanale(
+  BuildContext context,
+  Canale canale,
+  List<Canale> canali,
+) async {
+  final stato = Ambito.di(context);
+  await Navigator.push(
+    context,
+    PageRouteBuilder<void>(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) =>
+          PaginaPlayer.canale(canale: canale, canali: canali),
+    ),
+  );
+  stato.ridisegna();
+}
+
 /// Durata convenzionale che il core usa per i punti arrivati da Trakt e Simkl,
 /// di cui si conosce solo la percentuale.
 const _durataIgnota = 100000;
@@ -52,18 +73,34 @@ class PaginaPlayer extends StatefulWidget {
     required Video this.video,
     this.titolo,
     this.episodi = const [],
-  }) : opzioni = const Opzioni();
+  }) : opzioni = const Opzioni(),
+       canale = null,
+       canali = const [];
 
   /// Un file qualsiasi, fuori dalla libreria.
   const PaginaPlayer.file({super.key, required this.opzioni})
     : video = null,
       titolo = null,
-      episodi = const [];
+      episodi = const [],
+      canale = null,
+      canali = const [];
+
+  /// Un canale dal vivo.
+  const PaginaPlayer.canale({
+    super.key,
+    required Canale this.canale,
+    required this.canali,
+  }) : video = null,
+       titolo = null,
+       episodi = const [],
+       opzioni = const Opzioni();
 
   final Video? video;
   final Titolo? titolo;
   final List<Video> episodi;
   final Opzioni opzioni;
+  final Canale? canale;
+  final List<Canale> canali;
 
   @override
   State<PaginaPlayer> createState() => _PaginaPlayerState();
@@ -75,6 +112,20 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   MotoreVideo? _motore;
 
   late Video? _video = widget.video;
+  late Canale? _canale = widget.canale;
+  late bool _preferito = widget.canale?.preferito ?? false;
+
+  /// Sorveglia la diretta e la riapre se si interrompe.
+  Timer? _guardia;
+  Timer? _riprova;
+  Duration _ultima = Duration.zero;
+  int _ferma = 0;
+  int _regolare = 0;
+  bool _partita = false;
+  int _tentativi = 0;
+  bool _connessione = false;
+
+  bool get _diretta => widget.canale != null;
   final _ascolti = <StreamSubscription<Object?>>[];
   final _tempi = <FrameTiming>[];
   final _avvisi = <String>[];
@@ -111,8 +162,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         await _segnala(Fase.pausa)
             .timeout(const Duration(seconds: 2), onTimeout: () {});
         // mpv va fermato prima che sparisca la finestra in cui disegna.
-        await _chiudiMotore()
-            .timeout(const Duration(seconds: 2), onTimeout: () {});
+        await _chiudiMotore().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
         return AppExitResponse.exit;
       },
     );
@@ -133,6 +186,15 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       if (!mounted) return;
       setState(() {});
       final video = _video;
+      if (_diretta) {
+        _guardia ??= Timer.periodic(
+          const Duration(seconds: 1),
+          (_) => _controllaDiretta(),
+        );
+        await _apriCanale();
+        _mostraControlli();
+        return;
+      }
       if (video == null || da != null) {
         await motore.apri(video?.percorso ?? widget.opzioni.sorgente!, da: da);
       } else {
@@ -157,12 +219,125 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     percento: v.posizioneMs > 0 ? v.posizioneMs * 100 / v.durataMs : null,
   );
 
+  Future<void> _apriCanale() async {
+    final c = _canale!;
+    _riprova?.cancel();
+    _ultima = Duration.zero;
+    _ferma = 0;
+    _regolare = 0;
+    _connessione = true;
+    if (mounted) setState(() => _errore = null);
+    await _motore?.apriDiretta(
+      c.indirizzo,
+      agente: c.agente,
+      provenienza: c.provenienza,
+    );
+  }
+
+  /// Una volta al secondo: se il tempo non avanza la diretta si è fermata.
+  Future<void> _controllaDiretta() async {
+    final motore = _motore;
+    if (motore == null || (_riprova?.isActive ?? false) || _errore != null) {
+      return;
+    }
+    final stato = motore.player.state;
+    if (stato.position != _ultima) {
+      // Al primo avvio la posizione può saltare: conta che continui.
+      if (_connessione && _ultima > Duration.zero) {
+        _partita = true;
+        setState(() => _connessione = false);
+        _mostraControlli();
+        if (stato.width != null && !await motore.uscitaVideoAttiva()) {
+          if (mounted) await _nonParte('Il video non si apre.');
+          return;
+        }
+      }
+      _ultima = stato.position;
+      _ferma = 0;
+      if (++_regolare == 15) _tentativi = 0;
+      return;
+    }
+    // In pausa è normale che non avanzi.
+    if (!stato.playing && !_connessione) return;
+    _regolare = 0;
+    if (++_ferma >= 20) _riconnetti();
+  }
+
+  /// Riapre il canale aspettando un po' di più a ogni tentativo.
+  void _riconnetti() {
+    if (!mounted || (_riprova?.isActive ?? false)) return;
+    // Un canale mai partito di solito è spento: si insiste meno.
+    final attese = _partita ? const [1, 2, 4, 8, 15] : const [1, 3];
+    if (_tentativi >= attese.length) {
+      final limiti = _canale!.nota.contains('alcuni paesi')
+          ? ' La lista lo indica visibile solo in alcuni paesi.'
+          : '';
+      setState(() {
+        _connessione = false;
+        _errore =
+            'Il canale non risponde.$limiti\n'
+            'Premi Invio per riprovare o le frecce per cambiare canale.';
+      });
+      _mostraControlli();
+      return;
+    }
+    setState(() => _connessione = true);
+    _riprova = Timer(Duration(seconds: attese[_tentativi++]), () {
+      unawaited(_apriCanale());
+    });
+  }
+
+  void _cambiaCanale(int verso) {
+    final elenco = widget.canali;
+    final i = elenco.indexWhere((c) => c.id == _canale?.id);
+    if (i < 0 || elenco.length < 2) return;
+    _canale = elenco[(i + verso) % elenco.length];
+    _tentativi = 0;
+    _partita = false;
+    unawaited(_apriCanale());
+    unawaited(_leggiCanale());
+    _mostraControlli();
+  }
+
+  /// Preferito e programma possono essere cambiati da quando si è aperta la
+  /// pagina.
+  Future<void> _leggiCanale() async {
+    final id = _canale!.id;
+    _preferito = _canale!.preferito;
+    final trovati = (await _stato.studio.canali()).where((c) => c.id == id);
+    if (!mounted || trovati.isEmpty || _canale?.id != id) return;
+    setState(() {
+      _canale = trovati.first;
+      _preferito = trovati.first.preferito;
+    });
+  }
+
+  Future<void> _alternaPreferito() async {
+    final canale = _canale;
+    if (canale == null) return;
+    setState(() => _preferito = !_preferito);
+    _mostraControlli();
+    await _stato.preferisci(canale, _preferito);
+  }
+
+  /// Invio e spazio: pausa, oppure nuovo tentativo se il canale non risponde.
+  void _pausaORiprova() {
+    if (_diretta && _errore != null) {
+      _tentativi = 0;
+      unawaited(_apriCanale());
+    } else {
+      _azione((p) => p.playOrPause());
+    }
+  }
+
   void _ascolta(Player player) {
     _ascolti.addAll([
       // Molti sono tentativi falliti e recuperati (es. hwdec): non bloccanti.
       player.stream.error.listen((e) {
         _avvisi.add(e);
-        debugPrint('mpv: $e');
+        // L'indirizzo di un canale può contenere le credenziali.
+        if (!_diretta) debugPrint('mpv: $e');
+        if (_diretta && e.startsWith('Failed to open')) _riconnetti();
       }),
       player.stream.playing.listen((attivo) {
         if (!attivo) _segna();
@@ -171,7 +346,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       }),
       player.stream.duration.listen((_) => _annuncia()),
       player.stream.completed.listen((finito) {
-        if (finito) unawaited(_finito());
+        if (!finito) return;
+        // Una diretta non finisce: si è interrotta.
+        _diretta ? _riconnetti() : unawaited(_finito());
       }),
     ]);
   }
@@ -300,10 +477,13 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
 
   void _mostraControlli() {
     if (!mounted) return;
+    // La guida va avanti mentre si guarda.
+    if (_diretta && !_controlli) unawaited(_leggiCanale());
     _nascondi?.cancel();
     if (!_controlli) setState(() => _controlli = true);
     _nascondi = Timer(const Duration(seconds: 3), () {
-      if (mounted && (_player?.state.playing ?? false)) {
+      final attivo = _player?.state.playing ?? false;
+      if (mounted && attivo && _errore == null) {
         setState(() => _controlli = false);
       }
     });
@@ -392,6 +572,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
 
   @override
   void dispose() {
+    _guardia?.cancel();
+    _riprova?.cancel();
     _segna();
     unawaited(_segnala(Fase.pausa));
     _annuncio?.cancel();
@@ -410,6 +592,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   }
 
   String get _nome {
+    final canale = _canale;
+    if (canale != null) return canale.nome;
     final v = _video;
     final titolo =
         widget.titolo?.titolo ??
@@ -424,12 +608,19 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     final controller = _motore?.controller;
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.space): () =>
-            _azione((p) => p.playOrPause()),
-        const SingleActivator(LogicalKeyboardKey.enter): () =>
-            _azione((p) => p.playOrPause()),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _sposta(10),
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _sposta(-10),
+        const SingleActivator(LogicalKeyboardKey.space): _pausaORiprova,
+        const SingleActivator(LogicalKeyboardKey.enter): _pausaORiprova,
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _diretta ? _cambiaCanale(1) : _sposta(10),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _diretta ? _cambiaCanale(-1) : _sposta(-10),
+        if (_diretta) ...{
+          const SingleActivator(LogicalKeyboardKey.pageUp): () =>
+              _cambiaCanale(1),
+          const SingleActivator(LogicalKeyboardKey.pageDown): () =>
+              _cambiaCanale(-1),
+          const SingleActivator(LogicalKeyboardKey.keyP): _alternaPreferito,
+        },
         const SingleActivator(LogicalKeyboardKey.arrowUp): () => _volume(5),
         const SingleActivator(LogicalKeyboardKey.arrowDown): () => _volume(-5),
         const SingleActivator(LogicalKeyboardKey.keyF): _schermoIntero,
@@ -461,10 +652,12 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
                   ),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: () => _azione((p) => p.playOrPause()),
+                  onTap: _pausaORiprova,
                   onDoubleTap: _schermoIntero,
                 ),
                 if (_pannello) _PannelloMetriche(metriche: _metriche),
+                if (_diretta && _connessione && _errore == null)
+                  const Center(child: CircularProgressIndicator()),
                 if (_errore != null)
                   Center(
                     child: Text(
@@ -485,11 +678,19 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
                         children: [
                           _Testata(
                             nome: _nome,
-                            indietro: widget.video == null ? null : _indietro,
+                            indietro: widget.opzioni.sorgente == null
+                                ? _indietro
+                                : null,
                           ),
                           if (player != null)
                             _Comandi(
                               player: player,
+                              canale: _canale,
+                              preferito: _preferito,
+                              cambiaCanale: widget.canali.length > 1
+                                  ? _cambiaCanale
+                                  : null,
+                              alternaPreferito: _alternaPreferito,
                               successivo: _successivo == null
                                   ? null
                                   : _passaAlSuccessivo,
@@ -554,6 +755,10 @@ class _Testata extends StatelessWidget {
 class _Comandi extends StatelessWidget {
   const _Comandi({
     required this.player,
+    required this.canale,
+    required this.preferito,
+    required this.cambiaCanale,
+    required this.alternaPreferito,
     required this.successivo,
     required this.audio,
     required this.sottotitoli,
@@ -561,10 +766,53 @@ class _Comandi extends StatelessWidget {
   });
 
   final Player player;
+  final Canale? canale;
+  final bool preferito;
+  final ValueChanged<int>? cambiaCanale;
+  final VoidCallback alternaPreferito;
   final VoidCallback? successivo;
   final VoidCallback audio;
   final VoidCallback sottotitoli;
   final VoidCallback schermoIntero;
+
+  /// Al posto della barra di avanzamento: una diretta non si scorre.
+  List<Widget> _dalVivo(BuildContext context, Canale c) => [
+    if (cambiaCanale != null) ...[
+      IconButton(
+        tooltip: 'Canale precedente (←)',
+        onPressed: () => cambiaCanale!(-1),
+        icon: const Icon(Icons.skip_previous),
+      ),
+      IconButton(
+        tooltip: 'Canale successivo (→)',
+        onPressed: () => cambiaCanale!(1),
+        icon: const Icon(Icons.skip_next),
+      ),
+    ],
+    const SizedBox(width: 8),
+    const Icon(Icons.circle, size: 10, color: Colors.red),
+    const SizedBox(width: 6),
+    const Text('IN DIRETTA'),
+    const SizedBox(width: 16),
+    Expanded(
+      child: Text(
+        [
+          if (c.ora case final p?)
+            '${orario(p.inizio)}–${orario(p.fine)}  ${p.titolo}',
+          if (c.dopo case final p?) 'Poi alle ${orario(p.inizio)}: ${p.titolo}',
+        ].join('   ·   '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+    IconButton(
+      tooltip: preferito
+          ? 'Togli dai preferiti (P)'
+          : 'Aggiungi ai preferiti (P)',
+      onPressed: alternaPreferito,
+      icon: Icon(preferito ? Icons.star : Icons.star_border),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -604,19 +852,24 @@ class _Comandi extends StatelessWidget {
                     onPressed: successivo,
                     icon: const Icon(Icons.skip_next),
                   ),
-                Text(formattaTempo(posizione)),
-                Expanded(
-                  child: Slider(
-                    max: massimo > 0 ? massimo : 1,
-                    value: posizione.inMilliseconds
-                        .clamp(0, massimo > 0 ? massimo : 1)
-                        .toDouble(),
-                    onChanged: massimo > 0
-                        ? (v) => player.seek(Duration(milliseconds: v.round()))
-                        : null,
+                if (canale != null)
+                  ..._dalVivo(context, canale!)
+                else ...[
+                  Text(formattaTempo(posizione)),
+                  Expanded(
+                    child: Slider(
+                      max: massimo > 0 ? massimo : 1,
+                      value: posizione.inMilliseconds
+                          .clamp(0, massimo > 0 ? massimo : 1)
+                          .toDouble(),
+                      onChanged: massimo > 0
+                          ? (v) =>
+                                player.seek(Duration(milliseconds: v.round()))
+                          : null,
+                    ),
                   ),
-                ),
-                Text(formattaTempo(durata)),
+                  Text(formattaTempo(durata)),
+                ],
                 IconButton(
                   tooltip: 'Audio (A)',
                   onPressed: audio,

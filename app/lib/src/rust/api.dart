@@ -9,6 +9,7 @@ import 'modelli.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'servizi.dart';
+import 'tv.dart';
 
 // These functions are ignored because they are not marked as `pub`: `testo`
 
@@ -29,7 +30,23 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<EsitoLibreria> aggiornaLibreria();
 
+  /// Rilegge liste e guide scadute, o tutte se `forza`.
+  Future<void> aggiornaTv({required bool forza});
+
+  /// Aggiunge a mano un singolo canale.
+  Future<void> aggiungiCanale({
+    required String nome,
+    required String indirizzo,
+    required String gruppo,
+  });
+
   Future<void> aggiungiCartella({required String percorso});
+
+  /// Aggiunge una lista M3U da un indirizzo o da un file.
+  Future<PlatformInt64> aggiungiListaTv({
+    required String origine,
+    String? guida,
+  });
 
   Future<void> annullaAccesso({required Servizio servizio});
 
@@ -45,6 +62,8 @@ abstract class Studio implements RustOpaqueInterface {
 
   /// Attende l'autorizzazione sul sito. Falso se annullata.
   Future<bool> attendiAccesso({required Servizio servizio});
+
+  Future<List<Canale>> canali();
 
   Future<List<String>> cartelle();
 
@@ -77,6 +96,8 @@ abstract class Studio implements RustOpaqueInterface {
     required Immagine formato,
   });
 
+  Future<void> impostaGuidaTv({required PlatformInt64 id, String? guida});
+
   Future<void> impostaLista({
     required Tipo tipo,
     required PlatformInt64 id,
@@ -91,9 +112,20 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<List<Titolo>> lista();
 
+  Future<List<ListaTv>> listeTv();
+
   Future<List<Video>> nonAbbinati();
 
+  Future<void> preferisciCanale({
+    required PlatformInt64 id,
+    required bool preferito,
+  });
+
+  Future<void> rimuoviCanale({required PlatformInt64 id});
+
   Future<void> rimuoviCartella({required String percorso});
+
+  Future<void> rimuoviListaTv({required PlatformInt64 id});
 
   Future<void> salvaVisione({
     required PlatformInt64 video,

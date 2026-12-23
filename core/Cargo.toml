@@ -1,6 +1,6 @@
 [package]
 name = "studio_core"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 rust-version = "1.89"
 description = "Catalogo locale del media center: TMDB, SQLite e righe della Home."
@@ -11,8 +11,10 @@ crate-type = ["rlib", "cdylib"]
 
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
+flate2 = "1"
 futures = { version = "0.3", default-features = false, features = ["std"] }
 governor = "0.10"
+quick-xml = "0.43"
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "query", "form", "http2", "system-proxy"] }
 rusqlite = { version = "0.44", features = ["bundled"] }

@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../elementi.dart';
 import '../src/rust/api.dart';
 import '../src/rust/modelli.dart';
+import '../src/rust/tv.dart';
 import '../stato.dart';
 import 'player.dart';
+import 'tv.dart';
 
 class PaginaHome extends StatelessWidget {
   const PaginaHome({super.key});
@@ -12,16 +14,23 @@ class PaginaHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final errore = Ambito.osserva(context).erroreRete;
-    return Carica<(List<VoceContinua>, List<Titolo>, List<Riga>)>(
+    return Carica<(List<VoceContinua>, List<Canale>, List<Titolo>, List<Riga>)>(
       leggi: (s) async => (
         await s.studio.continuaAGuardare(),
+        [
+          for (final c in await s.studio.canali())
+            if (c.preferito) c,
+        ],
         await s.studio.lista(),
         await s.studio.home(),
       ),
       costruisci: (context, dati) {
-        final (continua, lista, righe) = dati;
+        final (continua, canali, lista, righe) = dati;
         final piene = righe.where((r) => r.titoli.isNotEmpty).toList();
-        if (continua.isEmpty && lista.isEmpty && piene.isEmpty) {
+        if (continua.isEmpty &&
+            canali.isEmpty &&
+            lista.isEmpty &&
+            piene.isEmpty) {
           return errore == null
               ? const Center(child: CircularProgressIndicator())
               : Messaggio(
@@ -51,6 +60,14 @@ class PaginaHome extends StatelessWidget {
                 larghezza: 280,
                 altezza: 206,
                 elemento: (i) => _Continua(continua[i]),
+              ),
+            if (canali.isNotEmpty)
+              RigaScorrevole(
+                nome: 'Canali preferiti',
+                numero: canali.length,
+                larghezza: RiquadroCanale.larghezza,
+                altezza: RiquadroCanale.altezza,
+                elemento: (i) => RiquadroCanale(canali[i], canali: canali),
               ),
             if (lista.isNotEmpty) _riga('Da vedere', lista),
             for (final r in piene) _riga(r.nome, r.titoli),
