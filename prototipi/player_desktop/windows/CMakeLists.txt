@@ -87,6 +87,23 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# La libmpv di media_kit (2023) non contiene gpu-next: la si sostituisce con
+# mpv 0.42.0. Va installata dopo le librerie dei plugin per sovrascriverla.
+set(MPV_NOME "mpv-dev-x86_64-20261108-git-55d3feb45c")
+set(MPV_ARCHIVIO "${CMAKE_BINARY_DIR}/${MPV_NOME}.7z")
+set(MPV_CARTELLA "${CMAKE_BINARY_DIR}/${MPV_NOME}")
+if(NOT EXISTS "${MPV_CARTELLA}/libmpv-2.dll")
+  file(DOWNLOAD
+    "https://downloads.sourceforge.net/project/mpv-player-windows/libmpv/${MPV_NOME}.7z"
+    "${MPV_ARCHIVIO}"
+    EXPECTED_HASH SHA256=7c147cb7ceaba717414e782ef4398de728f679db6e86daaa8aeb175670cb7994
+    TLS_VERIFY ON)
+  file(ARCHIVE_EXTRACT INPUT "${MPV_ARCHIVIO}" DESTINATION "${MPV_CARTELLA}")
+endif()
+install(FILES "${MPV_CARTELLA}/libmpv-2.dll"
+  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # Copy the native assets provided by the hook/build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

@@ -1,17 +1,13 @@
 #include "flutter_window.h"
 
 #include <dwmapi.h>
-#include <dxgi1_6.h>
 #include <flutter/standard_method_codec.h>
-#include <wrl/client.h>
 
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
 
 namespace {
-
-using Microsoft::WRL::ComPtr;
 
 // Rende effettivo il canale alfa disegnato da Flutter: una regione di blur
 // vuota chiede a DWM la trasparenza per pixel senza alcuna sfocatura.
@@ -23,26 +19,6 @@ void EnableTransparency(HWND window) {
   blur.hRgnBlur = region;
   DwmEnableBlurBehindWindow(window, &blur);
   DeleteObject(region);
-}
-
-// Vero se il monitor di |window| ha l'HDR attivo nelle impostazioni Windows.
-bool IsHdrActive(HWND window) {
-  HMONITOR monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
-  ComPtr<IDXGIFactory1> factory;
-  if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory)))) return false;
-  ComPtr<IDXGIAdapter1> adapter;
-  for (UINT a = 0; SUCCEEDED(factory->EnumAdapters1(a, &adapter)); a++) {
-    ComPtr<IDXGIOutput> output;
-    for (UINT o = 0; SUCCEEDED(adapter->EnumOutputs(o, &output)); o++) {
-      ComPtr<IDXGIOutput6> output6;
-      DXGI_OUTPUT_DESC1 desc;
-      if (SUCCEEDED(output.As(&output6)) &&
-          SUCCEEDED(output6->GetDesc1(&desc)) && desc.Monitor == monitor) {
-        return desc.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
-      }
-    }
-  }
-  return false;
 }
 
 }  // namespace
@@ -106,8 +82,6 @@ void FlutterWindow::HandleMethodCall(
             reinterpret_cast<uintptr_t>(video_->GetHandle())))));
   } else if (call.method_name() == "schermoIntero") {
     result->Success(flutter::EncodableValue(target->ToggleFullscreen()));
-  } else if (call.method_name() == "hdrAttivo") {
-    result->Success(flutter::EncodableValue(IsHdrActive(target->GetHandle())));
   } else {
     result->NotImplemented();
   }

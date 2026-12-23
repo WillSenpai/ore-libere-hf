@@ -1,4 +1,4 @@
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
@@ -63,11 +63,6 @@ class MotoreVideo {
         await _mpv.setProperty('input-vo-keyboard', 'no');
         await _mpv.setProperty('input-cursor', 'no');
         await _mpv.setProperty('hwdec', 'auto-safe');
-        if (Platform.isWindows) {
-          // Il mpv incluso (2023) non riconosce da solo lo schermo HDR.
-          final hdr = await _canale.invokeMethod<bool>('hdrAttivo') ?? false;
-          await _mpv.setProperty('target-colorspace-hint', hdr ? 'yes' : 'no');
-        }
         await _mpv.setProperty('vo', 'gpu-next');
         // media_kit parte con il video disattivato.
         await _mpv.setProperty('vid', 'auto');
