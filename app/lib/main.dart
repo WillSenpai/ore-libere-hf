@@ -9,10 +9,12 @@ import 'package:media_kit/media_kit.dart';
 import 'opzioni.dart';
 import 'pagine/benvenuto.dart';
 import 'pagine/cerca.dart';
+import 'pagine/film.dart';
 import 'pagine/home.dart';
 import 'pagine/impostazioni.dart';
 import 'pagine/libreria.dart';
 import 'pagine/player.dart';
+import 'pagine/serie_tv.dart';
 import 'pagine/tv.dart';
 import 'src/rust/frb_generated.dart';
 import 'stato.dart';
@@ -172,6 +174,16 @@ class _PrincipaleState extends State<Principale> {
                   label: Text('Cerca'),
                 ),
                 NavigationRailDestination(
+                  icon: Icon(Icons.movie_outlined),
+                  selectedIcon: Icon(Icons.movie),
+                  label: Text('Film'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.tv_outlined),
+                  selectedIcon: Icon(Icons.tv),
+                  label: Text('Serie TV'),
+                ),
+                NavigationRailDestination(
                   icon: Icon(Icons.video_library_outlined),
                   selectedIcon: Icon(Icons.video_library),
                   label: Text('Libreria'),
@@ -192,8 +204,10 @@ class _PrincipaleState extends State<Principale> {
               child: switch (_pagina) {
                 0 => const PaginaHome(),
                 1 => const PaginaCerca(),
-                2 => PaginaLibreria(apriImpostazioni: () => _vai(4)),
-                3 => const PaginaTv(),
+                2 => const PaginaFilm(),
+                3 => const PaginaSerieTv(),
+                4 => PaginaLibreria(apriImpostazioni: () => _vai(6)),
+                5 => const PaginaTv(),
                 _ => const PaginaImpostazioni(),
               },
             ),

@@ -1,0 +1,465 @@
+//! Addon di Stremio usati come sorgenti di stream: film, serie e canali TV.
+//!
+//! Il protocollo è JSON su HTTP puro: ogni addon espone `/manifest.json`,
+//! `/catalog/...` e `/stream/{tipo}/{id}.json`. Nessun proxy locale è
+//! necessario: gli stream con URL diretto passano al player così come sono.
+
+use std::{
+    collections::HashMap,
+    sync::LazyLock,
+    time::{Duration, Instant},
+};
+
+use reqwest::Client;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+use tokio::sync::Mutex;
+
+use crate::{Errore, Risultato};
+
+/// Un addon Stremio: da dove prendere gli stream e quali tipi sa servire.
+///
+/// `tipi` usa i nomi del protocollo: "movie", "series", "tv".
+#[derive(Debug, Clone)]
+pub struct Addon {
+    pub id: String,
+    pub nome: String,
+    /// Base URL senza barra finale, es. "https://toastflix.stremio-italia.eu".
+    pub base: String,
+    pub tipi: Vec<String>,
+}
+
+impl Addon {
+    pub fn nuovo(id: &str, nome: &str, base: &str, tipi: &[&str]) -> Self {
+        Self {
+            id: id.into(),
+            nome: nome.into(),
+            base: base.trim_end_matches('/').into(),
+            tipi: tipi.iter().map(|t| t.to_string()).collect(),
+        }
+    }
+
+    /// L'addon serve questo tipo di titolo?
+    pub fn serve(&self, tipo: &str) -> bool {
+        self.tipi.iter().any(|t| t == tipo)
+    }
+}
+
+pub fn toastflix() -> Addon {
+    Addon::nuovo(
+        "toastflix",
+        "ToastFlix",
+        "https://toastflix.stremio-italia.eu",
+        &["movie", "series"],
+    )
+}
+
+pub fn tvvoo() -> Addon {
+    Addon::nuovo("tvvoo", "TVVoo", "https://tvvoo.stremio-italia.eu", &["tv"])
+}
+
+/// Gli addon inclusi: punto di partenza, da ampliare in seguito.
+///
+/// Aggiungerne uno significa solo chiamare [`Addon::nuovo`] con l'URL base;
+/// per quelli che richiedono una chiave (es. Torrentio+Debrid) si può
+/// tenere la chiave nel [`Deposito`](crate::segreti) e costruire l'addon
+/// all'avvio.
+pub static CONOSCIUTI: LazyLock<Vec<Addon>> = LazyLock::new(|| vec![toastflix(), tvvoo()]);
+
+/// Uno stream restituito da un addon: o un URL diretto, o un torrent.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SorgenteStream {
+    /// Nome dell'addon che lo ha fornito (es. "ToastFlix").
+    pub addon: String,
+    /// Nome e descrizione dati dall'addon, su più righe: qualità, lingua.
+    pub nome: Option<String>,
+    /// URL HTTP/HTTPS/HLS: il player lo riproduce direttamente.
+    pub url: Option<String>,
+    /// Torrent: riproducibile solo con un Debrid o un client torrent.
+    pub info_hash: Option<String>,
+    /// Link esterno da aprire nel browser.
+    pub external_url: Option<String>,
+    /// Per l'addon un browser non lo riproduce; mpv di solito sì.
+    pub not_web_ready: bool,
+}
+
+impl SorgenteStream {
+    /// Riproducibile ovunque: va proposto per primo.
+    pub fn diretto(&self) -> bool {
+        self.url.is_some() && !self.not_web_ready
+    }
+}
+
+/// Una voce del catalogo di un addon: un canale TV (o un titolo).
+#[derive(Debug, Clone, PartialEq)]
+pub struct VoceCanale {
+    pub id: String,
+    pub nome: Option<String>,
+    /// La locandina, o il logo se manca.
+    pub immagine: Option<String>,
+}
+
+/// Un catalogo che l'addon dichiara nel suo manifest.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CatalogoAddon {
+    pub id: String,
+    pub nome: String,
+}
+
+/// Un episodio di una serie: `id` è quello da passare a [`flussi`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct EpisodioAddon {
+    pub id: String,
+    pub titolo: Option<String>,
+    pub stagione: u32,
+    pub numero: u32,
+}
+
+// ---- Wire format (chiavi camelCase del protocollo Stremio) ----
+
+// `name`, `title` e `description` possono esserci tutti: niente alias, che
+// per serde sarebbero lo stesso campo ripetuto.
+#[derive(Debug, Clone, serde::Deserialize)]
+struct FlussoRaw {
+    name: Option<String>,
+    title: Option<String>,
+    description: Option<String>,
+    url: Option<String>,
+    #[serde(rename = "infoHash")]
+    info_hash: Option<String>,
+    #[serde(rename = "externalUrl")]
+    external_url: Option<String>,
+    #[serde(rename = "behaviorHints")]
+    suggerimenti: Option<Suggerimenti>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct Suggerimenti {
+    #[serde(rename = "notWebReady")]
+    not_web_ready: Option<bool>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct FlussiWire {
+    streams: Option<Vec<Value>>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct MetaRaw {
+    id: String,
+    name: Option<String>,
+    poster: Option<String>,
+    logo: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct CatalogoWire {
+    metas: Option<Vec<Value>>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct ManifestWire {
+    name: Option<String>,
+    catalogs: Option<Vec<Value>>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct CatalogoRaw {
+    #[serde(rename = "type")]
+    tipo: String,
+    id: String,
+    name: Option<String>,
+    #[serde(default)]
+    extra: Vec<ExtraRaw>,
+    /// Forma vecchia di `extra`, ancora usata.
+    #[serde(default, rename = "extraRequired")]
+    obbligatori: Vec<String>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct ExtraRaw {
+    #[serde(default, rename = "isRequired")]
+    obbligatorio: bool,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct MetaWire {
+    meta: Option<SerieRaw>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct SerieRaw {
+    videos: Option<Vec<Value>>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct EpisodioRaw {
+    id: String,
+    title: Option<String>,
+    name: Option<String>,
+    season: u32,
+    episode: Option<u32>,
+    number: Option<u32>,
+}
+
+/// Le voci leggibili: una malformata non fa perdere le altre.
+fn leggibili<T: DeserializeOwned>(voci: Option<Vec<Value>>) -> Vec<T> {
+    voci.unwrap_or_default()
+        .into_iter()
+        .filter_map(|v| serde_json::from_value(v).ok())
+        .collect()
+}
+
+fn pieno(testo: Option<String>) -> Option<String> {
+    testo.filter(|t| !t.trim().is_empty())
+}
+
+fn voci(wire: CatalogoWire) -> Vec<VoceCanale> {
+    leggibili::<MetaRaw>(wire.metas)
+        .into_iter()
+        .map(|m| VoceCanale {
+            id: m.id,
+            nome: pieno(m.name),
+            immagine: pieno(m.poster).or(pieno(m.logo)),
+        })
+        .collect()
+}
+
+static CLIENT: LazyLock<Client> = LazyLock::new(|| {
+    Client::builder()
+        .timeout(Duration::from_secs(20))
+        .build()
+        .expect("client reqwest non costruibile")
+});
+
+static CACHE_FLUSSI: LazyLock<Mutex<HashMap<String, (Instant, FlussiWire)>>> =
+    LazyLock::new(Default::default);
+static CACHE_CATALOGHI: LazyLock<Mutex<HashMap<String, (Instant, CatalogoWire)>>> =
+    LazyLock::new(Default::default);
+static CACHE_MANIFEST: LazyLock<Mutex<HashMap<String, (Instant, ManifestWire)>>> =
+    LazyLock::new(Default::default);
+static CACHE_META: LazyLock<Mutex<HashMap<String, (Instant, MetaWire)>>> =
+    LazyLock::new(Default::default);
+
+/// TTL degli stream: i link possono scadere in fretta.
+const TTL_FLUSSO: Duration = Duration::from_secs(60);
+/// TTL dei cataloghi: cambiano raramente.
+const TTL_CATALOGO: Duration = Duration::from_secs(12 * 3600);
+
+/// Fa la GET e deserializza, con cache in memoria per URL.
+async fn get_cached<T: DeserializeOwned + Clone>(
+    url: &str,
+    cache: &Mutex<HashMap<String, (Instant, T)>>,
+    ttl: Duration,
+    nome: &str,
+) -> Risultato<T> {
+    let ora = Instant::now();
+    if let Some((quando, voci)) = cache.lock().await.get(url) {
+        if ora.duration_since(*quando) < ttl {
+            return Ok(voci.clone());
+        }
+    }
+    let testo = CLIENT
+        .get(url)
+        .send()
+        .await
+        .map_err(|e| Errore::Addon(nome.to_string(), e))?;
+    let stato = testo.status();
+    if !stato.is_success() {
+        return Err(Errore::StatoAddon(nome.to_string(), stato.as_u16()));
+    }
+    let corpo: T = testo
+        .json()
+        .await
+        .map_err(|e| Errore::AddonFormato(nome.to_string(), e))?;
+    let mut cache = cache.lock().await;
+    cache.retain(|_, (quando, _)| quando.elapsed() < ttl);
+    cache.insert(url.to_string(), (Instant::now(), corpo.clone()));
+    Ok(corpo)
+}
+
+/// Gli stream per un titolo da un addon: `tipo` è "movie", "series" o
+/// "tv", `id` l'identificativo Stremio (es. "tt1234567" o
+/// "tt1234567:1:5" per un episodio).
+pub async fn flussi(addon: &Addon, tipo: &str, id: &str) -> Risultato<Vec<SorgenteStream>> {
+    let url = format!("{}/stream/{tipo}/{}.json", addon.base, encode(id));
+    let wire = get_cached(&url, &CACHE_FLUSSI, TTL_FLUSSO, &addon.nome).await?;
+    Ok(leggibili::<FlussoRaw>(wire.streams)
+        .into_iter()
+        .map(|s| SorgenteStream {
+            addon: addon.id.clone(),
+            nome: match (pieno(s.name), pieno(s.title).or(pieno(s.description))) {
+                (Some(nome), Some(altro)) => Some(format!("{nome}\n{altro}")),
+                (nome, altro) => nome.or(altro),
+            },
+            url: s.url,
+            info_hash: s.info_hash,
+            external_url: s.external_url,
+            not_web_ready: s
+                .suggerimenti
+                .and_then(|h| h.not_web_ready)
+                .unwrap_or_default(),
+        })
+        .collect())
+}
+
+/// Gli stream per un titolo da tutti gli addon di [`CONOSCIUTI`] che
+/// servono quel tipo, in parallelo.
+///
+/// Se almeno un addon risponde il risultato è quello combinato (ordinato
+/// con gli stream diretti davanti); gli errori degli altri vengono
+/// ignorati. Errore solo se tutti falliscono.
+pub async fn flussi_da(addons: &[Addon], tipo: &str, id: &str) -> Risultato<Vec<SorgenteStream>> {
+    let pertinenti: Vec<&Addon> = addons.iter().filter(|a| a.serve(tipo)).collect();
+    let risposte = futures::future::join_all(pertinenti.iter().map(|a| flussi(a, tipo, id))).await;
+    let mut tutti = Vec::new();
+    let mut primo_errore = None;
+    let mut risposto = false;
+    for r in risposte {
+        match r {
+            Ok(mut s) => {
+                risposto = true;
+                tutti.append(&mut s);
+            }
+            Err(e) => {
+                primo_errore.get_or_insert(e);
+            }
+        }
+    }
+    if !risposto {
+        return Err(primo_errore
+            .unwrap_or_else(|| Errore::ServizioIrraggiungibile("nessun addon disponibile")));
+    }
+    tutti.sort_by_key(|s| !s.diretto());
+    Ok(tutti)
+}
+/// Come [`flussi_da`] ma sugli addon di [`CONOSCIUTI`]: la scorciatoia.
+pub async fn flussi_per(tipo: &str, id: &str) -> Risultato<Vec<SorgenteStream>> {
+    flussi_da(&CONOSCIUTI, tipo, id).await
+}
+
+/// L'addon che sta a un indirizzo scritto dall'utente: quello del manifest,
+/// anche con `stremio://`, o la sua base.
+pub async fn da_indirizzo(indirizzo: &str) -> Risultato<Addon> {
+    const NON_VALIDO: Errore = Errore::AddonNonValido("L'indirizzo dell'addon non è valido.");
+    let indirizzo = indirizzo.trim();
+    let indirizzo = match indirizzo.strip_prefix("stremio://") {
+        Some(resto) => format!("https://{resto}"),
+        None => indirizzo.to_string(),
+    };
+    let mut url = reqwest::Url::parse(&indirizzo).map_err(|_| NON_VALIDO)?;
+    let Some(sito) = url.host_str().map(str::to_string) else {
+        return Err(NON_VALIDO);
+    };
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(NON_VALIDO);
+    }
+    url.set_query(None);
+    url.set_fragment(None);
+    let base = url.as_str().trim_end_matches('/');
+    let base = base.strip_suffix("/manifest.json").unwrap_or(base);
+    // La base distingue due configurazioni dello stesso addon.
+    let mut addon = Addon::nuovo(base, &sito, base, &[]);
+
+    let manifest = format!("{}/manifest.json", addon.base);
+    let wire = get_cached(&manifest, &CACHE_MANIFEST, TTL_CATALOGO, &sito).await?;
+    for tipo in ["movie", "series"] {
+        if !cataloghi(&addon, tipo).await?.is_empty() {
+            addon.tipi.push(tipo.into());
+        }
+    }
+    if addon.tipi.is_empty() {
+        return Err(Errore::AddonNonValido(
+            "Questo addon non ha cataloghi di film o serie da sfogliare.",
+        ));
+    }
+    addon.nome = pieno(wire.name).unwrap_or(sito);
+    Ok(addon)
+}
+
+/// I cataloghi di un tipo che si possono sfogliare, dal manifest. Quelli che
+/// pretendono un parametro (per esempio il testo da cercare) sono esclusi.
+pub async fn cataloghi(addon: &Addon, tipo: &str) -> Risultato<Vec<CatalogoAddon>> {
+    let url = format!("{}/manifest.json", addon.base);
+    let wire = get_cached(&url, &CACHE_MANIFEST, TTL_CATALOGO, &addon.nome).await?;
+    Ok(leggibili::<CatalogoRaw>(wire.catalogs)
+        .into_iter()
+        .filter(|c| {
+            c.tipo == tipo && c.obbligatori.is_empty() && !c.extra.iter().any(|e| e.obbligatorio)
+        })
+        .map(|c| CatalogoAddon {
+            nome: pieno(c.name).unwrap_or_else(|| c.id.clone()),
+            id: c.id,
+        })
+        .collect())
+}
+
+/// Le voci di un catalogo: `tipo` e `catalogo` come nel manifest dell'addon.
+pub async fn canali(addon: &Addon, tipo: &str, catalogo: &str) -> Risultato<Vec<VoceCanale>> {
+    let url = format!("{}/catalog/{tipo}/{}.json", addon.base, encode(catalogo));
+    let wire = get_cached(&url, &CACHE_CATALOGHI, TTL_CATALOGO, &addon.nome).await?;
+    Ok(voci(wire))
+}
+
+/// Gli episodi di una serie, in ordine; gli speciali (stagione 0) in fondo.
+pub async fn episodi(addon: &Addon, id: &str) -> Risultato<Vec<EpisodioAddon>> {
+    let url = format!("{}/meta/series/{}.json", addon.base, encode(id));
+    let wire = get_cached(&url, &CACHE_META, TTL_CATALOGO, &addon.nome).await?;
+    let mut episodi: Vec<_> = leggibili::<EpisodioRaw>(wire.meta.and_then(|m| m.videos))
+        .into_iter()
+        .filter_map(|e| {
+            Some(EpisodioAddon {
+                numero: e.episode.or(e.number)?,
+                titolo: pieno(e.title).or(pieno(e.name)),
+                stagione: e.season,
+                id: e.id,
+            })
+        })
+        .collect();
+    episodi.sort_by_key(|e| (e.stagione == 0, e.stagione, e.numero));
+    Ok(episodi)
+}
+
+/// Cerca nel catalogo di ricerca di un addon (extra `search`).
+/// Non va in cache: il testo cambia a ogni battuta.
+pub async fn cerca_canali(
+    addon: &Addon,
+    tipo: &str,
+    catalogo: &str,
+    testo: &str,
+) -> Risultato<Vec<VoceCanale>> {
+    let url = format!(
+        "{}/catalog/{tipo}/{}/search={}.json",
+        addon.base,
+        encode(catalogo),
+        encode(testo)
+    );
+    let risposta = CLIENT
+        .get(&url)
+        .send()
+        .await
+        .map_err(|e| Errore::Addon(addon.nome.clone(), e))?;
+    let stato = risposta.status();
+    if !stato.is_success() {
+        return Err(Errore::StatoAddon(addon.nome.clone(), stato.as_u16()));
+    }
+    let corpo = risposta
+        .json()
+        .await
+        .map_err(|e| Errore::AddonFormato(addon.nome.clone(), e))?;
+    Ok(voci(corpo))
+}
+
+/// Percent-encoding minimo: lascia passare solo i caratteri non riservati.
+fn encode(testo: &str) -> String {
+    let mut out = String::new();
+    for byte in testo.as_bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(*byte as char)
+            }
+            _ => out.push_str(&format!("%{:02X}", byte)),
+        }
+    }
+    out
+}

@@ -44,4 +44,13 @@ pub enum Errore {
     StatoTv(u16),
     #[error("il database è stato creato da una versione più recente dell'app")]
     VersioneDatabase,
+    #[error("{0}")]
+    AddonNonValido(&'static str),
+    // Senza il dettaglio: contiene l'indirizzo, che può avere una chiave.
+    #[error("l'addon {0} non risponde: controlla l'indirizzo e la connessione")]
+    Addon(String, reqwest::Error),
+    #[error("l'addon {0} ha risposto con stato {1}")]
+    StatoAddon(String, u16),
+    #[error("l'addon {0} ha dato una risposta non prevista")]
+    AddonFormato(String, reqwest::Error),
 }

@@ -15,6 +15,7 @@ import 'motore_video.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
 import 'src/rust/servizi.dart';
+import 'src/rust/stremio.dart';
 import 'src/rust/tv.dart';
 import 'vpn.dart';
 
@@ -66,6 +67,25 @@ class Preferenze {
   List<int> get recenti =>
       List<int>.from(_valori['recenti'] as List? ?? const []);
   set recenti(List<int> v) => _scrivi('recenti', v);
+
+  /// Addon Stremio aggiunti dall'utente.
+  List<Addon> get addon => [
+    for (final a in _valori['addon'] as List? ?? const [])
+      if (a case {
+        'nome': final String nome,
+        'base': final String base,
+        'tipi': final List<dynamic> tipi,
+      })
+        Addon(
+          id: base,
+          nome: nome,
+          base: base,
+          tipi: tipi.whereType<String>().toList(),
+        ),
+  ];
+  set addon(List<Addon> v) => _scrivi('addon', [
+    for (final a in v) {'nome': a.nome, 'base': a.base, 'tipi': a.tipi},
+  ]);
 
   void _scrivi(String chiave, Object valore) {
     _valori[chiave] = valore;
@@ -140,6 +160,27 @@ class Stato extends ChangeNotifier {
 
   void usaAnteprima(bool accesa) {
     preferenze.anteprima = accesa;
+    notifyListeners();
+  }
+
+  /// Aggiunge l'addon a [indirizzo], o lo rilegge se c'è già. Lancia un testo
+  /// da mostrare.
+  Future<Addon> aggiungiAddon(String indirizzo) async {
+    final nuovo = await leggiAddonStremio(indirizzo: indirizzo);
+    preferenze.addon = [
+      for (final a in preferenze.addon)
+        if (a.id != nuovo.id) a,
+      nuovo,
+    ];
+    notifyListeners();
+    return nuovo;
+  }
+
+  void togliAddon(Addon addon) {
+    preferenze.addon = [
+      for (final a in preferenze.addon)
+        if (a.id != addon.id) a,
+    ];
     notifyListeners();
   }
 

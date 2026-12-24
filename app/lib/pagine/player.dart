@@ -63,6 +63,23 @@ Future<void> guardaCanale(
   stato.ridisegna();
 }
 
+/// Apre un video in rete, fuori dalla libreria.
+Future<void> guardaIndirizzo(
+  BuildContext context,
+  String indirizzo,
+  String nome,
+) => Navigator.push(
+  context,
+  PageRouteBuilder<void>(
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (_, _, _) => PaginaPlayer.file(
+      opzioni: Opzioni(sorgente: indirizzo),
+      nome: nome,
+    ),
+  ),
+);
+
 /// Durata convenzionale che il core usa per i punti arrivati da Trakt e Simkl,
 /// di cui si conosce solo la percentuale.
 const _durataIgnota = 100000;
@@ -74,11 +91,12 @@ class PaginaPlayer extends StatefulWidget {
     this.titolo,
     this.episodi = const [],
   }) : opzioni = const Opzioni(),
+       nome = null,
        canale = null,
        canali = const [];
 
   /// Un file qualsiasi, fuori dalla libreria.
-  const PaginaPlayer.file({super.key, required this.opzioni})
+  const PaginaPlayer.file({super.key, required this.opzioni, this.nome})
     : video = null,
       titolo = null,
       episodi = const [],
@@ -93,12 +111,16 @@ class PaginaPlayer extends StatefulWidget {
   }) : video = null,
        titolo = null,
        episodi = const [],
+       nome = null,
        opzioni = const Opzioni();
 
   final Video? video;
   final Titolo? titolo;
   final List<Video> episodi;
   final Opzioni opzioni;
+
+  /// Presente per un video in rete, aperto da una pagina di Studio.
+  final String? nome;
   final Canale? canale;
   final List<Canale> canali;
 
@@ -208,7 +230,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       } else {
         await _apriVideo(motore, video);
       }
-      _controllo = Timer(const Duration(seconds: 5), () async {
+      // Dalla rete il primo fotogramma può tardare.
+      final attesa = Duration(seconds: widget.nome == null ? 5 : 30);
+      _controllo = Timer(attesa, () async {
         if (await motore.uscitaVideoAttiva() || !mounted) return;
         await _nonParte('Il video non si apre.');
       });
@@ -371,7 +395,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       player.stream.error.listen((e) {
         _avvisi.add(e);
         // L'indirizzo di un canale può contenere le credenziali.
-        if (!_diretta) debugPrint('mpv: $e');
+        if (!_diretta && widget.nome == null) debugPrint('mpv: $e');
         if (_diretta && e.startsWith('Failed to open')) _riconnetti();
       }),
       player.stream.playing.listen((attivo) {
@@ -465,7 +489,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     unawaited(_segnala(Fase.fine));
     if (_successivo != null) {
       await _passaAlSuccessivo();
-    } else if (mounted && widget.video != null) {
+    } else if (mounted && (widget.video ?? widget.nome) != null) {
       Navigator.pop(context);
     }
   }
@@ -634,6 +658,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     final v = _video;
     final titolo =
         widget.titolo?.titolo ??
+        widget.nome ??
         v?.nome ??
         widget.opzioni.sorgente!.split(Platform.pathSeparator).last;
     return v?.episodio == null ? titolo : '$titolo · ${siglaEpisodio(v!)}';
@@ -715,7 +740,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
                         children: [
                           _Testata(
                             nome: _nome,
-                            indietro: widget.opzioni.sorgente == null
+                            indietro:
+                                widget.opzioni.sorgente == null ||
+                                    widget.nome != null
                                 ? _indietro
                                 : null,
                           ),

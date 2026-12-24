@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -448933559;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2013582603;
 
 // Section: executor
 
@@ -2372,6 +2372,114 @@ fn wire__crate__api__Studio_video_di_impl(
         },
     )
 }
+fn wire__crate__api__addons_stremio_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "addons_stremio",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::addons_stremio())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__canali_stremio_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "canali_stremio",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_addon = <crate::stremio::Addon>::sse_decode(&mut deserializer);
+            let api_tipo = <String>::sse_decode(&mut deserializer);
+            let api_catalogo = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::canali_stremio(api_addon, api_tipo, api_catalogo).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__cataloghi_stremio_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "cataloghi_stremio",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_addon = <crate::stremio::Addon>::sse_decode(&mut deserializer);
+            let api_tipo = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::cataloghi_stremio(api_addon, api_tipo).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__conserva_vpn_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2407,6 +2515,82 @@ fn wire__crate__api__conserva_vpn_impl(
         },
     )
 }
+fn wire__crate__api__episodi_stremio_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "episodi_stremio",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_addon = <crate::stremio::Addon>::sse_decode(&mut deserializer);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::episodi_stremio(api_addon, api_id).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__flussi_stremio_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "flussi_stremio",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_addon = <crate::stremio::Addon>::sse_decode(&mut deserializer);
+            let api_tipo = <String>::sse_decode(&mut deserializer);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::flussi_stremio(api_addon, api_tipo, api_id).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__inizializza_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2437,6 +2621,42 @@ fn wire__crate__api__inizializza_impl(
                     })?;
                     std::result::Result::Ok(output_ok)
                 })())
+            }
+        },
+    )
+}
+fn wire__crate__api__leggi_addon_stremio_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "leggi_addon_stremio",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_indirizzo = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok = crate::api::leggi_addon_stremio(api_indirizzo).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
             }
         },
     )
@@ -2542,6 +2762,22 @@ impl SseDecode for String {
     }
 }
 
+impl SseDecode for crate::stremio::Addon {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_nome = <String>::sse_decode(deserializer);
+        let mut var_base = <String>::sse_decode(deserializer);
+        let mut var_tipi = <Vec<String>>::sse_decode(deserializer);
+        return crate::stremio::Addon {
+            id: var_id,
+            nome: var_nome,
+            base: var_base,
+            tipi: var_tipi,
+        };
+    }
+}
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2577,6 +2813,18 @@ impl SseDecode for crate::tv::Canale {
             manuale: var_manuale,
             ora: var_ora,
             dopo: var_dopo,
+        };
+    }
+}
+
+impl SseDecode for crate::stremio::CatalogoAddon {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_nome = <String>::sse_decode(deserializer);
+        return crate::stremio::CatalogoAddon {
+            id: var_id,
+            nome: var_nome,
         };
     }
 }
@@ -2641,6 +2889,22 @@ impl SseDecode for crate::modelli::Episodio {
             trama: var_trama,
             data: var_data,
             immagine: var_immagine,
+        };
+    }
+}
+
+impl SseDecode for crate::stremio::EpisodioAddon {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_titolo = <Option<String>>::sse_decode(deserializer);
+        let mut var_stagione = <u32>::sse_decode(deserializer);
+        let mut var_numero = <u32>::sse_decode(deserializer);
+        return crate::stremio::EpisodioAddon {
+            id: var_id,
+            titolo: var_titolo,
+            stagione: var_stagione,
+            numero: var_numero,
         };
     }
 }
@@ -2736,6 +3000,18 @@ impl SseDecode for Vec<String> {
     }
 }
 
+impl SseDecode for Vec<crate::stremio::Addon> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::stremio::Addon>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::tv::Canale> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2748,6 +3024,18 @@ impl SseDecode for Vec<crate::tv::Canale> {
     }
 }
 
+impl SseDecode for Vec<crate::stremio::CatalogoAddon> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::stremio::CatalogoAddon>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::modelli::Episodio> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2755,6 +3043,18 @@ impl SseDecode for Vec<crate::modelli::Episodio> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::modelli::Episodio>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::stremio::EpisodioAddon> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::stremio::EpisodioAddon>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -2808,6 +3108,18 @@ impl SseDecode for Vec<crate::api::Riga> {
     }
 }
 
+impl SseDecode for Vec<crate::stremio::SorgenteStream> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::stremio::SorgenteStream>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::modelli::Stagione> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2851,6 +3163,18 @@ impl SseDecode for Vec<crate::modelli::Video> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::modelli::Video>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::stremio::VoceCanale> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::stremio::VoceCanale>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -2967,6 +3291,26 @@ impl SseDecode for crate::servizi::Servizio {
     }
 }
 
+impl SseDecode for crate::stremio::SorgenteStream {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_addon = <String>::sse_decode(deserializer);
+        let mut var_nome = <Option<String>>::sse_decode(deserializer);
+        let mut var_url = <Option<String>>::sse_decode(deserializer);
+        let mut var_infoHash = <Option<String>>::sse_decode(deserializer);
+        let mut var_externalUrl = <Option<String>>::sse_decode(deserializer);
+        let mut var_notWebReady = <bool>::sse_decode(deserializer);
+        return crate::stremio::SorgenteStream {
+            addon: var_addon,
+            nome: var_nome,
+            url: var_url,
+            info_hash: var_infoHash,
+            external_url: var_externalUrl,
+            not_web_ready: var_notWebReady,
+        };
+    }
+}
+
 impl SseDecode for crate::modelli::Stagione {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3043,6 +3387,13 @@ impl SseDecode for crate::modelli::Titolo {
     }
 }
 
+impl SseDecode for u32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u32::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3090,6 +3441,20 @@ impl SseDecode for crate::modelli::Video {
             posizione_ms: var_posizioneMs,
             durata_ms: var_durataMs,
             visto: var_visto,
+        };
+    }
+}
+
+impl SseDecode for crate::stremio::VoceCanale {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_nome = <Option<String>>::sse_decode(deserializer);
+        let mut var_immagine = <Option<String>>::sse_decode(deserializer);
+        return crate::stremio::VoceCanale {
+            id: var_id,
+            nome: var_nome,
+            immagine: var_immagine,
         };
     }
 }
@@ -3160,10 +3525,16 @@ fn pde_ffi_dispatcher_primary_impl(
         41 => wire__crate__api__Studio_sincronizza_impl(port, ptr, rust_vec_len, data_len),
         42 => wire__crate__api__Studio_stato_servizi_impl(port, ptr, rust_vec_len, data_len),
         43 => wire__crate__api__Studio_video_di_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__conserva_vpn_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__inizializza_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__token_salvato_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__vpn_salvata_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__addons_stremio_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__canali_stremio_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__cataloghi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__conserva_vpn_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__episodi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__flussi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__inizializza_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__leggi_addon_stremio_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__token_salvato_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__vpn_salvata_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3198,6 +3569,24 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<Studio>> for Studio {
 }
 
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::stremio::Addon {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.nome.into_into_dart().into_dart(),
+            self.base.into_into_dart().into_dart(),
+            self.tipi.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::stremio::Addon {}
+impl flutter_rust_bridge::IntoIntoDart<crate::stremio::Addon> for crate::stremio::Addon {
+    fn into_into_dart(self) -> crate::stremio::Addon {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::tv::Canale {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3220,6 +3609,24 @@ impl flutter_rust_bridge::IntoDart for crate::tv::Canale {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::tv::Canale {}
 impl flutter_rust_bridge::IntoIntoDart<crate::tv::Canale> for crate::tv::Canale {
     fn into_into_dart(self) -> crate::tv::Canale {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::stremio::CatalogoAddon {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.nome.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::stremio::CatalogoAddon {}
+impl flutter_rust_bridge::IntoIntoDart<crate::stremio::CatalogoAddon>
+    for crate::stremio::CatalogoAddon
+{
+    fn into_into_dart(self) -> crate::stremio::CatalogoAddon {
         self
     }
 }
@@ -3284,6 +3691,26 @@ impl flutter_rust_bridge::IntoDart for crate::modelli::Episodio {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::modelli::Episodio {}
 impl flutter_rust_bridge::IntoIntoDart<crate::modelli::Episodio> for crate::modelli::Episodio {
     fn into_into_dart(self) -> crate::modelli::Episodio {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::stremio::EpisodioAddon {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.titolo.into_into_dart().into_dart(),
+            self.stagione.into_into_dart().into_dart(),
+            self.numero.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::stremio::EpisodioAddon {}
+impl flutter_rust_bridge::IntoIntoDart<crate::stremio::EpisodioAddon>
+    for crate::stremio::EpisodioAddon
+{
+    fn into_into_dart(self) -> crate::stremio::EpisodioAddon {
         self
     }
 }
@@ -3434,6 +3861,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::servizi::Servizio> for crate::serv
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::stremio::SorgenteStream {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.addon.into_into_dart().into_dart(),
+            self.nome.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.info_hash.into_into_dart().into_dart(),
+            self.external_url.into_into_dart().into_dart(),
+            self.not_web_ready.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::stremio::SorgenteStream
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::stremio::SorgenteStream>
+    for crate::stremio::SorgenteStream
+{
+    fn into_into_dart(self) -> crate::stremio::SorgenteStream {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::modelli::Stagione {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3540,6 +3992,23 @@ impl flutter_rust_bridge::IntoIntoDart<crate::modelli::Video> for crate::modelli
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::stremio::VoceCanale {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.nome.into_into_dart().into_dart(),
+            self.immagine.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::stremio::VoceCanale {}
+impl flutter_rust_bridge::IntoIntoDart<crate::stremio::VoceCanale> for crate::stremio::VoceCanale {
+    fn into_into_dart(self) -> crate::stremio::VoceCanale {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::modelli::VoceContinua {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3581,6 +4050,16 @@ impl SseEncode for String {
     }
 }
 
+impl SseEncode for crate::stremio::Addon {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.nome, serializer);
+        <String>::sse_encode(self.base, serializer);
+        <Vec<String>>::sse_encode(self.tipi, serializer);
+    }
+}
+
 impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3603,6 +4082,14 @@ impl SseEncode for crate::tv::Canale {
         <bool>::sse_encode(self.manuale, serializer);
         <Option<crate::tv::Programma>>::sse_encode(self.ora, serializer);
         <Option<crate::tv::Programma>>::sse_encode(self.dopo, serializer);
+    }
+}
+
+impl SseEncode for crate::stremio::CatalogoAddon {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.nome, serializer);
     }
 }
 
@@ -3641,6 +4128,16 @@ impl SseEncode for crate::modelli::Episodio {
         <String>::sse_encode(self.trama, serializer);
         <Option<String>>::sse_encode(self.data, serializer);
         <Option<String>>::sse_encode(self.immagine, serializer);
+    }
+}
+
+impl SseEncode for crate::stremio::EpisodioAddon {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <Option<String>>::sse_encode(self.titolo, serializer);
+        <u32>::sse_encode(self.stagione, serializer);
+        <u32>::sse_encode(self.numero, serializer);
     }
 }
 
@@ -3730,6 +4227,16 @@ impl SseEncode for Vec<String> {
     }
 }
 
+impl SseEncode for Vec<crate::stremio::Addon> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::stremio::Addon>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::tv::Canale> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3740,12 +4247,32 @@ impl SseEncode for Vec<crate::tv::Canale> {
     }
 }
 
+impl SseEncode for Vec<crate::stremio::CatalogoAddon> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::stremio::CatalogoAddon>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::modelli::Episodio> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::modelli::Episodio>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::stremio::EpisodioAddon> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::stremio::EpisodioAddon>::sse_encode(item, serializer);
         }
     }
 }
@@ -3790,6 +4317,16 @@ impl SseEncode for Vec<crate::api::Riga> {
     }
 }
 
+impl SseEncode for Vec<crate::stremio::SorgenteStream> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::stremio::SorgenteStream>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::modelli::Stagione> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3826,6 +4363,16 @@ impl SseEncode for Vec<crate::modelli::Video> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::modelli::Video>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::stremio::VoceCanale> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::stremio::VoceCanale>::sse_encode(item, serializer);
         }
     }
 }
@@ -3919,6 +4466,18 @@ impl SseEncode for crate::servizi::Servizio {
     }
 }
 
+impl SseEncode for crate::stremio::SorgenteStream {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.addon, serializer);
+        <Option<String>>::sse_encode(self.nome, serializer);
+        <Option<String>>::sse_encode(self.url, serializer);
+        <Option<String>>::sse_encode(self.info_hash, serializer);
+        <Option<String>>::sse_encode(self.external_url, serializer);
+        <bool>::sse_encode(self.not_web_ready, serializer);
+    }
+}
+
 impl SseEncode for crate::modelli::Stagione {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3973,6 +4532,13 @@ impl SseEncode for crate::modelli::Titolo {
     }
 }
 
+impl SseEncode for u32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u32::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4010,6 +4576,15 @@ impl SseEncode for crate::modelli::Video {
         <i64>::sse_encode(self.posizione_ms, serializer);
         <i64>::sse_encode(self.durata_ms, serializer);
         <bool>::sse_encode(self.visto, serializer);
+    }
+}
+
+impl SseEncode for crate::stremio::VoceCanale {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <Option<String>>::sse_encode(self.nome, serializer);
+        <Option<String>>::sse_encode(self.immagine, serializer);
     }
 }
 

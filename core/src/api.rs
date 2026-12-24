@@ -12,6 +12,7 @@ use crate::{
     },
     segreti,
     servizi::{CodiceAccesso, Fase, Servizio},
+    stremio::{Addon, CatalogoAddon, EpisodioAddon, SorgenteStream, VoceCanale},
     tv::{Canale, ListaTv},
 };
 
@@ -270,4 +271,48 @@ impl Studio {
     pub async fn aggiorna_tv(&self, forza: bool) -> Esito<()> {
         self.catalogo.aggiorna_tv(forza).await.map_err(testo)
     }
+}
+
+/// Gli addon Stremio disponibili ("toastflix", "tvvoo"), per la schermata
+/// di configurazione: l'utente sceglie quali attivare.
+pub fn addons_stremio() -> Vec<Addon> {
+    crate::stremio::CONOSCIUTI.clone()
+}
+
+/// Legge l'addon che sta a un indirizzo, per aggiungerlo dalle impostazioni.
+pub async fn leggi_addon_stremio(indirizzo: String) -> Esito<Addon> {
+    let esito = crate::stremio::da_indirizzo(&indirizzo).await;
+    esito.map_err(testo)
+}
+
+/// Risolve gli stream di un singolo addon Stremio per un film o una serie.
+/// `tipo` è "movie" o "series", `id` l'imdb (per le serie anche l'episodio:
+/// "tt0944947:1:2"). Con URL diretto il flusso passa al player così com'è:
+/// nessun proxy, nessun download.
+pub async fn flussi_stremio(addon: Addon, tipo: String, id: String) -> Esito<Vec<SorgenteStream>> {
+    let esito = crate::stremio::flussi(&addon, &tipo, &id).await;
+    esito.map_err(testo)
+}
+
+/// I cataloghi di film ("movie"), serie ("series") o canali ("tv") che un
+/// addon permette di sfogliare.
+pub async fn cataloghi_stremio(addon: Addon, tipo: String) -> Esito<Vec<CatalogoAddon>> {
+    let esito = crate::stremio::cataloghi(&addon, &tipo).await;
+    esito.map_err(testo)
+}
+
+/// Le voci di un catalogo di [`cataloghi_stremio`].
+pub async fn canali_stremio(
+    addon: Addon,
+    tipo: String,
+    catalogo: String,
+) -> Esito<Vec<VoceCanale>> {
+    let esito = crate::stremio::canali(&addon, &tipo, &catalogo).await;
+    esito.map_err(testo)
+}
+
+/// Gli episodi di una serie; vuoto se l'addon non li elenca.
+pub async fn episodi_stremio(addon: Addon, id: String) -> Esito<Vec<EpisodioAddon>> {
+    let esito = crate::stremio::episodi(&addon, &id).await;
+    esito.map_err(testo)
 }

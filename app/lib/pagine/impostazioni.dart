@@ -8,6 +8,7 @@ import '../elementi.dart';
 import '../main.dart' show riavvia;
 import '../opzioni.dart';
 import '../stato.dart';
+import 'addon.dart';
 import 'benvenuto.dart';
 import 'servizi.dart';
 import 'tv.dart';
@@ -122,6 +123,8 @@ class PaginaImpostazioni extends StatelessWidget {
         const SezioneTv(),
         sezione('VPN per i canali TV'),
         const SezioneVpn(),
+        sezione('Addon per film e serie TV'),
+        const SezioneAddon(),
         sezione('Riproduzione'),
         SwitchListTile(
           title: const Text('Video HDR nativo'),

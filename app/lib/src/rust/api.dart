@@ -9,6 +9,7 @@ import 'modelli.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'servizi.dart';
+import 'stremio.dart';
 import 'tv.dart';
 
 // These functions are ignored because they are not marked as `pub`: `testo`
@@ -29,6 +30,49 @@ Future<void> conservaVpn({
   cartellaDati: cartellaDati,
   configurazione: configurazione,
 );
+
+/// Gli addon Stremio disponibili ("toastflix", "tvvoo"), per la schermata
+/// di configurazione: l'utente sceglie quali attivare.
+Future<List<Addon>> addonsStremio() =>
+    Core.instance.api.crateApiAddonsStremio();
+
+/// Legge l'addon che sta a un indirizzo, per aggiungerlo dalle impostazioni.
+Future<Addon> leggiAddonStremio({required String indirizzo}) =>
+    Core.instance.api.crateApiLeggiAddonStremio(indirizzo: indirizzo);
+
+/// Risolve gli stream di un singolo addon Stremio per un film o una serie.
+/// `tipo` è "movie" o "series", `id` l'imdb (per le serie anche l'episodio:
+/// "tt0944947:1:2"). Con URL diretto il flusso passa al player così com'è:
+/// nessun proxy, nessun download.
+Future<List<SorgenteStream>> flussiStremio({
+  required Addon addon,
+  required String tipo,
+  required String id,
+}) => Core.instance.api.crateApiFlussiStremio(addon: addon, tipo: tipo, id: id);
+
+/// I cataloghi di film ("movie"), serie ("series") o canali ("tv") che un
+/// addon permette di sfogliare.
+Future<List<CatalogoAddon>> cataloghiStremio({
+  required Addon addon,
+  required String tipo,
+}) => Core.instance.api.crateApiCataloghiStremio(addon: addon, tipo: tipo);
+
+/// Le voci di un catalogo di [`cataloghi_stremio`].
+Future<List<VoceCanale>> canaliStremio({
+  required Addon addon,
+  required String tipo,
+  required String catalogo,
+}) => Core.instance.api.crateApiCanaliStremio(
+  addon: addon,
+  tipo: tipo,
+  catalogo: catalogo,
+);
+
+/// Gli episodi di una serie; vuoto se l'addon non li elenca.
+Future<List<EpisodioAddon>> episodiStremio({
+  required Addon addon,
+  required String id,
+}) => Core.instance.api.crateApiEpisodiStremio(addon: addon, id: id);
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>
 abstract class Studio implements RustOpaqueInterface {

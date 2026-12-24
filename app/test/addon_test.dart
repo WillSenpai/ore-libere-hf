@@ -1,0 +1,235 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:studio/opzioni.dart';
+import 'package:studio/pagine/addon.dart';
+import 'package:studio/pagine/film.dart';
+import 'package:studio/pagine/serie_tv.dart';
+import 'package:studio/src/rust/frb_generated.dart';
+import 'package:studio/src/rust/stremio.dart';
+import 'package:studio/stato.dart';
+
+Addon _addon(String id, List<String> tipi) =>
+    Addon(id: id, nome: 'Addon $id', base: 'http://finto', tipi: tipi);
+
+class _Finta implements CoreApi {
+  List<Addon> addons = [];
+  bool rotto = false;
+  List<SorgenteStream> flussi = [];
+  Completer<List<VoceCanale>>? lento;
+  final richieste = <String>[];
+
+  @override
+  Future<List<Addon>> crateApiAddonsStremio() async => addons;
+
+  @override
+  Future<List<CatalogoAddon>> crateApiCataloghiStremio({
+    required Addon addon,
+    required String tipo,
+  }) async => const [
+    CatalogoAddon(id: 'top', nome: 'Popolari'),
+    CatalogoAddon(id: 'nuovi', nome: 'Novità'),
+  ];
+
+  @override
+  Future<List<VoceCanale>> crateApiCanaliStremio({
+    required Addon addon,
+    required String tipo,
+    required String catalogo,
+  }) async {
+    richieste.add('$tipo/$catalogo/${addon.id}');
+    if (rotto) throw 'addon spento';
+    if (catalogo == 'top' && lento != null) return lento!.future;
+    return [VoceCanale(id: 'tt1', nome: 'Titolo $catalogo ${addon.id}')];
+  }
+
+  @override
+  Future<List<EpisodioAddon>> crateApiEpisodiStremio({
+    required Addon addon,
+    required String id,
+  }) async => const [
+    EpisodioAddon(id: 'tt1:1:1', titolo: 'Primo', stagione: 1, numero: 1),
+    EpisodioAddon(id: 'tt1:2:3', titolo: 'Terzo', stagione: 2, numero: 3),
+  ];
+
+  @override
+  Future<List<SorgenteStream>> crateApiFlussiStremio({
+    required Addon addon,
+    required String tipo,
+    required String id,
+  }) async {
+    richieste.add('$tipo/$id');
+    return flussi;
+  }
+
+  @override
+  Future<Addon> crateApiLeggiAddonStremio({required String indirizzo}) async =>
+      indirizzo.startsWith('http')
+      ? Addon(
+          id: indirizzo,
+          nome: 'Liberi',
+          base: indirizzo,
+          tipi: const ['movie'],
+        )
+      : throw 'indirizzo non valido';
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+void main() {
+  final api = _Finta();
+  setUpAll(() => Core.initMock(api: api));
+  late Directory cartella;
+  late Stato stato;
+  setUp(() {
+    cartella = Directory.systemTemp.createTempSync('studio-addon');
+    stato = Stato(Preferenze(cartella.path), Motore.texture);
+    api
+      ..addons = [
+        _addon('a', ['movie', 'series']),
+      ]
+      ..rotto = false
+      ..lento = null
+      ..flussi = []
+      ..richieste.clear();
+  });
+
+  tearDown(() {
+    stato.dispose();
+    cartella.deleteSync(recursive: true);
+  });
+
+  Widget app(Widget pagina) => Ambito(
+    stato: stato,
+    child: MaterialApp(home: Scaffold(body: pagina)),
+  );
+
+  Future<void> apri(WidgetTester t, Widget pagina) async {
+    await t.pumpWidget(app(pagina));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('un errore si vede, e si può riprovare', (t) async {
+    api.rotto = true;
+    await apri(t, const PaginaFilm());
+    expect(find.text('addon spento'), findsOneWidget);
+    api.rotto = false;
+    await t.tap(find.text('Riprova'));
+    await t.pumpAndSettle();
+    expect(find.text('Titolo top a'), findsOneWidget);
+  });
+
+  testWidgets('senza addon lo dice', (t) async {
+    api.addons = [];
+    await apri(t, const PaginaFilm());
+    expect(find.textContaining('Nessun addon disponibile'), findsOneWidget);
+  });
+
+  testWidgets('un catalogo lento non copre quello scelto dopo', (t) async {
+    final lento = api.lento = Completer();
+    await t.pumpWidget(app(const PaginaFilm()));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.text('Novità'));
+    await t.pumpAndSettle();
+    lento.complete(const [VoceCanale(id: 'x', nome: 'Vecchio')]);
+    await t.pumpAndSettle();
+    expect(find.text('Titolo nuovi a'), findsOneWidget);
+    expect(find.text('Vecchio'), findsNothing);
+  });
+
+  testWidgets('si può cambiare addon', (t) async {
+    api.addons = [
+      _addon('a', ['movie']),
+      _addon('b', ['movie']),
+      _addon('c', ['tv']),
+    ];
+    await apri(t, const PaginaFilm());
+    await t.tap(find.text('Addon a'));
+    await t.pumpAndSettle();
+    expect(find.text('Addon c'), findsNothing);
+    await t.tap(find.text('Addon b').last);
+    await t.pumpAndSettle();
+    expect(find.text('Titolo top b'), findsOneWidget);
+  });
+
+  testWidgets('prima i diretti; torrent e file locali non si aprono', (
+    t,
+  ) async {
+    SorgenteStream s(
+      String nome, {
+      String? url,
+      String? hash,
+      bool no = false,
+    }) => SorgenteStream(
+      addon: 'a',
+      nome: nome,
+      url: url,
+      infoHash: hash,
+      notWebReady: no,
+    );
+    api.flussi = [
+      s('torrent', hash: 'h'),
+      s('locale', url: 'file:///C:/x.mp4'),
+      s('forse', url: 'https://h/p', no: true),
+      s('diretto', url: 'https://h/d'),
+    ];
+    await apri(t, const PaginaFilm());
+    await t.tap(find.text('Titolo top a'));
+    await t.pumpAndSettle();
+    final voci = t.widgetList<ListTile>(find.byType(ListTile)).toList();
+    expect(
+      [for (final v in voci) (v.title! as Text).data],
+      ['diretto', 'forse', 'torrent', 'locale'],
+    );
+    expect([for (final v in voci) v.enabled], [true, true, false, false]);
+  });
+
+  testWidgets('di una serie si scelgono stagione ed episodio', (t) async {
+    await apri(t, const PaginaSerieTv());
+    expect(api.richieste, ['series/top/a']);
+    await t.tap(find.text('Titolo top a'));
+    await t.pumpAndSettle();
+    expect(find.text('Primo'), findsOneWidget);
+    await t.tap(find.text('Stagione 1'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Stagione 2').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Terzo'));
+    await t.pumpAndSettle();
+    expect(api.richieste.last, 'series/tt1:2:3');
+    expect(find.text('Nessuno stream disponibile.'), findsOneWidget);
+  });
+
+  testWidgets('un addon si aggiunge, resta salvato e si toglie', (t) async {
+    api.addons = [];
+    await apri(t, const SezioneAddon());
+    await t.enterText(find.byType(TextField), 'ciao');
+    await t.tap(find.text('Aggiungi'));
+    await t.pumpAndSettle();
+    expect(find.text('indirizzo non valido'), findsOneWidget);
+    expect(stato.preferenze.addon, isEmpty);
+
+    // Due volte lo stesso: resta uno solo. La chiave non si vede.
+    for (var i = 0; i < 2; i++) {
+      await t.enterText(find.byType(TextField), 'https://sito.it/chiave');
+      await t.tap(find.text('Aggiungi'));
+      await t.pumpAndSettle();
+    }
+    expect(find.text('sito.it · film'), findsOneWidget);
+    expect(find.textContaining('chiave'), findsNothing);
+    final salvati = Preferenze(cartella.path).addon;
+    expect(salvati.single.base, 'https://sito.it/chiave');
+
+    await apri(t, const PaginaFilm());
+    expect(find.text('Titolo top https://sito.it/chiave'), findsOneWidget);
+
+    await apri(t, const SezioneAddon());
+    await t.tap(find.byTooltip('Togli'));
+    await t.pumpAndSettle();
+    expect(Preferenze(cartella.path).addon, isEmpty);
+  });
+}

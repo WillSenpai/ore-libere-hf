@@ -14,6 +14,7 @@ mod nomi;
 mod segreti;
 pub mod servizi;
 mod sincronia;
+pub mod stremio;
 mod tmdb;
 pub mod tv;
 
@@ -24,5 +25,6 @@ pub use modelli::{
     StatoServizio, Tipo, Titolo, Video, VoceContinua, url_immagine,
 };
 pub use servizi::{CodiceAccesso, Fase, Indirizzi, Servizio};
+pub use stremio::{Addon, CatalogoAddon, EpisodioAddon, SorgenteStream, VoceCanale};
 pub use tmdb::Tmdb;
 pub use tv::{Canale, ListaTv, Programma};

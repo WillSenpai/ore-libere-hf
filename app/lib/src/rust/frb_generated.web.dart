@@ -17,6 +17,7 @@ import 'modelli.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
 
 import 'servizi.dart';
+import 'stremio.dart';
 import 'tv.dart';
 
 abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
@@ -53,7 +54,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  Addon dco_decode_addon(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  Addon dco_decode_box_autoadd_addon(dynamic raw);
 
   @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
@@ -65,6 +72,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Canale dco_decode_canale(dynamic raw);
 
   @protected
+  CatalogoAddon dco_decode_catalogo_addon(dynamic raw);
+
+  @protected
   CodiceAccesso dco_decode_codice_accesso(dynamic raw);
 
   @protected
@@ -72,6 +82,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Episodio dco_decode_episodio(dynamic raw);
+
+  @protected
+  EpisodioAddon dco_decode_episodio_addon(dynamic raw);
 
   @protected
   EsitoLibreria dco_decode_esito_libreria(dynamic raw);
@@ -98,10 +111,19 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<Addon> dco_decode_list_addon(dynamic raw);
+
+  @protected
   List<Canale> dco_decode_list_canale(dynamic raw);
 
   @protected
+  List<CatalogoAddon> dco_decode_list_catalogo_addon(dynamic raw);
+
+  @protected
   List<Episodio> dco_decode_list_episodio(dynamic raw);
+
+  @protected
+  List<EpisodioAddon> dco_decode_list_episodio_addon(dynamic raw);
 
   @protected
   List<Interprete> dco_decode_list_interprete(dynamic raw);
@@ -116,6 +138,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<Riga> dco_decode_list_riga(dynamic raw);
 
   @protected
+  List<SorgenteStream> dco_decode_list_sorgente_stream(dynamic raw);
+
+  @protected
   List<Stagione> dco_decode_list_stagione(dynamic raw);
 
   @protected
@@ -126,6 +151,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   List<Video> dco_decode_list_video(dynamic raw);
+
+  @protected
+  List<VoceCanale> dco_decode_list_voce_canale(dynamic raw);
 
   @protected
   List<VoceContinua> dco_decode_list_voce_continua(dynamic raw);
@@ -152,6 +180,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Servizio dco_decode_servizio(dynamic raw);
 
   @protected
+  SorgenteStream dco_decode_sorgente_stream(dynamic raw);
+
+  @protected
   Stagione dco_decode_stagione(dynamic raw);
 
   @protected
@@ -164,6 +195,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Titolo dco_decode_titolo(dynamic raw);
 
   @protected
+  int dco_decode_u_32(dynamic raw);
+
+  @protected
   int dco_decode_u_8(dynamic raw);
 
   @protected
@@ -174,6 +208,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Video dco_decode_video(dynamic raw);
+
+  @protected
+  VoceCanale dco_decode_voce_canale(dynamic raw);
 
   @protected
   VoceContinua dco_decode_voce_continua(dynamic raw);
@@ -200,7 +237,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  Addon sse_decode_addon(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  Addon sse_decode_box_autoadd_addon(SseDeserializer deserializer);
 
   @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
@@ -212,6 +255,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Canale sse_decode_canale(SseDeserializer deserializer);
 
   @protected
+  CatalogoAddon sse_decode_catalogo_addon(SseDeserializer deserializer);
+
+  @protected
   CodiceAccesso sse_decode_codice_accesso(SseDeserializer deserializer);
 
   @protected
@@ -219,6 +265,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Episodio sse_decode_episodio(SseDeserializer deserializer);
+
+  @protected
+  EpisodioAddon sse_decode_episodio_addon(SseDeserializer deserializer);
 
   @protected
   EsitoLibreria sse_decode_esito_libreria(SseDeserializer deserializer);
@@ -245,10 +294,23 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<Addon> sse_decode_list_addon(SseDeserializer deserializer);
+
+  @protected
   List<Canale> sse_decode_list_canale(SseDeserializer deserializer);
 
   @protected
+  List<CatalogoAddon> sse_decode_list_catalogo_addon(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<Episodio> sse_decode_list_episodio(SseDeserializer deserializer);
+
+  @protected
+  List<EpisodioAddon> sse_decode_list_episodio_addon(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<Interprete> sse_decode_list_interprete(SseDeserializer deserializer);
@@ -263,6 +325,11 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<Riga> sse_decode_list_riga(SseDeserializer deserializer);
 
   @protected
+  List<SorgenteStream> sse_decode_list_sorgente_stream(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<Stagione> sse_decode_list_stagione(SseDeserializer deserializer);
 
   @protected
@@ -275,6 +342,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   List<Video> sse_decode_list_video(SseDeserializer deserializer);
+
+  @protected
+  List<VoceCanale> sse_decode_list_voce_canale(SseDeserializer deserializer);
 
   @protected
   List<VoceContinua> sse_decode_list_voce_continua(
@@ -303,6 +373,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Servizio sse_decode_servizio(SseDeserializer deserializer);
 
   @protected
+  SorgenteStream sse_decode_sorgente_stream(SseDeserializer deserializer);
+
+  @protected
   Stagione sse_decode_stagione(SseDeserializer deserializer);
 
   @protected
@@ -315,6 +388,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Titolo sse_decode_titolo(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer);
 
   @protected
@@ -325,6 +401,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Video sse_decode_video(SseDeserializer deserializer);
+
+  @protected
+  VoceCanale sse_decode_voce_canale(SseDeserializer deserializer);
 
   @protected
   VoceContinua sse_decode_voce_continua(SseDeserializer deserializer);
@@ -354,7 +433,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_addon(Addon self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_addon(Addon self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_i_64(
@@ -372,6 +457,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_canale(Canale self, SseSerializer serializer);
 
   @protected
+  void sse_encode_catalogo_addon(CatalogoAddon self, SseSerializer serializer);
+
+  @protected
   void sse_encode_codice_accesso(CodiceAccesso self, SseSerializer serializer);
 
   @protected
@@ -379,6 +467,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   void sse_encode_episodio(Episodio self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_episodio_addon(EpisodioAddon self, SseSerializer serializer);
 
   @protected
   void sse_encode_esito_libreria(EsitoLibreria self, SseSerializer serializer);
@@ -405,10 +496,25 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_addon(List<Addon> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_canale(List<Canale> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_catalogo_addon(
+    List<CatalogoAddon> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_episodio(List<Episodio> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_episodio_addon(
+    List<EpisodioAddon> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_interprete(
@@ -429,6 +535,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_list_riga(List<Riga> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_sorgente_stream(
+    List<SorgenteStream> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_stagione(List<Stagione> self, SseSerializer serializer);
 
   @protected
@@ -442,6 +554,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   void sse_encode_list_video(List<Video> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_voce_canale(
+    List<VoceCanale> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_voce_continua(
@@ -477,6 +595,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_servizio(Servizio self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sorgente_stream(
+    SorgenteStream self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_stagione(Stagione self, SseSerializer serializer);
 
   @protected
@@ -489,6 +613,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_titolo(Titolo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
 
   @protected
@@ -499,6 +626,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   void sse_encode_video(Video self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_voce_canale(VoceCanale self, SseSerializer serializer);
 
   @protected
   void sse_encode_voce_continua(VoceContinua self, SseSerializer serializer);

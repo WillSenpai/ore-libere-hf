@@ -2,7 +2,7 @@ name: studio
 description: "Media center locale: catalogo, libreria e player."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.5.0+8
+version: 1.6.0+9
 
 environment:
   sdk: ^3.14.4
@@ -10,9 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
+  material_ui: ^1.14.0
 
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   media_kit: ^1.2.6
   media_kit_video: ^2.0.1
   media_kit_libs_video: ^1.0.7
