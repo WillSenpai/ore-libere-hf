@@ -1,5 +1,6 @@
 import 'dart:io' show File;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -90,6 +91,7 @@ class MotoreVideo {
     String? agente,
     String? provenienza,
     String? proxy,
+    Map<String, String> opzioni = const {},
   }) async {
     indirizzo = indirizzoEffettivo(indirizzo);
     final dash = Uri.tryParse(indirizzo)?.path.endsWith('.mpd') ?? false;
@@ -103,6 +105,7 @@ class MotoreVideo {
       // Con DASH FFmpeg non aspetta i segmenti non ancora pubblicati: li salta e
       // perde la diretta. Parte 60 s indietro, quindi basta non correre avanti.
       ('cache-secs', dash ? '20' : '3600000'),
+      for (final o in opzioni.entries) (o.key, o.value),
     ]) {
       await _mpv.setProperty(nome, valore);
     }
@@ -122,6 +125,21 @@ class MotoreVideo {
   /// mpv non segnala in modo affidabile un VO che non parte: resta il nero.
   Future<bool> uscitaVideoAttiva() async =>
       (await _mpv.getProperty('current-vo')).isNotEmpty;
+
+  /// Avvisa quando si passa a un'altra app, e quando si torna a Studio.
+  static void ascoltaPrimoPiano(ValueChanged<bool> cambiato) =>
+      _canale.setMethodCallHandler((chiamata) async {
+        if (chiamata.method == 'inPrimoPiano') {
+          cambiato(chiamata.arguments as bool);
+        }
+      });
+
+  /// Fa terminare il processo [pid] insieme a Studio, comunque si chiuda.
+  static Future<void> legaProcesso(int pid) async {
+    if (await _canale.invokeMethod<bool>('legaProcesso', pid) != true) {
+      debugPrint('Processo $pid non legato a Studio.');
+    }
+  }
 
   static bool _intero = false;
   static bool get schermoIntero => _intero;

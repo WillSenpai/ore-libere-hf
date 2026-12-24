@@ -183,6 +183,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   /// Crea il player e apre il video. Se il motore nativo non riesce a
   /// disegnare si ricomincia da soli con quello normale.
   Future<void> _avvia({Duration? da}) async {
+    if (!mounted) return;
+    await _stato.anteprima.sospendi(this);
+    if (!mounted) return;
     final motore = MotoreVideo(_modo, opzioniMpv: widget.opzioni.mpv);
     _motore = motore;
     _ascolta(motore.player);
@@ -232,10 +235,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _regolare = 0;
     _connessione = true;
     if (mounted) setState(() => _errore = null);
-    final proxy = _stato.vpn.proxy;
-    _conVpn =
-        _stato.soloVpn ||
-        proxy != null && (_provaVpn || _stato.controllo.viaVpn(c));
+    final (:vpn, :proxy) = _stato.via(c, prova: _provaVpn);
+    _conVpn = vpn;
     if (_conVpn && proxy == null) {
       // Mai in diretta di nascosto.
       await _motore?.player.stop();
@@ -252,7 +253,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       c.indirizzo,
       agente: c.agente,
       provenienza: c.provenienza,
-      proxy: _conVpn ? proxy : null,
+      proxy: proxy,
     );
   }
 
@@ -266,7 +267,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     if (stato.position != _ultima) {
       // Al primo avvio la posizione può saltare: conta che continui.
       if (_connessione && _ultima > Duration.zero) {
-        if (!_partita) _stato.canaleRiuscito(_canale!, vpn: _conVpn);
+        if (!_partita) {
+          _stato.visto(_canale!);
+          _stato.canaleRiuscito(_canale!, vpn: _conVpn);
+        }
         _partita = true;
         setState(() => _connessione = false);
         _mostraControlli();
@@ -610,6 +614,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _annuncio?.cancel();
     _uscita.dispose();
     _stato.inVisione--;
+    _stato.anteprima.riprendi(this);
     SchedulerBinding.instance.removeTimingsCallback(_tempi.addAll);
     _nascondi?.cancel();
     _salva?.cancel();

@@ -65,22 +65,24 @@ void main() {
   // Il client si scarica con strumenti/vpn.ps1.
   final programma = File('build/windows/x64/runner/Release/studio-vpn.exe')
       .absolute;
-  test('passa dal tunnel, e senza tunnel il canale non risponde', () async {
-    final cartella = Directory.systemTemp.createTempSync('studio-vpn');
-    final segmenti = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    segmenti.listen((r) => (r.response..add(List.filled(4096, 71))).close());
-    final origine = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    origine.listen((r) {
-      r.response.write(
-        r.uri.path == '/trace'
-            ? 'fl=1\nloc=NL\n'
-            : '#EXTM3U\n#EXTINF:4,\nhttp://10.9.0.1:81/a.ts\n',
-      );
-      r.response.close();
-    });
-    final porta = await _portaLibera();
-    final conf = File('${cartella.path}/server.conf')
-      ..writeAsStringSync('''
+  test(
+    'passa dal tunnel, e senza tunnel il canale non risponde',
+    () async {
+      final cartella = Directory.systemTemp.createTempSync('studio-vpn');
+      final segmenti = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      segmenti.listen((r) => (r.response..add(List.filled(4096, 71))).close());
+      final origine = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      origine.listen((r) {
+        r.response.write(
+          r.uri.path == '/trace'
+              ? 'fl=1\nloc=NL\n'
+              : '#EXTM3U\n#EXTINF:4,\nhttp://10.9.0.1:81/a.ts\n',
+        );
+        r.response.close();
+      });
+      final porta = await _portaLibera();
+      final conf = File('${cartella.path}/server.conf')
+        ..writeAsStringSync('''
 [Interface]
 PrivateKey = $_privataServer
 Address = 10.9.0.1/32
@@ -95,68 +97,74 @@ Target = 127.0.0.1:${origine.port}
 ListenPort = 81
 Target = 127.0.0.1:${segmenti.port}
 ''');
-    // Con un altro nome: Studio chiude gli studio-vpn.exe rimasti aperti.
-    final copia = programma.copySync('${cartella.path}/server.exe');
-    Future<Process> avvia() async {
-      final p = await Process.start(copia.path, ['-s', '-c', conf.path]);
-      p.stdout.drain<void>();
-      p.stderr.drain<void>();
-      await Future<void>.delayed(const Duration(seconds: 1));
-      return p;
-    }
-
-    var server = await avvia();
-    final vpn = Vpn(
-      cartella: cartella.path,
-      cambiata: () {},
-      programma: programma.path,
-      verifica: Uri.parse('http://10.9.0.1/trace'),
-      attesa: const Duration(seconds: 8),
-      pausa: const Duration(seconds: 1),
-    );
-    try {
-      await vpn.collega(_file(endpoint: '127.0.0.1:$porta'));
-      expect(vpn.errore, isNull);
-      expect(vpn.fase, FaseVpn.collegata);
-      expect(vpn.paese, 'NL');
-      expect(
-        cartella.listSync().where((f) => f.path.contains('vpn-')),
-        isEmpty,
-      );
-      final canale = _canale('http://10.9.0.1/live.m3u8');
-      expect(await rispondeCanale(canale, proxy: vpn.proxy), isTrue);
-      expect(
-        await rispondeCanale(canale, limite: const Duration(seconds: 2)),
-        isFalse,
-      );
-
-      // Il server cade: niente proxy. Torna: ci si ricollega da soli.
-      Future<void> aspetta(bool collegata) async {
-        final fine = DateTime.now().add(const Duration(seconds: 40));
-        while ((vpn.proxy != null) != collegata) {
-          expect(DateTime.now().isBefore(fine), isTrue);
-          await Future<void>.delayed(const Duration(milliseconds: 200));
-        }
+      final copia = programma.copySync('${cartella.path}/server.exe');
+      Future<Process> avvia() async {
+        final p = await Process.start(copia.path, ['-s', '-c', conf.path]);
+        p.stdout.drain<void>();
+        p.stderr.drain<void>();
+        await Future<void>.delayed(const Duration(seconds: 1));
+        return p;
       }
 
-      server.kill();
-      await server.exitCode;
-      await aspetta(false);
-      server = await avvia();
-      await aspetta(true);
-      expect(await rispondeCanale(canale, proxy: vpn.proxy), isTrue);
+      var server = await avvia();
+      final legati = <int>[];
+      final vpn = Vpn(
+        cartella: cartella.path,
+        cambiata: () {},
+        lega: (pid) async => legati.add(pid),
+        programma: programma.path,
+        verifica: Uri.parse('http://10.9.0.1/trace'),
+        attesa: const Duration(seconds: 8),
+        pausa: const Duration(seconds: 1),
+      );
+      try {
+        await vpn.collega(_file(endpoint: '127.0.0.1:$porta'));
+        expect(vpn.errore, isNull);
+        expect(vpn.fase, FaseVpn.collegata);
+        expect(vpn.paese, 'NL');
+        expect(legati, hasLength(1));
+        expect(
+          cartella.listSync().where((f) => f.path.contains('vpn-')),
+          isEmpty,
+        );
+        final canale = _canale('http://10.9.0.1/live.m3u8');
+        expect(await rispondeCanale(canale, proxy: vpn.proxy), isTrue);
+        expect(
+          await rispondeCanale(canale, limite: const Duration(seconds: 2)),
+          isFalse,
+        );
 
-      await vpn.ferma();
-      expect(vpn.proxy, isNull);
-    } finally {
-      await vpn.ferma();
-      server.kill();
-      await server.exitCode;
-      await origine.close(force: true);
-      await segmenti.close(force: true);
-      cartella.deleteSync(recursive: true);
-    }
-  }, skip: programma.existsSync() ? false : 'manca studio-vpn.exe');
+        // Il server cade: niente proxy. Torna: ci si ricollega da soli.
+        Future<void> aspetta(bool collegata) async {
+          final fine = DateTime.now().add(const Duration(seconds: 40));
+          while ((vpn.proxy != null) != collegata) {
+            expect(DateTime.now().isBefore(fine), isTrue);
+            await Future<void>.delayed(const Duration(milliseconds: 200));
+          }
+        }
+
+        server.kill();
+        await server.exitCode;
+        await aspetta(false);
+        server = await avvia();
+        await aspetta(true);
+        expect(await rispondeCanale(canale, proxy: vpn.proxy), isTrue);
+
+        await vpn.ferma();
+        expect(vpn.proxy, isNull);
+      } finally {
+        await vpn.ferma();
+        server.kill();
+        await server.exitCode;
+        await origine.close(force: true);
+        await segmenti.close(force: true);
+        cartella.deleteSync(recursive: true);
+      }
+      // Il client può ripartire prima del server, e riuscire al giro dopo.
+    },
+    timeout: const Timeout(Duration(seconds: 90)),
+    skip: programma.existsSync() ? false : 'manca studio-vpn.exe',
+  );
 
   test('un server che non risponde è un errore, non un collegamento', () async {
     final cartella = Directory.systemTemp.createTempSync('studio-vpn');

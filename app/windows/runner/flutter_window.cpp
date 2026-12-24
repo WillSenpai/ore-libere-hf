@@ -21,6 +21,31 @@ void EnableTransparency(HWND window) {
   DeleteObject(region);
 }
 
+// Lega un processo alla vita di Studio: quando Studio finisce, anche per un
+// errore, Windows chiude il job e termina il processo.
+bool TieProcess(DWORD pid) {
+  // Resta aperto apposta: lo chiude Windows all'uscita.
+  static const HANDLE job = [] {
+    HANDLE created = CreateJobObject(nullptr, nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits = {};
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if (created &&
+        !SetInformationJobObject(created, JobObjectExtendedLimitInformation,
+                                 &limits, sizeof(limits))) {
+      CloseHandle(created);
+      created = nullptr;
+    }
+    return created;
+  }();
+  if (!job) return false;
+  HANDLE process =
+      OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE, pid);
+  if (!process) return false;
+  const bool tied = AssignProcessToJobObject(job, process);
+  CloseHandle(process);
+  return tied;
+}
+
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project,
@@ -82,6 +107,11 @@ void FlutterWindow::HandleMethodCall(
             reinterpret_cast<uintptr_t>(video_->GetHandle())))));
   } else if (call.method_name() == "schermoIntero") {
     result->Success(flutter::EncodableValue(target->ToggleFullscreen()));
+  } else if (call.method_name() == "legaProcesso") {
+    // Il codec manda i numeri piccoli a 32 bit e gli altri a 64.
+    result->Success(flutter::EncodableValue(
+        call.arguments() &&
+        TieProcess(static_cast<DWORD>(call.arguments()->LongValue()))));
   } else {
     result->NotImplemented();
   }
@@ -100,6 +130,13 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Con due finestre Flutter si crede inattivo anche quando l'app e' davanti:
+  // questo messaggio riguarda l'app intera.
+  if (message == WM_ACTIVATEAPP && channel_) {
+    channel_->InvokeMethod("inPrimoPiano",
+                           std::make_unique<flutter::EncodableValue>(wparam != 0));
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

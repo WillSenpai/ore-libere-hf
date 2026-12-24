@@ -4,10 +4,12 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../anteprima.dart';
 import '../elementi.dart';
 import '../src/rust/tv.dart';
 import '../stato.dart';
 import 'player.dart';
+import 'tv_categoria.dart';
 
 /// Le liste usano quasi sempre le categorie inglesi di iptv-org.
 const _categorie = {
@@ -37,6 +39,32 @@ const _categorie = {
   'travel': 'Viaggi',
   'weather': 'Meteo',
 };
+
+/// Le categorie più cercate vanno prima, quelle affollate o di nicchia dopo;
+/// in mezzo le altre, in ordine alfabetico.
+const _prime = [
+  'Generalisti',
+  'Notizie',
+  'Sport',
+  'Film',
+  'Serie',
+  'Intrattenimento',
+  'Bambini',
+  'Documentari',
+];
+const _ultime = ['Locali', 'Radio', 'Religione', 'Televendite', 'Altro'];
+
+int _confronta(String a, String b) {
+  int posto(String nome) {
+    final i = _prime.indexOf(nome);
+    return i >= 0 ? i - _prime.length : _ultime.indexOf(nome) + 1;
+  }
+
+  final differenza = posto(a) - posto(b);
+  return differenza != 0
+      ? differenza
+      : a.toLowerCase().compareTo(b.toLowerCase());
+}
 
 String _categoria(String gruppo) => _categorie[gruppo.toLowerCase()] ?? gruppo;
 
@@ -85,7 +113,7 @@ String orario(int secondi) {
   return '${due(d.hour)}:${due(d.minute)}';
 }
 
-double _avanzamento(Programma p) {
+double avanzamentoDi(Programma p) {
   final ora = DateTime.now().millisecondsSinceEpoch / 1000;
   return ((ora - p.inizio) / (p.fine - p.inizio)).clamp(0, 1);
 }
@@ -101,6 +129,7 @@ class _PaginaTvState extends State<PaginaTv> {
   static const _tutti = '';
   static const _spenti = '\u0000spenti';
   static const _preferiti = '\u0000preferiti';
+  static const _recenti = '\u0000recenti';
 
   String _gruppo = _tutti;
   String _testo = '';
@@ -245,39 +274,56 @@ class _PaginaTvState extends State<PaginaTv> {
         );
       }
       final rinomine = Ambito.di(context).preferenze.categorie;
-      final gruppi = <String, int>{};
-      for (final c in canali) {
-        for (final g in _categorieDi(c, rinomine)) {
-          gruppi.update(g, (n) => n + 1, ifAbsent: () => 1);
-        }
-      }
-      final nomi = gruppi.keys.toList()
-        ..sort(
-          (a, b) => a == 'Altro' || b == 'Altro'
-              ? (a == 'Altro' ? 1 : 0) - (b == 'Altro' ? 1 : 0)
-              : a.toLowerCase().compareTo(b.toLowerCase()),
-        );
-      final preferiti = canali.where((c) => c.preferito).length;
       final controllo = Ambito.di(context).controllo;
-      final spenti = canali.where(controllo.spento).length;
+      final spenti = canali.where(controllo.spento).toList();
+      final idSpenti = {for (final c in spenti) c.id};
+      // Quelli che non rispondono si vedono solo nel loro filtro.
+      final attivi = [
+        for (final c in canali)
+          if (!idSpenti.contains(c.id)) c,
+      ];
+      Map<String, List<Canale>> perCategoria(List<Canale> canali) {
+        final gruppi = <String, List<Canale>>{};
+        for (final c in canali) {
+          for (final g in _categorieDi(c, rinomine)) {
+            (gruppi[g] ??= []).add(c);
+          }
+        }
+        return {
+          for (final g in gruppi.keys.toList()..sort(_confronta)) g: gruppi[g]!,
+        };
+      }
+
+      final perId = {for (final c in attivi) c.id: c};
+      final gruppi = {
+        _preferiti: [
+          for (final c in attivi)
+            if (c.preferito) c,
+        ],
+        _recenti: [
+          for (final id in Ambito.di(context).preferenze.recenti) ?perId[id],
+        ],
+        ...perCategoria(attivi),
+      }..removeWhere((_, canali) => canali.isEmpty);
+      String nomeDi(String gruppo) => switch (gruppo) {
+        _preferiti => 'Preferiti',
+        _recenti => 'Visti di recente',
+        _ => gruppo,
+      };
       // Il gruppo scelto può sparire quando la lista viene riletta.
       final gruppo =
           gruppi.containsKey(_gruppo) ||
-              (_gruppo == _preferiti && preferiti > 0) ||
-              (_gruppo == _spenti && spenti > 0)
+              (_gruppo == _spenti && spenti.isNotEmpty)
           ? _gruppo
           : _tutti;
       final cercato = _testo.trim().toLowerCase();
-      final visibili = canali
+      final delGruppo = gruppo == _spenti ? spenti : gruppi[gruppo] ?? attivi;
+      final visibili = delGruppo
           .where(
             (c) =>
-                (gruppo == _tutti ||
-                    (gruppo == _preferiti && c.preferito) ||
-                    (gruppo == _spenti && controllo.spento(c)) ||
-                    _categorieDi(c, rinomine).contains(gruppo)) &&
-                (cercato.isEmpty ||
-                    c.nome.toLowerCase().contains(cercato) ||
-                    (c.ora?.titolo.toLowerCase().contains(cercato) ?? false)),
+                cercato.isEmpty ||
+                c.nome.toLowerCase().contains(cercato) ||
+                (c.ora?.titolo.toLowerCase().contains(cercato) ?? false),
           )
           .toList();
       final scelti = _scelti;
@@ -319,9 +365,10 @@ class _PaginaTvState extends State<PaginaTv> {
                     ),
                   if (scelti == null)
                     OutlinedButton.icon(
-                      onPressed: () => _gestisci({
-                        for (final nome in nomi) nome: gruppi[nome]!,
-                      }),
+                      onPressed: () => _gestisci(
+                        perCategoria(canali)
+                            .map((g, c) => MapEntry(g, c.length)),
+                      ),
                       icon: const Icon(Icons.category_outlined),
                       label: const Text('Categorie'),
                     ),
@@ -348,10 +395,11 @@ class _PaginaTvState extends State<PaginaTv> {
           ),
           _Scorrevole([
             for (final w in [
-              scelta(_tutti, 'Tutti', canali.length),
-              if (preferiti > 0) scelta(_preferiti, 'Preferiti', preferiti),
-              if (spenti > 0) scelta(_spenti, 'Non rispondono', spenti),
-              for (final g in nomi) scelta(g, g, gruppi[g]!),
+              scelta(_tutti, 'Tutti', attivi.length),
+              for (final MapEntry(key: g, value: c) in gruppi.entries)
+                scelta(g, nomeDi(g), c.length),
+              if (spenti.isNotEmpty)
+                scelta(_spenti, 'Non rispondono', spenti.length),
             ])
               Padding(padding: const EdgeInsets.only(right: 8), child: w),
           ]),
@@ -412,39 +460,114 @@ class _PaginaTvState extends State<PaginaTv> {
                     icona: Icons.search_off,
                     testo: 'Nessun canale trovato.',
                   )
-                : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(
-                      margine,
-                      16,
-                      margine,
-                      margine,
-                    ),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 216,
-                          mainAxisExtent: RiquadroCanale.altezza,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 16,
-                        ),
-                    itemCount: visibili.length,
-                    itemBuilder: (_, i) => RiquadroCanale(
-                      visibili[i],
-                      key: ValueKey(visibili[i].id),
-                      canali: visibili,
-                      scelto: scelti?.contains(visibili[i].id),
-                      suScelta: scelti == null
-                          ? null
-                          : () => setState(() {
-                              final id = visibili[i].id;
-                              if (!scelti.remove(id)) scelti.add(id);
-                            }),
-                    ),
+                : LayoutBuilder(
+                    builder: (context, spazio) {
+                      // Chi cerca o seleziona vuole vedere tutto insieme.
+                      final sfoglia = cercato.isEmpty && scelti == null;
+                      if (sfoglia && gruppo == _tutti) {
+                        return _righe(gruppi, nomeDi);
+                      }
+                      if (sfoglia &&
+                          gruppo != _spenti &&
+                          spazio.maxWidth >= ElencoCanali.larghezzaMinima) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                margine - 8,
+                                12,
+                                margine,
+                                0,
+                              ),
+                              child: Row(
+                                spacing: 8,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Tutti i canali',
+                                    onPressed: () =>
+                                        setState(() => _gruppo = _tutti),
+                                    icon: const Icon(Icons.arrow_back),
+                                  ),
+                                  Text(
+                                    nomeDi(gruppo),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              child: ElencoCanali(
+                                visibili,
+                                key: ValueKey(gruppo),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return _griglia(visibili);
+                    },
                   ),
           ),
         ],
       );
     },
   );
+
+  Widget _righe(
+    Map<String, List<Canale>> gruppi,
+    String Function(String) nomeDi,
+  ) {
+    final voci = gruppi.entries.toList();
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      itemCount: voci.length,
+      itemBuilder: (_, i) {
+        final MapEntry(key: gruppo, value: canali) = voci[i];
+        return RigaScorrevole(
+          key: ValueKey(gruppo),
+          nome: nomeDi(gruppo),
+          numero: canali.length,
+          larghezza: RiquadroCanale.larghezza,
+          altezza: RiquadroCanale.altezza,
+          vediTutti: () => setState(() => _gruppo = gruppo),
+          elemento: (i) => RiquadroCanale(
+            canali[i],
+            key: ValueKey(canali[i].id),
+            canali: canali,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _griglia(List<Canale> canali) {
+    final scelti = _scelti;
+    return GridView.builder(
+      padding: const EdgeInsets.fromLTRB(margine, 16, margine, margine),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 216,
+        mainAxisExtent: RiquadroCanale.altezza,
+        crossAxisSpacing: 16,
+        mainAxisSpacing: 16,
+      ),
+      itemCount: canali.length,
+      itemBuilder: (_, i) => RiquadroCanale(
+        canali[i],
+        key: ValueKey(canali[i].id),
+        canali: canali,
+        scelto: scelti?.contains(canali[i].id),
+        suScelta: scelti == null
+            ? null
+            : () => setState(() {
+                final id = canali[i].id;
+                if (!scelti.remove(id)) scelti.add(id);
+              }),
+      ),
+    );
+  }
 }
 
 Future<bool> _cambiaCategoria(BuildContext context, List<Canale> canali) async {
@@ -635,7 +758,7 @@ class _Gestione extends StatelessWidget {
   );
 }
 
-class RiquadroCanale extends StatelessWidget {
+class RiquadroCanale extends StatefulWidget {
   const RiquadroCanale(
     this.canale, {
     super.key,
@@ -657,19 +780,49 @@ class RiquadroCanale extends StatelessWidget {
   final List<Canale> canali;
 
   @override
+  State<RiquadroCanale> createState() => _RiquadroCanaleState();
+}
+
+class _RiquadroCanaleState extends State<RiquadroCanale> {
+  late final Anteprima _anteprima;
+
+  @override
+  void initState() {
+    super.initState();
+    _anteprima = Ambito.di(context).anteprima;
+  }
+
+  @override
+  void dispose() {
+    _anteprima.lascia(this);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final RiquadroCanale(:canale, :canali, :scelto, :suScelta) = widget;
     final ora = canale.ora;
     return Riquadro(
       titolo: canale.nome,
       sottotitolo: Ambito.di(context).controllo.spento(canale)
           ? 'Non risponde'
           : ora?.titolo ?? canale.nota,
-      avanzamento: ora == null ? null : _avanzamento(ora),
+      avanzamento: ora == null ? null : avanzamentoDi(ora),
       onTap: suScelta ?? () => guardaCanale(context, canale, canali),
+      suPresenza: suScelta != null
+          ? null
+          : (presente) => presente
+                ? _anteprima.mostra(this, canale)
+                : _anteprima.lascia(this),
       immagine: Stack(
         fit: StackFit.expand,
         children: [
-          LogoCanale(canale),
+          VistaAnteprima(
+            anteprima: _anteprima,
+            posto: this,
+            sotto: LogoCanale(canale),
+            velo: true,
+          ),
           if (scelto case final scelto?)
             Align(
               alignment: Alignment.topRight,
@@ -733,9 +886,10 @@ class RiquadroCanale extends StatelessWidget {
 }
 
 class LogoCanale extends StatelessWidget {
-  const LogoCanale(this.canale, {super.key});
+  const LogoCanale(this.canale, {super.key, this.piccolo = false});
 
   final Canale canale;
+  final bool piccolo;
 
   @override
   Widget build(BuildContext context) {
@@ -746,13 +900,17 @@ class LogoCanale extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
-        style: tema.textTheme.titleMedium?.copyWith(color: tema.hintColor),
+        style:
+            (piccolo ? tema.textTheme.labelSmall : tema.textTheme.titleMedium)
+                ?.copyWith(color: tema.hintColor),
       ),
     );
     return ColoredBox(
       color: tema.colorScheme.surfaceContainerHighest,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 24, 28, 16),
+        padding: piccolo
+            ? const EdgeInsets.all(6)
+            : const EdgeInsets.fromLTRB(28, 24, 28, 16),
         child: canale.logo == null
             ? nome
             : Image.network(
@@ -1271,6 +1429,16 @@ class SezioneTv extends StatelessWidget {
         ),
       ),
       const _RigaControllo(),
+      SwitchListTile(
+        secondary: const Icon(Icons.smart_display_outlined),
+        title: const Text('Anteprima dal vivo dei canali'),
+        subtitle: const Text(
+          'Mostra il video, senza audio, quando ti fermi su un canale. '
+          'Spegnila se hai un limite di traffico.',
+        ),
+        value: Ambito.osserva(context).preferenze.anteprima,
+        onChanged: Ambito.di(context).usaAnteprima,
+      ),
       const Padding(padding: EdgeInsets.all(16), child: PulsantiTv()),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),

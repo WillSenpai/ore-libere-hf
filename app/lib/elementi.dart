@@ -174,6 +174,7 @@ class Riquadro extends StatefulWidget {
     this.sottotitolo,
     this.avanzamento,
     required this.onTap,
+    this.suPresenza,
   });
 
   final Widget immagine;
@@ -181,6 +182,9 @@ class Riquadro extends StatefulWidget {
   final String? sottotitolo;
   final double? avanzamento;
   final VoidCallback onTap;
+
+  /// Il mouse o la tastiera arrivano sul riquadro, o se ne vanno.
+  final ValueChanged<bool>? suPresenza;
 
   @override
   State<Riquadro> createState() => _RiquadroState();
@@ -197,7 +201,11 @@ class _RiquadroState extends State<Riquadro> {
       label: widget.titolo,
       child: InkWell(
         onTap: widget.onTap,
-        onFocusChange: (v) => setState(() => _attivo = v),
+        onHover: widget.suPresenza,
+        onFocusChange: (v) {
+          setState(() => _attivo = v);
+          widget.suPresenza?.call(v);
+        },
         focusColor: Colors.transparent,
         hoverColor: Colors.transparent,
         borderRadius: BorderRadius.circular(8),
@@ -310,6 +318,7 @@ class RigaScorrevole extends StatefulWidget {
     required this.elemento,
     this.larghezza = Locandina.larghezza,
     this.altezza = Locandina.altezza,
+    this.vediTutti,
   });
 
   final String nome;
@@ -317,6 +326,7 @@ class RigaScorrevole extends StatefulWidget {
   final Widget Function(int indice) elemento;
   final double larghezza;
   final double altezza;
+  final VoidCallback? vediTutti;
 
   @override
   State<RigaScorrevole> createState() => _RigaScorrevoleState();
@@ -359,6 +369,8 @@ class _RigaScorrevoleState extends State<RigaScorrevole> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
+              if (widget.vediTutti case final vedi?)
+                TextButton(onPressed: vedi, child: const Text('Vedi tutti')),
               // Con la tastiera si usano le frecce sui riquadri.
               ExcludeFocus(
                 child: Row(

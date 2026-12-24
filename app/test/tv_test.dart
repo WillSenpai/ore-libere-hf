@@ -1,13 +1,19 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:studio/anteprima.dart';
 import 'package:studio/controllo.dart';
 import 'package:studio/opzioni.dart';
 import 'package:studio/pagine/tv.dart';
+import 'package:studio/pagine/tv_categoria.dart';
 import 'package:studio/src/rust/api.dart';
 import 'package:studio/src/rust/tv.dart';
 import 'package:studio/stato.dart';
+
+import 'anteprima_test.dart' show FonteFinta;
 
 class _Core implements Studio {
   final rimossi = <int>[];
@@ -57,6 +63,17 @@ class _Stato extends Stato {
 
   @override
   Controllo get controllo => finto ?? super.controllo;
+
+  final fonte = FonteFinta();
+
+  @override
+  Anteprima get anteprima => _anteprima;
+  late final _anteprima = Anteprima(
+    attiva: () => preferenze.anteprima,
+    via: via,
+    riuscito: canaleRiuscito,
+    crea: () => fonte,
+  );
 
   @override
   Studio get studio => core;
@@ -193,10 +210,17 @@ void main() {
     (stato as _Stato).finto = controllo;
     stato.ridisegna();
     await t.pumpAndSettle();
-    expect(find.text('Non risponde'), findsOneWidget);
+    expect(find.text('Tre'), findsNothing);
+    expect(find.text('Film  1'), findsNothing);
+    expect(find.text('Tutti  2'), findsOneWidget);
     await t.tap(find.text('Non rispondono  1'));
     await t.pumpAndSettle();
+    expect(find.text('Non risponde'), findsOneWidget);
     expect(find.text('Uno'), findsNothing);
+    // Il gestore le conta tutte.
+    await t.tap(find.text('Categorie'));
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Rinomina Film'), findsOneWidget);
   });
 
   testWidgets('la selezione resta cambiando ricerca', (t) async {
@@ -231,5 +255,85 @@ void main() {
     await t.tap(find.byTooltip('Categorie successive'));
     await t.pumpAndSettle();
     expect(t.getTopLeft(film).dx, lessThan(prima));
+  });
+
+  testWidgets('una riga per categoria, dalle più cercate', (t) async {
+    final core = await apri(t);
+    core.categorie.addAll({1: 'Locali', 2: 'Cucina'});
+    final stato = Ambito.di(t.element(find.byType(PaginaTv)));
+    stato.visto(await core.canali().then((c) => c[1]));
+    stato.ridisegna();
+    await t.pumpAndSettle();
+    final alti = [
+      for (final n in ['Visti di recente', 'Film', 'Cucina', 'Locali'])
+        t.getTopLeft(find.text(n, skipOffstage: false)).dy,
+    ];
+    expect(alti, [...alti]..sort());
+    expect(alti.toSet().length, 4);
+  });
+
+  testWidgets('vedi tutti apre l\'elenco, e Tutti torna alle righe', (t) async {
+    await apri(t, larghezza: 1200);
+    final fonte = (Ambito.di(t.element(find.byType(PaginaTv))) as _Stato).fonte;
+    await t.tap(find.text('Vedi tutti').first);
+    await t.pumpAndSettle();
+    expect(find.byType(ElencoCanali), findsOneWidget);
+    expect(find.text('Tre'), findsNothing);
+    // Il primo canale parte da solo.
+    await t.pump(Anteprima.sosta);
+    expect(fonte.fatti, ['apri 1']);
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(t.getCenter(find.text('Due').first));
+    await t.pump();
+    await t.pump(Anteprima.sosta);
+    expect(fonte.fatti, ['apri 1', 'ferma', 'apri 2']);
+    await t.tap(find.byTooltip('Tutti i canali'));
+    await t.pump();
+    await t.pump();
+    expect(find.byType(ElencoCanali), findsNothing);
+    expect(fonte.fatti.last, 'ferma');
+  });
+
+  testWidgets('in una finestra stretta la categoria resta una griglia', (
+    t,
+  ) async {
+    await apri(t, larghezza: 700);
+    await t.tap(find.text('Sport  2'));
+    await t.pumpAndSettle();
+    expect(find.byType(ElencoCanali), findsNothing);
+    expect(find.byType(RiquadroCanale), findsNWidgets(2));
+  });
+
+  testWidgets('l\'anteprima parte fermandosi su un riquadro', (t) async {
+    await apri(t);
+    final fonte = (Ambito.di(t.element(find.byType(PaginaTv))) as _Stato).fonte;
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(t.getCenter(find.byType(RiquadroCanale).first));
+    await t.pump();
+    await t.pump(Anteprima.sosta);
+    expect(fonte.fatti, ['apri 1']);
+    Future<void> davanti(bool si) =>
+        t.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'studio/finestra',
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('inPrimoPiano', si),
+          ),
+          (_) {},
+        );
+    // Passando a un'altra app si ferma, e riprende al ritorno.
+    await davanti(false);
+    await t.pump(Anteprima.sosta);
+    expect(fonte.fatti, ['apri 1', 'ferma']);
+    await davanti(true);
+    await t.pump(Anteprima.sosta);
+    expect(fonte.fatti, ['apri 1', 'ferma', 'apri 1']);
+    await mouse.moveTo(Offset.zero);
+    await t.pump();
+    await t.pump();
+    expect(fonte.fatti.last, 'ferma');
   });
 }

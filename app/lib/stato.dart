@@ -9,7 +9,9 @@ import 'package:flutter/widgets.dart';
 
 import 'opzioni.dart';
 import 'aggiornamenti.dart';
+import 'anteprima.dart';
 import 'controllo.dart';
+import 'motore_video.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
 import 'src/rust/servizi.dart';
@@ -56,6 +58,15 @@ class Preferenze {
       Map<String, String>.from(_valori['categorie'] as Map? ?? const {});
   set categorie(Map<String, String> v) => _scrivi('categorie', v);
 
+  /// Video dal vivo quando ci si ferma su un canale.
+  bool get anteprima => _valori['anteprima'] != false;
+  set anteprima(bool v) => _scrivi('anteprima', v);
+
+  /// Ultimi canali guardati, dal più recente.
+  List<int> get recenti =>
+      List<int>.from(_valori['recenti'] as List? ?? const []);
+  set recenti(List<int> v) => _scrivi('recenti', v);
+
   void _scrivi(String chiave, Object valore) {
     _valori[chiave] = valore;
     Directory(cartella).createSync(recursive: true);
@@ -78,9 +89,15 @@ class Stato extends ChangeNotifier {
     _ritorno = AppLifecycleListener(
       onResume: _sincronizza,
       onExitRequested: () async {
+        await anteprima.chiudi();
         await vpn.ferma();
         return AppExitResponse.exit;
       },
+    );
+    MotoreVideo.ascoltaPrimoPiano(
+      (davanti) => davanti
+          ? anteprima.riprendi(this)
+          : unawaited(anteprima.sospendi(this)),
     );
     _periodico = Timer.periodic(const Duration(minutes: 15), (_) {
       _sincronizza();
@@ -96,6 +113,7 @@ class Stato extends ChangeNotifier {
   void dispose() {
     _ritorno.dispose();
     _periodico.cancel();
+    anteprima.dispose();
     unawaited(vpn.ferma());
     super.dispose();
   }
@@ -108,10 +126,22 @@ class Stato extends ChangeNotifier {
   late final controllo = Controllo(preferenze.cartella);
   late final vpn = Vpn(
     cartella: preferenze.cartella,
+    lega: MotoreVideo.legaProcesso,
     cambiata: () {
       if (hasListeners) notifyListeners();
     },
   );
+
+  late final anteprima = Anteprima(
+    attiva: () => preferenze.anteprima && inVisione == 0,
+    via: via,
+    riuscito: canaleRiuscito,
+  );
+
+  void usaAnteprima(bool accesa) {
+    preferenze.anteprima = accesa;
+    notifyListeners();
+  }
 
   /// C'è una configurazione della VPN importata.
   bool vpnPronta = false;
@@ -167,6 +197,21 @@ class Stato extends ChangeNotifier {
 
   bool get soloVpn => preferenze.vpn && preferenze.vpnOvunque;
 
+  /// Se il canale passa dalla VPN, e il suo proxy se è collegata. Con [prova]
+  /// si tenta anche se non risulta che gli serva.
+  ({bool vpn, String? proxy}) via(Canale canale, {bool prova = false}) {
+    final proxy = vpn.proxy;
+    final conVpn =
+        soloVpn || proxy != null && (prova || controllo.viaVpn(canale));
+    return (vpn: conVpn, proxy: conVpn ? proxy : null);
+  }
+
+  /// Il canale è partito nel player: va in cima ai recenti.
+  void visto(Canale canale) => preferenze.recenti = [
+    canale.id,
+    ...preferenze.recenti.where((id) => id != canale.id).take(19),
+  ];
+
   /// Restituisce il motivo se non si è potuto fare.
   Future<String?> controllaCanali() async {
     final errore = await controllo.esegui(
@@ -213,6 +258,7 @@ class Stato extends ChangeNotifier {
     try {
       await installa(nuovaVersione!);
       // Un programma aperto non si può sostituire.
+      await anteprima.chiudi();
       await vpn.ferma();
       exit(0);
     } catch (e) {

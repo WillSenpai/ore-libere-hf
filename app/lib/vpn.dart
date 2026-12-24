@@ -6,6 +6,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import 'controllo.dart' show clientHttp;
 
 enum FaseVpn { spenta, collegamento, collegata, errore }
@@ -93,6 +95,7 @@ class Vpn {
   Vpn({
     required this.cartella,
     required this.cambiata,
+    this.lega,
     String? programma,
     Uri? verifica,
     this.attesa = const Duration(seconds: 25),
@@ -108,6 +111,9 @@ class Vpn {
 
   final String cartella;
   final void Function() cambiata;
+
+  /// Riceve il pid del client: non deve restare aperto senza Studio.
+  final Future<void> Function(int pid)? lega;
   final String programma;
 
   /// Risponde con una riga `loc=` e la sigla del paese da cui si esce.
@@ -148,12 +154,12 @@ class Vpn {
     final file = File('$cartella${Platform.pathSeparator}vpn-$turno.conf');
     try {
       final configurazione = ConfigurazioneVpn(testo);
-      await _chiudiOrfani();
       final presa = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       _porta = presa.port;
       await presa.close();
       file.parent.createSync(recursive: true);
       file.writeAsStringSync(configurazione.perIlClient(_porta));
+      if (turno != _turno) return;
       final processo = await Process.start(programma, [
         '-s',
         '-c',
@@ -164,6 +170,12 @@ class Vpn {
         return;
       }
       _processo = processo;
+      // Se non riesce la VPN funziona lo stesso.
+      unawaited(
+        lega?.call(processo.pid).catchError((Object e) {
+          debugPrint('VPN: $e');
+        }),
+      );
       unawaited(processo.stdout.drain<void>());
       unawaited(processo.stderr.drain<void>());
       var chiuso = false;
@@ -228,12 +240,6 @@ class Vpn {
     } finally {
       http.close(force: true);
     }
-  }
-
-  /// Uno rimasto da una chiusura improvvisa bloccherebbe gli aggiornamenti.
-  Future<void> _chiudiOrfani() async {
-    if (!Platform.isWindows) return;
-    await Process.run('taskkill', ['/F', '/IM', _nome]);
   }
 
   Future<void> _chiudi() async {
