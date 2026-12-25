@@ -17,6 +17,7 @@ import 'src/rust/modelli.dart';
 import 'src/rust/servizi.dart';
 import 'src/rust/stremio.dart';
 import 'src/rust/tv.dart';
+import 'trasmissione.dart';
 import 'vpn.dart';
 
 /// Preferenze che servono prima di aprire il database.
@@ -68,6 +69,11 @@ class Preferenze {
       List<int>.from(_valori['recenti'] as List? ?? const []);
   set recenti(List<int> v) => _scrivi('recenti', v);
 
+  /// Dove si è lasciato il riquadro del video: sinistra, alto, destra, basso.
+  List<int> get riquadro =>
+      List<int>.from(_valori['riquadro'] as List? ?? const []);
+  set riquadro(List<int> v) => _scrivi('riquadro', v);
+
   /// Addon Stremio aggiunti dall'utente.
   List<Addon> get addon => [
     for (final a in _valori['addon'] as List? ?? const [])
@@ -110,6 +116,11 @@ class Stato extends ChangeNotifier {
       onResume: _sincronizza,
       onExitRequested: () async {
         await anteprima.chiudi();
+        // Senza il PC la TV resterebbe a metà.
+        await trasmissione.ferma().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
         await vpn.ferma();
         return AppExitResponse.exit;
       },
@@ -134,6 +145,7 @@ class Stato extends ChangeNotifier {
     _ritorno.dispose();
     _periodico.cancel();
     anteprima.dispose();
+    unawaited(trasmissione.ferma());
     unawaited(vpn.ferma());
     super.dispose();
   }
@@ -156,6 +168,24 @@ class Stato extends ChangeNotifier {
     attiva: () => preferenze.anteprima && inVisione == 0,
     via: via,
     riuscito: canaleRiuscito,
+  );
+
+  late final trasmissione = Trasmissione(
+    salva: (video, posizione, durata) => unawaited(
+      studio
+          .salvaVisione(
+            video: video.id,
+            posizioneMs: posizione.inMilliseconds,
+            durataMs: durata.inMilliseconds,
+          )
+          .then(
+            (_) => notifyListeners(),
+            onError: (Object e) => debugPrint('Punto non salvato: $e'),
+          ),
+    ),
+    segnala: (video, fase, posizione, durata) =>
+        unawaited(segnala(video, fase, posizione, durata)),
+    sveglio: (attivo) => unawaited(MotoreVideo.restaSveglio(attivo)),
   );
 
   void usaAnteprima(bool accesa) {
@@ -300,6 +330,7 @@ class Stato extends ChangeNotifier {
       await installa(nuovaVersione!);
       // Un programma aperto non si può sostituire.
       await anteprima.chiudi();
+      await trasmissione.ferma();
       await vpn.ferma();
       exit(0);
     } catch (e) {

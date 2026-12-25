@@ -4,6 +4,7 @@
 #include <flutter/standard_method_codec.h>
 
 #include <optional>
+#include <vector>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -44,6 +45,12 @@ bool TieProcess(DWORD pid) {
   const bool tied = AssignProcessToJobObject(job, process);
   CloseHandle(process);
   return tied;
+}
+
+// I numeri della chiamata, qualunque tipo abbia scelto il codec.
+std::vector<int32_t> Numbers(const flutter::EncodableValue* value) {
+  const auto* list = std::get_if<std::vector<int32_t>>(value);
+  return list ? *list : std::vector<int32_t>();
 }
 
 }  // namespace
@@ -92,6 +99,15 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::RaiseOverlay(HWND level) {
+  // Se Studio non e' l'app attiva, Windows alza la finestra video sopra il suo
+  // overlay: i comandi sparirebbero.
+  if (video_) {
+    SetWindowPos(GetHandle(), level, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+  }
+}
+
 void FlutterWindow::HandleMethodCall(
     const flutter::MethodCall<flutter::EncodableValue>& call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
@@ -107,6 +123,33 @@ void FlutterWindow::HandleMethodCall(
             reinterpret_cast<uintptr_t>(video_->GetHandle())))));
   } else if (call.method_name() == "schermoIntero") {
     result->Success(flutter::EncodableValue(target->ToggleFullscreen()));
+  } else if (call.method_name() == "riquadro") {
+    // Larghezza e altezza del video, poi sinistra, alto, destra e basso.
+    const auto n = Numbers(call.arguments());
+    const bool done = n.size() == 6 && n[1] > 0 &&
+                      target->EnterPip(static_cast<double>(n[0]) / n[1],
+                                       {n[2], n[3], n[4], n[5]});
+    if (done) RaiseOverlay(HWND_TOPMOST);
+    result->Success(flutter::EncodableValue(done));
+  } else if (call.method_name() == "finestra") {
+    const auto* minimize = std::get_if<bool>(call.arguments());
+    target->ExitPip(minimize && *minimize);
+    RaiseOverlay(HWND_NOTOPMOST);
+    result->Success();
+  } else if (call.method_name() == "trascina") {
+    const auto* edge = std::get_if<int32_t>(call.arguments());
+    target->DragPip(edge ? *edge : 0);
+    RECT box = {};
+    // La finestra puo' essere stata chiusa durante il trascinamento.
+    if (target->GetHandle()) GetWindowRect(target->GetHandle(), &box);
+    result->Success(flutter::EncodableValue(
+        std::vector<int32_t>{box.left, box.top, box.right, box.bottom}));
+  } else if (call.method_name() == "sveglio") {
+    // Lo schermo puo' spegnersi, il PC no: la TV riceve il video da qui.
+    const auto* awake = std::get_if<bool>(call.arguments());
+    SetThreadExecutionState(ES_CONTINUOUS |
+                            (awake && *awake ? ES_SYSTEM_REQUIRED : 0));
+    result->Success();
   } else if (call.method_name() == "legaProcesso") {
     // Il codec manda i numeri piccoli a 32 bit e gli altri a 64.
     result->Success(flutter::EncodableValue(

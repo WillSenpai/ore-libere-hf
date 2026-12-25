@@ -149,6 +149,53 @@ class MotoreVideo {
     _intero = await _canale.invokeMethod<bool>('schermoIntero') ?? false;
   }
 
+  static bool _riquadro = false;
+  static bool _tornaIntero = false;
+
+  /// La finestra è ridotta a un riquadro sempre in primo piano.
+  static bool get riquadro => _riquadro;
+
+  /// Riduce la finestra con le proporzioni del video, in [area] se è nota.
+  /// Se è già ridotta cambia solo le proporzioni.
+  static Future<void> apriRiquadro(
+    int larghezza,
+    int altezza, {
+    List<int>? area,
+  }) async {
+    if (!_riquadro) {
+      _tornaIntero = _intero;
+      await impostaSchermoIntero(false);
+    }
+    _riquadro =
+        await _canale.invokeMethod<bool>(
+          'riquadro',
+          Int32List.fromList([
+            larghezza,
+            altezza,
+            ...area?.length == 4 ? area! : const [0, 0, 0, 0],
+          ]),
+        ) ??
+        false;
+  }
+
+  /// Riporta la finestra com'era; con [nascondi] la lascia nella barra delle
+  /// applicazioni, per non coprire quello che si sta facendo.
+  static Future<void> chiudiRiquadro({bool nascondi = false}) async {
+    if (!_riquadro) return;
+    _riquadro = false;
+    await _canale.invokeMethod<void>('finestra', nascondi);
+    if (_tornaIntero && !nascondi) await impostaSchermoIntero(true);
+  }
+
+  /// Segue il mouse finché si lascia il pulsante; [bordo] è un WMSZ_* di
+  /// Windows, zero per spostare. Restituisce la nuova area.
+  static Future<List<int>> trascinaRiquadro([int bordo = 0]) async =>
+      await _canale.invokeListMethod<int>('trascina', bordo) ?? const [];
+
+  /// Il PC non si sospende finché [attivo].
+  static Future<void> restaSveglio(bool attivo) =>
+      _canale.invokeMethod<void>('sveglio', attivo);
+
   Future<Map<String, String>> metriche() async => {
     'motore': motore.name,
     for (final p in proprietaMisurate) p: await _mpv.getProperty(p),

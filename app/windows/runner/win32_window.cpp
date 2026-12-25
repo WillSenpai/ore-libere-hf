@@ -3,6 +3,8 @@
 #include <dwmapi.h>
 #include <flutter_windows.h>
 
+#include <algorithm>
+
 #include "resource.h"
 
 namespace {
@@ -184,6 +186,83 @@ bool Win32Window::ToggleFullscreen() {
   return fullscreen_;
 }
 
+int Win32Window::MinPipWidth() {
+  return Scale(240, FlutterDesktopGetDpiForHWND(window_handle_) / 96.0);
+}
+
+bool Win32Window::EnterPip(double ratio, const RECT& area) {
+  if (!window_handle_ || ratio <= 0) return false;
+  // Un video verticale o larghissimo non deve dare un riquadro inutilizzabile.
+  pip_ratio_ = std::clamp(ratio, 0.5, 3.0);
+
+  RECT box = area;
+  if (pip_) GetWindowRect(window_handle_, &box);
+  // L'ultimo schermo usato puo' essere stato scollegato.
+  HMONITOR monitor = IsRectEmpty(&box)
+                         ? nullptr
+                         : MonitorFromRect(&box, MONITOR_DEFAULTTONULL);
+  const bool known = monitor != nullptr;
+  if (!known) monitor = MonitorFromWindow(window_handle_, MONITOR_DEFAULTTONEAREST);
+  MONITORINFO info = {sizeof(MONITORINFO)};
+  if (!GetMonitorInfo(monitor, &info)) return false;
+  const RECT& work = info.rcWork;
+  const int work_width = work.right - work.left;
+  const int work_height = work.bottom - work.top;
+
+  int width = known ? box.right - box.left : work_width / 4;
+  width = std::max(width, MinPipWidth());
+  width = std::min({width, work_width,
+                    static_cast<int>(work_height * pip_ratio_)});
+  const int height = static_cast<int>(width / pip_ratio_ + 0.5);
+  const int margin = work_width / 80;
+  int left = known ? box.left : work.right - width - margin;
+  int top = known ? box.top : work.bottom - height - margin;
+  left = std::clamp(left, static_cast<int>(work.left),
+                    static_cast<int>(work.right) - width);
+  top = std::clamp(top, static_cast<int>(work.top),
+                   std::max(static_cast<int>(work.top),
+                            static_cast<int>(work.bottom) - height));
+
+  if (!pip_) {
+    if (!GetWindowPlacement(window_handle_, &pip_placement_)) return false;
+    pip_style_ = GetWindowLongPtr(window_handle_, GWL_STYLE);
+    pip_ = true;
+    // Il bordo ridimensionabile serve a SC_SIZE; WM_NCCALCSIZE lo nasconde.
+    SetWindowLongPtr(window_handle_, GWL_STYLE,
+                     (pip_style_ & ~(WS_OVERLAPPEDWINDOW | WS_MAXIMIZE)) |
+                         WS_POPUP | WS_THICKFRAME);
+  }
+  // Senza SWP_NOOWNERZORDER: anche l'overlay deve salire in primo piano.
+  SetWindowPos(window_handle_, HWND_TOPMOST, left, top, width, height,
+               SWP_NOACTIVATE | SWP_FRAMECHANGED);
+  return true;
+}
+
+void Win32Window::ExitPip(bool minimize) {
+  if (!window_handle_ || !pip_) return;
+  pip_ = false;
+  // Se risultasse gia' massimizzata Windows non la ingrandirebbe.
+  SetWindowLongPtr(window_handle_, GWL_STYLE, pip_style_ & ~WS_MAXIMIZE);
+  SetWindowPos(window_handle_, HWND_NOTOPMOST, 0, 0, 0, 0,
+               SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+  WINDOWPLACEMENT placement = pip_placement_;
+  if (minimize) {
+    if (placement.showCmd == SW_SHOWMAXIMIZED) {
+      placement.flags |= WPF_RESTORETOMAXIMIZED;
+    }
+    placement.showCmd = SW_SHOWMINNOACTIVE;
+  }
+  SetWindowPlacement(window_handle_, &placement);
+}
+
+void Win32Window::DragPip(int edge) {
+  if (!window_handle_ || !pip_) return;
+  ReleaseCapture();
+  // Il valore basso dice a Windows che si trascina col mouse.
+  SendMessage(window_handle_, WM_SYSCOMMAND,
+              edge ? SC_SIZE | edge : SC_MOVE | HTCAPTION, 0);
+}
+
 // static
 LRESULT CALLBACK Win32Window::WndProc(HWND const window,
                                       UINT const message,
@@ -228,6 +307,39 @@ Win32Window::MessageHandler(HWND hwnd,
 
       return 0;
     }
+    case WM_NCCALCSIZE:
+      if (pip_ && wparam) return 0;  // Tutto area client: niente cornice.
+      break;
+
+    case WM_GETMINMAXINFO:
+      if (pip_) {
+        auto limits = reinterpret_cast<MINMAXINFO*>(lparam);
+        const int width = MinPipWidth();
+        limits->ptMinTrackSize = {width,
+                                  static_cast<LONG>(width / pip_ratio_)};
+        return 0;
+      }
+      break;
+
+    case WM_SIZING:
+      if (pip_) {
+        RECT& box = *reinterpret_cast<RECT*>(lparam);
+        if (wparam == WMSZ_TOP || wparam == WMSZ_BOTTOM) {
+          box.right = box.left +
+                      static_cast<LONG>((box.bottom - box.top) * pip_ratio_);
+        } else {
+          const LONG height =
+              static_cast<LONG>((box.right - box.left) / pip_ratio_ + 0.5);
+          if (wparam == WMSZ_TOPLEFT || wparam == WMSZ_TOPRIGHT) {
+            box.top = box.bottom - height;
+          } else {
+            box.bottom = box.top + height;
+          }
+        }
+        return TRUE;
+      }
+      break;
+
     case WM_SIZE: {
       RECT rect = GetClientArea();
       if (child_content_ != nullptr) {

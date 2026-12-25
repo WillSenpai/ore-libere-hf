@@ -2,7 +2,7 @@ name: studio
 description: "Media center locale: catalogo, libreria e player."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 1.6.0+9
+version: 1.6.1+10
 
 environment:
   sdk: ^3.14.4

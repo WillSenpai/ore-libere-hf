@@ -15,6 +15,8 @@ import '../src/rust/modelli.dart';
 import '../src/rust/servizi.dart';
 import '../src/rust/tv.dart';
 import '../stato.dart';
+import '../trasmissione.dart';
+import 'trasmetti.dart';
 import 'tv.dart' show orario;
 
 String siglaEpisodio(Video v) =>
@@ -165,6 +167,12 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   bool _inOnda = false;
   bool _controlli = true;
   bool _pannello = false;
+
+  /// Il video è ridotto a un riquadro sopra le altre finestre.
+  bool _riquadro = false;
+
+  /// La diretta è ferma perché sta passando alla TV.
+  bool _ceduta = false;
   String? _errore;
   Map<String, String> _metriche = {};
 
@@ -284,7 +292,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   /// Una volta al secondo: se il tempo non avanza la diretta si è fermata.
   Future<void> _controllaDiretta() async {
     final motore = _motore;
-    if (motore == null || (_riprova?.isActive ?? false) || _errore != null) {
+    if (motore == null ||
+        _ceduta ||
+        (_riprova?.isActive ?? false) ||
+        _errore != null) {
       return;
     }
     final stato = motore.player.state;
@@ -316,7 +327,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
 
   /// Riapre il canale aspettando un po' di più a ogni tentativo.
   void _riconnetti() {
-    if (!mounted || (_riprova?.isActive ?? false)) return;
+    if (!mounted || _ceduta || (_riprova?.isActive ?? false)) return;
     // Un canale mai partito di solito è spento: si insiste meno.
     final attese = _partita ? const [1, 2, 4, 8, 15] : const [1, 3];
     if (_tentativi >= attese.length) {
@@ -404,6 +415,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         _annuncia();
       }),
       player.stream.duration.listen((_) => _annuncia()),
+      player.stream.videoParams.listen((_) {
+        // Un altro canale può avere altre proporzioni.
+        if (_riquadro) unawaited(_riduci());
+      }),
       player.stream.completed.listen((finito) {
         if (!finito) return;
         // Una diretta non finisce: si è interrotta.
@@ -570,8 +585,86 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     if (mounted) setState(() {});
   }
 
+  /// Riduce la finestra, o ne aggiorna le proporzioni.
+  Future<void> _riduci() async {
+    final v = _player?.state.videoParams;
+    final (l, a) = (v?.dw ?? 0, v?.dh ?? 0);
+    final noto = l > 0 && a > 0;
+    await MotoreVideo.apriRiquadro(
+      noto ? l : 16,
+      noto ? a : 9,
+      area: _stato.preferenze.riquadro,
+    );
+    if (mounted) setState(() => _riquadro = MotoreVideo.riquadro);
+  }
+
+  Future<void> _ingrandisci() async {
+    await MotoreVideo.chiudiRiquadro();
+    if (mounted) setState(() => _riquadro = false);
+    _mostraControlli();
+  }
+
+  Future<void> _trascina(int bordo) async {
+    final area = await MotoreVideo.trascinaRiquadro(bordo);
+    if (_riquadro && area.length == 4) _stato.preferenze.riquadro = area;
+  }
+
+  /// Chiude il video dal riquadro. Alla finestra pensa [dispose].
+  Future<void> _chiudi() async {
+    if (!Navigator.canPop(context)) {
+      await _player?.pause();
+      await MotoreVideo.chiudiRiquadro(nascondi: true);
+      if (mounted) setState(() => _riquadro = false);
+      return;
+    }
+    Navigator.pop(context);
+  }
+
+  /// Passa il video alla TV e chiude il player: i comandi restano in fondo
+  /// alla finestra di Studio.
+  Future<void> _trasmetti() async {
+    final player = _player;
+    if (player == null) return;
+    final andava = player.state.playing;
+    if (!_diretta) await player.pause();
+    if (!mounted) return;
+    final sullaTv = await scegliTv(context, (dove) async {
+      final canale = _canale;
+      final prova = _provaVpn;
+      final Contenuto cosa;
+      if (canale != null) {
+        // Alcuni server accettano un solo collegamento per volta.
+        _ceduta = true;
+        _riprova?.cancel();
+        await player.stop();
+        cosa = Contenuto.canale(canale, () => _stato.via(canale, prova: prova));
+      } else {
+        cosa = Contenuto.video(_video!, _nome, da: player.state.position);
+      }
+      await _stato.trasmissione.avvia(dove, cosa);
+    });
+    if (!mounted) {
+      return;
+    }
+    if (sullaTv) {
+      Navigator.pop(context);
+      return;
+    }
+    // Annullato mentre si collegava.
+    await _stato.trasmissione.ferma();
+    if (_ceduta) {
+      _ceduta = false;
+      _tentativi = 0;
+      await _apriCanale();
+    } else if (andava) {
+      await player.play();
+    }
+  }
+
   void _indietro() {
-    if (MotoreVideo.schermoIntero) {
+    if (_riquadro) {
+      unawaited(_ingrandisci());
+    } else if (MotoreVideo.schermoIntero) {
       unawaited(_schermoIntero());
     } else {
       Navigator.maybePop(context);
@@ -647,7 +740,11 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     for (final a in _ascolti) {
       unawaited(a.cancel());
     }
-    unawaited(MotoreVideo.impostaSchermoIntero(false));
+    unawaited(
+      _riquadro
+          ? MotoreVideo.chiudiRiquadro(nascondi: true)
+          : MotoreVideo.impostaSchermoIntero(false),
+    );
     unawaited(_motore?.chiudi());
     super.dispose();
   }
@@ -685,11 +782,19 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         },
         const SingleActivator(LogicalKeyboardKey.arrowUp): () => _volume(5),
         const SingleActivator(LogicalKeyboardKey.arrowDown): () => _volume(-5),
-        const SingleActivator(LogicalKeyboardKey.keyF): _schermoIntero,
-        const SingleActivator(LogicalKeyboardKey.keyS): _sottotitoli,
-        const SingleActivator(LogicalKeyboardKey.keyA): _audio,
+        const SingleActivator(LogicalKeyboardKey.keyR): _riquadro
+            ? _ingrandisci
+            : _riduci,
+        const SingleActivator(LogicalKeyboardKey.keyF): _riquadro
+            ? _ingrandisci
+            : _schermoIntero,
+        // Nel riquadro le finestre di scelta non ci stanno.
+        if (!_riquadro) ...{
+          const SingleActivator(LogicalKeyboardKey.keyS): _sottotitoli,
+          const SingleActivator(LogicalKeyboardKey.keyA): _audio,
+          const SingleActivator(LogicalKeyboardKey.keyI): _alternaPannello,
+        },
         const SingleActivator(LogicalKeyboardKey.keyN): _passaAlSuccessivo,
-        const SingleActivator(LogicalKeyboardKey.keyI): _alternaPannello,
         const SingleActivator(LogicalKeyboardKey.escape): _indietro,
       },
       child: Focus(
@@ -712,12 +817,14 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
                     subtitleViewConfiguration:
                         const mkv.SubtitleViewConfiguration(visible: false),
                   ),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _pausaORiprova,
-                  onDoubleTap: _schermoIntero,
-                ),
-                if (_pannello) _PannelloMetriche(metriche: _metriche),
+                if (!_riquadro)
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _pausaORiprova,
+                    onDoubleTap: _schermoIntero,
+                  ),
+                if (_pannello && !_riquadro)
+                  _PannelloMetriche(metriche: _metriche),
                 if (_diretta && _connessione && _errore == null)
                   const Center(child: CircularProgressIndicator()),
                 if (_errore != null)
@@ -725,48 +832,64 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
                     child: Text(
                       _errore!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 18),
+                      style: TextStyle(fontSize: _riquadro ? 12 : 18),
                     ),
                   ),
-                IgnorePointer(
-                  ignoring: !_controlli,
-                  child: AnimatedOpacity(
-                    opacity: _controlli ? 1 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    // La tastiera ha le sue scorciatoie: il focus resta al video.
-                    child: ExcludeFocus(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _Testata(
-                            nome: _nome,
-                            indietro:
-                                widget.opzioni.sorgente == null ||
-                                    widget.nome != null
-                                ? _indietro
-                                : null,
-                          ),
-                          if (player != null)
-                            _Comandi(
-                              player: player,
-                              canale: _canale,
-                              preferito: _preferito,
-                              cambiaCanale: widget.canali.length > 1
-                                  ? _cambiaCanale
+                if (_riquadro)
+                  ComandiRiquadro(
+                    visibili: _controlli,
+                    riproduzione: player?.stream.playing,
+                    inRiproduzione: player?.state.playing ?? false,
+                    pausa: _pausaORiprova,
+                    ingrandisci: _ingrandisci,
+                    chiudi: _chiudi,
+                    trascina: _trascina,
+                  )
+                else
+                  IgnorePointer(
+                    ignoring: !_controlli,
+                    child: AnimatedOpacity(
+                      opacity: _controlli ? 1 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      // La tastiera ha le sue scorciatoie: il focus resta al video.
+                      child: ExcludeFocus(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _Testata(
+                              nome: _nome,
+                              indietro:
+                                  widget.opzioni.sorgente == null ||
+                                      widget.nome != null
+                                  ? _indietro
                                   : null,
-                              alternaPreferito: _alternaPreferito,
-                              successivo: _successivo == null
-                                  ? null
-                                  : _passaAlSuccessivo,
-                              audio: _audio,
-                              sottotitoli: _sottotitoli,
-                              schermoIntero: _schermoIntero,
                             ),
-                        ],
+                            if (player != null)
+                              _Comandi(
+                                player: player,
+                                canale: _canale,
+                                preferito: _preferito,
+                                cambiaCanale: widget.canali.length > 1
+                                    ? _cambiaCanale
+                                    : null,
+                                alternaPreferito: _alternaPreferito,
+                                successivo: _successivo == null
+                                    ? null
+                                    : _passaAlSuccessivo,
+                                audio: _audio,
+                                sottotitoli: _sottotitoli,
+                                // Solo libreria e canali.
+                                trasmetti: _diretta || _video != null
+                                    ? _trasmetti
+                                    : null,
+                                riquadro: _riduci,
+                                schermoIntero: _schermoIntero,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -826,6 +949,8 @@ class _Comandi extends StatelessWidget {
     required this.successivo,
     required this.audio,
     required this.sottotitoli,
+    required this.trasmetti,
+    required this.riquadro,
     required this.schermoIntero,
   });
 
@@ -837,6 +962,8 @@ class _Comandi extends StatelessWidget {
   final VoidCallback? successivo;
   final VoidCallback audio;
   final VoidCallback sottotitoli;
+  final VoidCallback? trasmetti;
+  final VoidCallback riquadro;
   final VoidCallback schermoIntero;
 
   /// Al posto della barra di avanzamento: una diretta non si scorre.
@@ -944,6 +1071,17 @@ class _Comandi extends StatelessWidget {
                   onPressed: sottotitoli,
                   icon: const Icon(Icons.subtitles_outlined),
                 ),
+                if (trasmetti != null)
+                  IconButton(
+                    tooltip: 'Trasmetti alla TV',
+                    onPressed: trasmetti,
+                    icon: const Icon(Icons.cast),
+                  ),
+                IconButton(
+                  tooltip: 'Riquadro in primo piano (R)',
+                  onPressed: riquadro,
+                  icon: const Icon(Icons.picture_in_picture_alt),
+                ),
                 IconButton(
                   tooltip: 'Schermo intero (F)',
                   onPressed: schermoIntero,
@@ -955,6 +1093,178 @@ class _Comandi extends StatelessWidget {
         },
       ),
     ),
+  );
+}
+
+/// Comandi del video ridotto a riquadro. La finestra non ha cornice: si sposta
+/// e si ridimensiona da qui.
+class ComandiRiquadro extends StatelessWidget {
+  const ComandiRiquadro({
+    super.key,
+    required this.visibili,
+    required this.riproduzione,
+    required this.inRiproduzione,
+    required this.pausa,
+    required this.ingrandisci,
+    required this.chiudi,
+    required this.trascina,
+  });
+
+  final bool visibili;
+  final Stream<bool>? riproduzione;
+  final bool inRiproduzione;
+  final VoidCallback pausa;
+  final VoidCallback ingrandisci;
+  final VoidCallback chiudi;
+
+  /// Riceve il bordo preso, come WMSZ_* di Windows, o zero per spostare.
+  final ValueChanged<int> trascina;
+
+  Widget _bordo(
+    int bordo,
+    MouseCursor cursore, {
+    double? sinistra,
+    double? alto,
+    double? destra,
+    double? basso,
+    double? larghezza,
+    double? altezza,
+  }) => Positioned(
+    left: sinistra,
+    top: alto,
+    right: destra,
+    bottom: basso,
+    width: larghezza,
+    height: altezza,
+    child: MouseRegion(
+      cursor: cursore,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) => trascina(bordo),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onPanStart: (_) => trascina(0),
+        onDoubleTap: ingrandisci,
+      ),
+      IgnorePointer(
+        ignoring: !visibili,
+        child: AnimatedOpacity(
+          opacity: visibili ? 1 : 0,
+          duration: const Duration(milliseconds: 200),
+          child: ExcludeFocus(
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(color: Color(0x66000000)),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: IconButton(
+                    tooltip: 'Torna alla finestra (R)',
+                    onPressed: ingrandisci,
+                    icon: const Icon(Icons.open_in_full, size: 20),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.topRight,
+                  child: IconButton(
+                    tooltip: 'Chiudi il video',
+                    onPressed: chiudi,
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+                ),
+                Center(
+                  child: StreamBuilder<bool>(
+                    stream: riproduzione,
+                    initialData: inRiproduzione,
+                    builder: (context, s) => IconButton(
+                      tooltip: s.data! ? 'Pausa' : 'Riproduci',
+                      onPressed: pausa,
+                      iconSize: 36,
+                      icon: Icon(s.data! ? Icons.pause : Icons.play_arrow),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      _bordo(
+        1,
+        SystemMouseCursors.resizeLeftRight,
+        sinistra: 0,
+        alto: 0,
+        basso: 0,
+        larghezza: 5,
+      ),
+      _bordo(
+        2,
+        SystemMouseCursors.resizeLeftRight,
+        destra: 0,
+        alto: 0,
+        basso: 0,
+        larghezza: 5,
+      ),
+      _bordo(
+        3,
+        SystemMouseCursors.resizeUpDown,
+        sinistra: 0,
+        destra: 0,
+        alto: 0,
+        altezza: 5,
+      ),
+      _bordo(
+        6,
+        SystemMouseCursors.resizeUpDown,
+        sinistra: 0,
+        destra: 0,
+        basso: 0,
+        altezza: 5,
+      ),
+      _bordo(
+        4,
+        SystemMouseCursors.resizeUpLeftDownRight,
+        sinistra: 0,
+        alto: 0,
+        larghezza: 10,
+        altezza: 10,
+      ),
+      _bordo(
+        5,
+        SystemMouseCursors.resizeUpRightDownLeft,
+        destra: 0,
+        alto: 0,
+        larghezza: 10,
+        altezza: 10,
+      ),
+      _bordo(
+        7,
+        SystemMouseCursors.resizeUpRightDownLeft,
+        sinistra: 0,
+        basso: 0,
+        larghezza: 10,
+        altezza: 10,
+      ),
+      _bordo(
+        8,
+        SystemMouseCursors.resizeUpLeftDownRight,
+        destra: 0,
+        basso: 0,
+        larghezza: 10,
+        altezza: 10,
+      ),
+    ],
   );
 }
 

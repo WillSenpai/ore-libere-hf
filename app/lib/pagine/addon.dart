@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../elementi.dart';
+import '../fonti.dart';
 import '../src/rust/api.dart';
 import '../src/rust/stremio.dart';
 import '../stato.dart';
@@ -58,12 +59,26 @@ class _PaginaAddonState extends State<PaginaAddon> {
         addons = [
           for (final a in [...await addonsStremio(), ...suoi])
             if (a.tipi.contains(widget.tipo)) a,
+          // Catalogo integrato: senza di esso una pagina che dipende solo da
+          // addon di stream rimarrebbe vuota.
+          cinemeta,
         ];
       }
-      final addon = _addon ?? addons.firstOrNull;
+      // Il catalogo viene dalla prima fonte che ne ha uno: un addon che
+      //只提供 stream non lascia la pagina muta.
+      Addon? addon = _addon;
       var cataloghi = _cataloghi;
-      if (addon != null && cataloghi.isEmpty) {
-        cataloghi = await cataloghiStremio(addon: addon, tipo: widget.tipo);
+      if (addon == null || !addons.any((a) => a.id == addon!.id)) {
+        (addon, cataloghi) = await catalogoPrimaFonte(
+          addons,
+          tipo: widget.tipo,
+        );
+      } else if (cataloghi.isEmpty) {
+        try {
+          cataloghi = await cataloghiStremio(addon: addon, tipo: widget.tipo);
+        } catch (_) {
+          cataloghi = const [];
+        }
       }
       if (!mounted || turno != _turno) return;
       final catalogo = _catalogo ?? cataloghi.firstOrNull;
@@ -109,27 +124,27 @@ class _PaginaAddonState extends State<PaginaAddon> {
   }
 
   Future<void> _apri(VoceCanale voce) async {
-    final addon = _addon!;
     final titolo = voce.nome ?? 'Senza titolo';
-    if (widget.tipo != 'series') return _guarda(addon, voce.id, titolo);
+    if (widget.tipo != 'series') return _guarda(voce.id, titolo);
     final scelto = await showDialog<EpisodioAddon>(
       context: context,
       builder: (_) =>
-          _SceltaEpisodio(addon: addon, serie: voce.id, titolo: titolo),
+          _SceltaEpisodio(addons: _addons, serie: voce.id, titolo: titolo),
     );
     if (scelto == null || !mounted) return;
     await _guarda(
-      addon,
       scelto.id,
       '$titolo · S${scelto.stagione} E${scelto.numero}',
     );
   }
 
-  Future<void> _guarda(Addon addon, String id, String titolo) async {
+  /// Gli stream non dipendono dall'addon del catalogo: si chiedono a tutte
+  /// le fonti insieme, così nessuna pubblicazione resta senza sorgenti.
+  Future<void> _guarda(String id, String titolo) async {
     final scelto = await showDialog<SorgenteStream>(
       context: context,
       builder: (_) => _SceltaStream(
-        addon: addon,
+        addons: _addons,
         tipo: widget.tipo,
         id: id,
         titolo: titolo,
@@ -397,13 +412,13 @@ class _FinestraState<T> extends State<_Finestra<T>> {
 
 class _SceltaStream extends StatelessWidget {
   const _SceltaStream({
-    required this.addon,
+    required this.addons,
     required this.tipo,
     required this.id,
     required this.titolo,
   });
 
-  final Addon addon;
+  final List<Addon> addons;
   final String tipo;
   final String id;
   final String titolo;
@@ -417,7 +432,7 @@ class _SceltaStream extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Finestra<List<SorgenteStream>>(
     titolo: titolo,
-    leggi: () => flussiStremio(addon: addon, tipo: tipo, id: id),
+    leggi: () => flussiDaTutti(addons, tipo: tipo, id: id),
     costruisci: (flussi) {
       if (flussi.isEmpty) {
         return const Messaggio(
@@ -464,12 +479,12 @@ class _SceltaStream extends StatelessWidget {
 
 class _SceltaEpisodio extends StatefulWidget {
   const _SceltaEpisodio({
-    required this.addon,
+    required this.addons,
     required this.serie,
     required this.titolo,
   });
 
-  final Addon addon;
+  final List<Addon> addons;
   final String serie;
   final String titolo;
 
@@ -483,12 +498,12 @@ class _SceltaEpisodioState extends State<_SceltaEpisodio> {
   @override
   Widget build(BuildContext context) => _Finestra<List<EpisodioAddon>>(
     titolo: widget.titolo,
-    leggi: () => episodiStremio(addon: widget.addon, id: widget.serie),
+    leggi: () => episodiDaTutti(widget.addons, id: widget.serie),
     costruisci: (episodi) {
       if (episodi.isEmpty) {
         return const Messaggio(
           icona: Icons.tv_off_outlined,
-          testo: "L'addon non elenca gli episodi di questa serie.",
+          testo: 'Nessuna fonte elenca gli episodi di questa serie.',
         );
       }
       final stagioni = {for (final e in episodi) e.stagione};

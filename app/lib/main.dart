@@ -15,6 +15,7 @@ import 'pagine/impostazioni.dart';
 import 'pagine/libreria.dart';
 import 'pagine/player.dart';
 import 'pagine/serie_tv.dart';
+import 'pagine/trasmetti.dart';
 import 'pagine/tv.dart';
 import 'src/rust/frb_generated.dart';
 import 'stato.dart';
@@ -125,6 +126,7 @@ class _PrincipaleState extends State<Principale> {
             stato.aggiorna(forza: true),
       },
       child: Scaffold(
+        bottomNavigationBar: const BarraTrasmissione(),
         body: Row(
           children: [
             NavigationRail(

@@ -42,6 +42,19 @@ class Win32Window {
   // Passa da finestra a schermo intero e viceversa. Restituisce il nuovo stato.
   bool ToggleFullscreen();
 
+  // Riduce la finestra a un riquadro senza cornice sempre in primo piano, con
+  // le proporzioni |ratio|. |area| e' l'ultima posizione usata, vuota la prima
+  // volta. Se e' gia' un riquadro ne aggiorna solo le proporzioni.
+  bool EnterPip(double ratio, const RECT& area);
+
+  // Riporta la finestra dov'era; con |minimize| la lascia nella barra delle
+  // applicazioni.
+  void ExitPip(bool minimize);
+
+  // Sposta il riquadro col mouse, o lo ridimensiona dal bordo |edge| (WMSZ_*).
+  // Ritorna quando si lascia il pulsante.
+  void DragPip(int edge);
+
   // Show the current window. Returns true if the window was successfully shown.
   bool Show();
 
@@ -102,6 +115,15 @@ class Win32Window {
   bool fullscreen_ = false;
   LONG_PTR windowed_style_ = 0;
   WINDOWPLACEMENT windowed_placement_ = {sizeof(WINDOWPLACEMENT)};
+
+  // Stato del riquadro e della finestra da ripristinare.
+  bool pip_ = false;
+  double pip_ratio_ = 16.0 / 9.0;
+  LONG_PTR pip_style_ = 0;
+  WINDOWPLACEMENT pip_placement_ = {sizeof(WINDOWPLACEMENT)};
+
+  // Lato minimo del riquadro in pixel fisici, secondo lo schermo.
+  int MinPipWidth();
 
   // window handle for top level window.
   HWND window_handle_ = nullptr;

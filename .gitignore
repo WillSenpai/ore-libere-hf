@@ -1,0 +1,22 @@
+# Directory e file creati localmente dagli strumenti, mai nel repo
+.cargo/
+.dart-tool/
+.dartServer/
+.flutter
+.flutter_tool_state
+.gitconfig
+.rustup/
+AppData/
+Dart/
+GitHub CLI/
+Pub/
+Studio/
+
+# Output locali di prove e build
+analyze_out.txt
+cargo_out.txt
+test_out.txt
+build_log.txt
+media-server-config/
+revisioni/
+*.m3u

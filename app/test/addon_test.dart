@@ -122,10 +122,12 @@ void main() {
     expect(find.text('Titolo top a'), findsOneWidget);
   });
 
-  testWidgets('senza addon lo dice', (t) async {
+  testWidgets('senza addon basta il catalogo integrato', (t) async {
     api.addons = [];
     await apri(t, const PaginaFilm());
-    expect(find.textContaining('Nessun addon disponibile'), findsOneWidget);
+    // Il catalogo di Cinemeta è sempre disponibile: senza addon configurati
+    // la pagina mostra comunque dei titoli invece di rimanere muta.
+    expect(find.text('Titolo top cinemeta'), findsOneWidget);
   });
 
   testWidgets('un catalogo lento non copre quello scelto dopo', (t) async {
