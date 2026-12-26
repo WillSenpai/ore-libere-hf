@@ -21,9 +21,11 @@ Future<List<SorgenteStream>> flussiDaTutti(
 }) async {
   final risultati = await Future.wait([
     for (final a in addons)
-      flussiStremio(addon: a, tipo: tipo, id: id).catchError(
-        (_) => const <SorgenteStream>[],
-      ),
+      flussiStremio(
+        addon: a,
+        tipo: tipo,
+        id: id,
+      ).catchError((_) => const <SorgenteStream>[]),
   ]);
   final visti = <String>{};
   final tutti = <SorgenteStream>[];

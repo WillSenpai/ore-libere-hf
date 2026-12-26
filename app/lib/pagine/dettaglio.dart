@@ -5,8 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../elementi.dart';
+import '../fonti.dart';
+import '../src/rust/api.dart';
 import '../src/rust/modelli.dart';
+import '../src/rust/stremio.dart';
 import '../stato.dart';
+import 'addon.dart';
 import 'libreria.dart';
 import 'player.dart';
 
@@ -51,12 +55,47 @@ class PaginaDettaglio extends StatelessWidget {
   );
 }
 
-class _Scheda extends StatelessWidget {
+class _Scheda extends StatefulWidget {
   const _Scheda(this.d, this.video, this.inLista);
 
   final Dettaglio d;
   final List<Video> video;
   final bool inLista;
+
+  @override
+  State<_Scheda> createState() => _SchedaState();
+}
+
+class _SchedaState extends State<_Scheda> {
+  Dettaglio get d => widget.d;
+  List<Video> get video => widget.video;
+  bool get inLista => widget.inLista;
+
+  /// Disponibilità tramite addon: null mentre si verifica, true se esiste
+  /// una sorgente, false se non c'è. Da falsi il pulsante "Guarda" diventa
+  /// "In arrivo".
+  bool? _disponibile;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _controllaAddon());
+  }
+
+  Future<void> _controllaAddon() async {
+    final id = d.imdbId;
+    if (id == null || id.isEmpty) return;
+    try {
+      final ambito = Ambito.di(context);
+      final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
+      final disponibile = d.titolo.tipo == Tipo.film
+          ? (await flussiDaTutti(addons, tipo: 'movie', id: id)).isNotEmpty
+          : (await episodiDaTutti(addons, id: id)).isNotEmpty;
+      if (mounted) setState(() => _disponibile = disponibile);
+    } catch (_) {
+      if (mounted) setState(() => _disponibile = false);
+    }
+  }
 
   /// Cosa parte con "Riproduci": l'interrotto, il primo non visto o il primo.
   Video? get _prossimo {
@@ -194,6 +233,33 @@ class _Scheda extends StatelessWidget {
                               icon: Icon(inLista ? Icons.check : Icons.add),
                               label: const Text('Da vedere'),
                             ),
+                            if (d.imdbId != null && d.imdbId!.isNotEmpty)
+                              OutlinedButton.icon(
+                                key: const Key('addon'),
+                                onPressed: _disponibile == false
+                                    ? null
+                                    : () => apriVoceAddon(
+                                        context,
+                                        tipo: t.tipo == Tipo.film
+                                            ? 'movie'
+                                            : 'series',
+                                        voce: VoceCanale(
+                                          id: d.imdbId!,
+                                          nome: t.titolo,
+                                          generi: const [],
+                                        ),
+                                      ),
+                                icon: Icon(
+                                  _disponibile == false
+                                      ? Icons.schedule_outlined
+                                      : Icons.smart_display_outlined,
+                                ),
+                                label: Text(
+                                  _disponibile == false
+                                      ? 'In arrivo'
+                                      : 'Guarda',
+                                ),
+                              ),
                             if (d.trailer != null)
                               OutlinedButton.icon(
                                 onPressed: () => launchUrl(

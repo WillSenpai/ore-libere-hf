@@ -266,8 +266,8 @@ class _RiquadroState extends State<Riquadro> {
 class Locandina extends StatelessWidget {
   const Locandina(this.titolo, {super.key, this.onTap});
 
-  static const larghezza = 156.0;
-  static const altezza = 280.0;
+  static const larghezza = 140.0;
+  static const altezza = 245.0;
 
   final Titolo titolo;
   final VoidCallback? onTap;

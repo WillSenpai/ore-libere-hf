@@ -113,12 +113,22 @@ class MotoreVideo {
   }
 
   /// [percento] serve quando la durata del file non è ancora nota.
-  Future<void> apri(String sorgente, {Duration? da, double? percento}) async {
+  /// [intestazioni] accompagna la richiesta quando lo stream la pretende.
+  Future<void> apri(
+    String sorgente, {
+    Duration? da,
+    double? percento,
+    Map<String, String>? intestazioni,
+  }) async {
     _percento = da == null ? percento : null;
     // media_kit risolve i percorsi relativi rispetto alla cartella temporanea.
     final file = File(sorgente);
     await player.open(
-      Media(file.existsSync() ? file.absolute.path : sorgente, start: da),
+      Media(
+        file.existsSync() ? file.absolute.path : sorgente,
+        start: da,
+        httpHeaders: intestazioni,
+      ),
     );
   }
 

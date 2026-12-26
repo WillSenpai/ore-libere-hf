@@ -42,7 +42,13 @@ class _Finta implements CoreApi {
     richieste.add('$tipo/$catalogo/${addon.id}');
     if (rotto) throw 'addon spento';
     if (catalogo == 'top' && lento != null) return lento!.future;
-    return [VoceCanale(id: 'tt1', nome: 'Titolo $catalogo ${addon.id}')];
+    return [
+      VoceCanale(
+        id: 'tt1',
+        nome: 'Titolo $catalogo ${addon.id}',
+        generi: const [],
+      ),
+    ];
   }
 
   @override
@@ -115,7 +121,7 @@ void main() {
   testWidgets('un errore si vede, e si può riprovare', (t) async {
     api.rotto = true;
     await apri(t, const PaginaFilm());
-    expect(find.text('addon spento'), findsOneWidget);
+    expect(find.textContaining('addon spento'), findsOneWidget);
     api.rotto = false;
     await t.tap(find.text('Riprova'));
     await t.pumpAndSettle();
@@ -130,32 +136,34 @@ void main() {
     expect(find.text('Titolo top cinemeta'), findsOneWidget);
   });
 
-  testWidgets('un catalogo lento non copre quello scelto dopo', (t) async {
+  testWidgets('tutti i cataloghi si caricano insieme', (t) async {
     final lento = api.lento = Completer();
     await t.pumpWidget(app(const PaginaFilm()));
     await t.pump();
     await t.pump();
-    await t.tap(find.text('Novità'));
+    // Finche un catalogo e lento la griglia aspetta: niente mezze liste.
+    expect(find.byType(CircularProgressIndicator), findsWidgets);
+    expect(find.text('Titolo top a'), findsNothing);
+    lento.complete(const [VoceCanale(id: 'x', nome: 'Vecchio', generi: [])]);
     await t.pumpAndSettle();
-    lento.complete(const [VoceCanale(id: 'x', nome: 'Vecchio')]);
-    await t.pumpAndSettle();
+    // Il catalogo lento ('top') consegna finalmente 'Vecchio'; il catalogo
+    // veloce 'nuovi' mostra intanto 'Titolo nuovi a'.
+    expect(find.text('Vecchio'), findsOneWidget);
     expect(find.text('Titolo nuovi a'), findsOneWidget);
-    expect(find.text('Vecchio'), findsNothing);
   });
 
-  testWidgets('si può cambiare addon', (t) async {
+  testWidgets('i doppioni tra addon si scartano', (t) async {
     api.addons = [
       _addon('a', ['movie']),
       _addon('b', ['movie']),
       _addon('c', ['tv']),
     ];
     await apri(t, const PaginaFilm());
-    await t.tap(find.text('Addon a'));
-    await t.pumpAndSettle();
-    expect(find.text('Addon c'), findsNothing);
-    await t.tap(find.text('Addon b').last);
-    await t.pumpAndSettle();
-    expect(find.text('Titolo top b'), findsOneWidget);
+    // 'a' ed 'b' elencano lo stesso titolo (stesso id tt1): conta uno.
+    expect(find.text('Titolo top a'), findsOneWidget);
+    expect(find.text('Titolo top b'), findsNothing);
+    // L'addon 'c' e di tipo 'tv': non compare nella pagina film.
+    expect(find.textContaining('top c'), findsNothing);
   });
 
   testWidgets('prima i diretti; torrent e file locali non si aprono', (
@@ -192,7 +200,7 @@ void main() {
 
   testWidgets('di una serie si scelgono stagione ed episodio', (t) async {
     await apri(t, const PaginaSerieTv());
-    expect(api.richieste, ['series/top/a']);
+    expect(api.richieste, contains('series/top/a'));
     await t.tap(find.text('Titolo top a'));
     await t.pumpAndSettle();
     expect(find.text('Primo'), findsOneWidget);

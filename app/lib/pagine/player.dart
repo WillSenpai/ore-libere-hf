@@ -66,17 +66,20 @@ Future<void> guardaCanale(
 }
 
 /// Apre un video in rete, fuori dalla libreria.
+/// [intestazioni] accompagnano la richiesta: alcune sorgenti (pagine
+/// estrattore risolte in locale) le pretendono.
 Future<void> guardaIndirizzo(
   BuildContext context,
   String indirizzo,
-  String nome,
-) => Navigator.push(
+  String nome, {
+  Map<String, String>? intestazioni,
+}) => Navigator.push(
   context,
   PageRouteBuilder<void>(
     transitionDuration: Duration.zero,
     reverseTransitionDuration: Duration.zero,
     pageBuilder: (_, _, _) => PaginaPlayer.file(
-      opzioni: Opzioni(sorgente: indirizzo),
+      opzioni: Opzioni(sorgente: indirizzo, intestazioni: intestazioni),
       nome: nome,
     ),
   ),
@@ -234,7 +237,11 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         return;
       }
       if (video == null || da != null) {
-        await motore.apri(video?.percorso ?? widget.opzioni.sorgente!, da: da);
+        await motore.apri(
+          video?.percorso ?? widget.opzioni.sorgente!,
+          da: da,
+          intestazioni: widget.opzioni.intestazioni,
+        );
       } else {
         await _apriVideo(motore, video);
       }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../elementi.dart';
 import '../src/rust/api.dart';
+import 'scoperta.dart';
 import '../src/rust/modelli.dart';
 import '../src/rust/tv.dart';
 import '../stato.dart';
@@ -45,6 +46,7 @@ class PaginaHome extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.only(top: 24, bottom: 24),
           children: [
+            const _ListeAddon(),
             if (errore != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(margine, 0, margine, 16),
@@ -82,6 +84,73 @@ class PaginaHome extends StatelessWidget {
     nome: nome,
     numero: titoli.length,
     elemento: (i) => Locandina(titoli[i]),
+  );
+}
+
+/// Le liste dei cataloghi degli addon (film e serie), con i filtri per
+/// genere, anno e piattaforma e l'ordinamento: si caricano in silenzio e
+/// spariscono se le fonti non rispondono.
+class _ListeAddon extends StatefulWidget {
+  const _ListeAddon();
+
+  @override
+  State<_ListeAddon> createState() => _ListeAddonState();
+}
+
+class _ListeAddonState extends State<_ListeAddon> {
+  List<VoceFonte> _film = const [];
+  List<VoceFonte> _serie = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _carica();
+  }
+
+  Future<void> _carica() async {
+    try {
+      final risultati = await Future.wait([
+        vociDiOgniAddon(context, 'movie'),
+        vociDiOgniAddon(context, 'series'),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _film = risultati[0];
+        _serie = risultati[1];
+      });
+    } catch (_) {
+      // Le liste degli addon sono facoltative: in errore restano nascoste.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_film.isEmpty && _serie.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_film.isNotEmpty) ...[
+          const _TitoloSezione('Film dai cataloghi'),
+          GrigliaVoci(voci: _film, tipo: 'movie'),
+        ],
+        if (_serie.isNotEmpty) ...[
+          const _TitoloSezione('Serie dai cataloghi'),
+          GrigliaVoci(voci: _serie, tipo: 'series'),
+        ],
+      ],
+    );
+  }
+}
+
+class _TitoloSezione extends StatelessWidget {
+  const _TitoloSezione(this.testo);
+
+  final String testo;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(margine, 8, margine, 4),
+    child: Text(testo, style: Theme.of(context).textTheme.titleLarge),
   );
 }
 

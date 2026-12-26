@@ -90,13 +90,19 @@ impl SorgenteStream {
     }
 }
 
-/// Una voce del catalogo di un addon: un canale TV (o un titolo).
+/// Una voce del catalogo di un addon: un film, una serie o un canale TV.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VoceCanale {
     pub id: String,
     pub nome: Option<String>,
     /// La locandina, o il logo se manca.
     pub immagine: Option<String>,
+    /// L'anno dell'opera, se l'addon lo dichiara.
+    pub anno: Option<u32>,
+    /// I generi, per i filtri della ricerca.
+    pub generi: Vec<String>,
+    /// Il voto su scala 0..10, se l'addon lo dichiara.
+    pub nota: Option<f64>,
 }
 
 /// Un catalogo che l'addon dichiara nel suo manifest.
@@ -150,6 +156,48 @@ struct MetaRaw {
     name: Option<String>,
     poster: Option<String>,
     logo: Option<String>,
+    /// Alcuni addon lo mandano come numero, altri come testo.
+    year: Option<Value>,
+    /// Un array di generi, o una stringa separata da virgole.
+    genre: Option<Value>,
+    /// Il voto può arrivare come numero o come testo ("8.1").
+    #[serde(rename = "imdbRating")]
+    imdb_rating: Option<Value>,
+}
+
+/// L'anno può arrivare come numero o come testo come "2024".
+fn anno(raw: Option<Value>) -> Option<u32> {
+    let v = raw?;
+    if let Some(n) = v.as_u64() {
+        return u32::try_from(n).ok();
+    }
+    let s = v.as_str()?.trim().to_string();
+    let cifre: String = s.chars().take_while(char::is_ascii_digit).collect();
+    cifre.parse().ok()
+}
+
+/// I generi possono arrivare come array o come testo separato da virgole.
+fn generi(raw: Option<Value>) -> Vec<String> {
+    match raw {
+        Some(Value::Array(v)) => v
+            .iter()
+            .filter_map(|g| g.as_str())
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        Some(Value::String(s)) => s
+            .split(',')
+            .map(|p| p.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Il voto può arrivare come numero o come testo ("8.1").
+fn nota(raw: Option<Value>) -> Option<f64> {
+    let v = raw?;
+    v.as_f64().or_else(|| v.as_str()?.trim().parse().ok())
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -221,6 +269,9 @@ fn voci(wire: CatalogoWire) -> Vec<VoceCanale> {
             id: m.id,
             nome: pieno(m.name),
             immagine: pieno(m.poster).or(pieno(m.logo)),
+            anno: anno(m.year),
+            generi: generi(m.genre),
+            nota: nota(m.imdb_rating),
         })
         .collect()
 }

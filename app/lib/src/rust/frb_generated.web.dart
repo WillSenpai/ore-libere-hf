@@ -63,10 +63,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Addon dco_decode_box_autoadd_addon(dynamic raw);
 
   @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
   Programma dco_decode_box_autoadd_programma(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
   Canale dco_decode_canale(dynamic raw);
@@ -165,10 +171,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
   Programma? dco_decode_opt_box_autoadd_programma(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
   Programma dco_decode_programma(dynamic raw);
@@ -246,10 +258,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Addon sse_decode_box_autoadd_addon(SseDeserializer deserializer);
 
   @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   Programma sse_decode_box_autoadd_programma(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   Canale sse_decode_canale(SseDeserializer deserializer);
@@ -358,10 +376,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   Programma? sse_decode_opt_box_autoadd_programma(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
   Programma sse_decode_programma(SseDeserializer deserializer);
@@ -442,6 +466,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_box_autoadd_addon(Addon self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_i_64(
     PlatformInt64 self,
     SseSerializer serializer,
@@ -452,6 +479,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
     Programma self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_canale(Canale self, SseSerializer serializer);
@@ -574,6 +604,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_i_64(
     PlatformInt64? self,
     SseSerializer serializer,
@@ -584,6 +617,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
     Programma? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
   void sse_encode_programma(Programma self, SseSerializer serializer);

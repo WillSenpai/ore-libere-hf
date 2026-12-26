@@ -15,11 +15,16 @@ class Opzioni {
     this.rapporto,
     this.dopo = const Duration(seconds: 8),
     this.mpv = const {},
+    this.intestazioni,
   });
 
   /// Assente se decide l'impostazione dell'utente.
   final Motore? motore;
   final String? sorgente;
+
+  /// Intestazioni che accompagnano la richiesta di [sorgente]; null per i
+  /// file locali e gli stream che non le pretendono.
+  final Map<String, String>? intestazioni;
 
   /// Se presente, scrive qui le metriche dopo [dopo].
   final String? rapporto;

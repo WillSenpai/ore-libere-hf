@@ -1,0 +1,404 @@
+// Scoperta: voci dei cataloghi degli addon, con filtri e ordinamento.
+//
+// Le pagine Home e Cerca usano queste funzioni per mostrare i film e le
+// serie che si possono aprire con gli addon (tipo ToastFlix) senza dover
+// passare dalla pagina degli addon.
+
+import 'package:material_ui/material_ui.dart';
+
+import '../elementi.dart';
+import '../fonti.dart';
+import '../src/rust/api.dart';
+import '../src/rust/stremio.dart';
+import '../stato.dart';
+import 'addon.dart';
+
+/// Gli addon da usare per [tipo]: quelli integrati, quelli salvati dal
+/// codice e quelli salvati nelle preferenze dell'utente.
+Future<List<Addon>> addonsPerTipo(BuildContext context, String tipo) async {
+  final ambito = Ambito.di(context);
+  final integrati = await addonsStremio();
+  return [
+    for (final a in [...integrati, ...ambito.preferenze.addon, cinemeta])
+      if (a.tipi.contains(tipo)) a,
+  ];
+}
+
+/// Una voce del catalogo insieme all'addon che l'ha fornita, cosi i filtri
+/// (per piattaforma) e le etichette hanno qualcosa in piu del titolo.
+class VoceFonte {
+  const VoceFonte(this.voce, this.fonte);
+
+  final VoceCanale voce;
+
+  /// L'addon che ha fornito la voce: il suo nome o, se assente, il suo id.
+  final String fonte;
+}
+
+/// Le voci del catalogo della prima fonte che ne ha uno per [tipo].
+Future<List<VoceFonte>> vociAddon(BuildContext context, String tipo) async {
+  try {
+    final addons = await addonsPerTipo(context, tipo);
+    final (addon, cataloghi) = await catalogoPrimaFonte(addons, tipo: tipo);
+    if (addon == null || cataloghi.isEmpty) return const [];
+    final voci = await canaliStremio(
+      addon: addon,
+      tipo: tipo,
+      catalogo: cataloghi.first.id,
+    );
+    final etichetta = addon.nome;
+    return [for (final v in voci) VoceFonte(v, etichetta)];
+  } catch (_) {
+    return const [];
+  }
+}
+
+/// Le voci di tutti i cataloghi di ogni addon che ha un catalogo per [tipo],
+/// etichettate con il servizio che rappresentano (Netflix, Prime Video, ecc.)
+/// o, quando il catalogo non e di un servizio, con il nome del catalogo:
+/// cosi il filtro per piattaforma elenca i servizi, non gli addon.
+Future<List<VoceFonte>> vociDiOgniAddon(
+  BuildContext context,
+  String tipo,
+) async {
+  final addons = await addonsPerTipo(context, tipo);
+  final uscite = <Future<List<VoceFonte>>>[];
+  final errori = <Object>[];
+  for (final addon in addons) {
+    uscite.add(() async {
+      try {
+        final cataloghi = await cataloghiStremio(addon: addon, tipo: tipo);
+        if (cataloghi.isEmpty) return const <VoceFonte>[];
+        // Ogni catalogo e un servizio (Netflix, Prime Video, ecc.): si
+        // caricano tutti in parallelo e ogni voce prende il nome del
+        // catalogo come "piattaforma", cosi il filtro elenca i servizi.
+        final perCatalogo = await Future.wait([
+          for (final c in cataloghi)
+            () async {
+              try {
+                final voci = await canaliStremio(
+                  addon: addon,
+                  tipo: tipo,
+                  catalogo: c.id,
+                );
+                // Il filtro per piattaforma mostra il servizio (Netflix,
+                // Prime Video, ecc.), non il nome completo del catalogo.
+                final servizio = servizioDiCatalogo(c.nome);
+                final etichetta =
+                    servizio ?? (c.nome.isEmpty ? addon.nome : c.nome);
+                return [for (final v in voci) VoceFonte(v, etichetta)];
+              } catch (e) {
+                errori.add(e);
+                return const <VoceFonte>[];
+              }
+            }(),
+        ]);
+        return [for (final gruppo in perCatalogo) ...gruppo];
+      } catch (e) {
+        errori.add(e);
+        return const <VoceFonte>[];
+      }
+    }());
+  }
+  final risultati = await Future.wait(uscite);
+  // Se almeno un catalogo ha risposto, i fallimenti degli altri restano
+  // silenziosi; se pero TUTTO ha fallito, l'errore si vede.
+  if (errori.isNotEmpty && risultati.every((r) => r.isEmpty)) {
+    throw errori.first;
+  }
+  // Lo stesso titolo può comparire in piu cataloghi (Netflix, HBO Max e
+  // Disney+ elencano la stessa serie): si tiene solo la prima voce.
+  // La chiave e l'id canonico (tt…) quando l'addon lo dichiara, altrimenti
+  // il titolo normalizzato con l'anno.
+  final visti = <String>{};
+  return [
+    for (final futura in risultati)
+      for (final v in futura)
+        if (visti.add(_chiaveDoppione(v))) v,
+  ];
+}
+
+/// Chiave per scartare i doppioni: l'id canonico (tt…) se l'addon lo usa,
+/// altrimenti il titolo normalizzato con l'anno, cosi lo stesso opera
+/// comparso in due cataloghi conta una sola volta.
+String _chiaveDoppione(VoceFonte v) {
+  final id = v.voce.id.toLowerCase();
+  final imdb = RegExp(r'tt\d+').firstMatch(id);
+  if (imdb != null) return 'id:${imdb[0]}';
+  final nome = (v.voce.nome ?? '').toLowerCase();
+  final pulito = nome.replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+  if (pulito.isEmpty) return 'nome:$id';
+  return 'titolo:$pulito|${v.voce.anno ?? ''}';
+}
+
+/// Applica testo, genere, anno, piattaforma e ordinamento alle voci.
+List<VoceFonte> filtraVoci(
+  List<VoceFonte> voci, {
+  String testo = '',
+  String genere = '',
+  String anno = '',
+  String piattaforma = '',
+  String ordinamento = 'nessuno',
+}) {
+  final needle = testo.trim().toLowerCase();
+  var uscite = <VoceFonte>[
+    for (final v in voci)
+      if (needle.isEmpty || (v.voce.nome ?? '').toLowerCase().contains(needle))
+        if (genere.isEmpty ||
+            v.voce.generi.any(
+              (g) => g.toLowerCase().contains(genere.toLowerCase()),
+            ))
+          if (anno.isEmpty || v.voce.anno?.toString() == anno)
+            if (piattaforma.isEmpty || v.fonte == piattaforma) v,
+  ];
+  switch (ordinamento) {
+    case 'titolo':
+      uscite = [...uscite]
+        ..sort((a, b) => (a.voce.nome ?? '').compareTo(b.voce.nome ?? ''));
+    case 'anno':
+    case 'anno-desc':
+      uscite = [...uscite]
+        ..sort((a, b) => (b.voce.anno ?? 0).compareTo(a.voce.anno ?? 0));
+    case 'anno-asc':
+      uscite = [
+        ...uscite,
+      ]..sort((a, b) => (a.voce.anno ?? 99999).compareTo(b.voce.anno ?? 99999));
+    case 'valutazione':
+      uscite = [...uscite]
+        ..sort((a, b) => (b.voce.nota ?? 0).compareTo(a.voce.nota ?? 0));
+  }
+  return uscite;
+}
+
+/// I generi presenti, in ordine alfabetico: per il menu a tendina dei filtri.
+List<String> generiDi(List<VoceFonte> voci) {
+  final seen = <String>{};
+  for (final v in voci) {
+    for (final g in v.voce.generi) {
+      if (g.isNotEmpty) seen.add(g);
+    }
+  }
+  final lista = seen.toList()..sort();
+  return lista;
+}
+
+/// Gli anni presenti, dal piu recente al piu vecchio.
+List<String> anniDi(List<VoceFonte> voci) {
+  final seen = <String>{};
+  for (final v in voci) {
+    final a = v.voce.anno;
+    if (a != null) seen.add('$a');
+  }
+  final lista = seen.toList()..sort((a, b) => b.compareTo(a));
+  return lista;
+}
+
+/// I servizi streaming riconosciuti nei nomi dei cataloghi, dal piu breve
+/// al piu lungo cosi i nomi composti ("Prime Video") non vengono troncati
+/// da uno piu corto ("Prime").
+const _serviziNoti = [
+  'Amazon Prime Video',
+  'Prime Video',
+  'Paramount+',
+  'Crunchyroll',
+  'Apple TV+',
+  'Netflix',
+  'Disney+',
+  'HBO Max',
+  'Now',
+  'Prime',
+];
+
+/// Il servizio di streaming che un catalogo rappresenta, o null se non ne
+/// rappresenta uno: dal nome del catalogo (es. "Netflix • Movies") si prende
+/// il servizio noto che contiene, cosi il filtro per piattaforma elenca i
+/// servizi (Netflix, Prime Video, ecc.) e non i singoli cataloghi.
+String? servizioDiCatalogo(String nomeCatalogo) {
+  final basso = nomeCatalogo.toLowerCase();
+  for (final s in _serviziNoti) {
+    if (basso.contains(s.toLowerCase())) return s;
+  }
+  return null;
+}
+
+/// Le piattaforme presenti, in ordine alfabetico: i cataloghi di un servizio
+/// (es. "Netflix • Movies" e "Netflix • Series") confluiscono sotto il
+/// servizio unico, cosi il filtro mostra Netflix, Prime Video, ecc.
+List<String> piattaformeDi(List<VoceFonte> voci) {
+  final seen = <String>{};
+  for (final v in voci) {
+    if (v.fonte.isEmpty) continue;
+    seen.add(servizioDiCatalogo(v.fonte) ?? v.fonte);
+  }
+  final lista = seen.toList()..sort();
+  return lista;
+}
+
+/// Applica i filtri alle voci e le mostra in una griglia scorrevole.
+///
+/// [leggi] restituisce le voci grezze; i filtri e l'ordinamento si applicano
+/// qui, cosi tutte le pagine che la usano condividono lo stesso comportamento.
+class GrigliaVoci extends StatefulWidget {
+  const GrigliaVoci({
+    super.key,
+    required this.voci,
+    required this.tipo,
+    this.testo = '',
+    this.altezza = 0,
+  });
+
+  final List<VoceFonte> voci;
+  final String tipo;
+  final String testo;
+
+  /// Spazio riservato in piu sopra la griglia, per i filtri della pagina.
+  final double altezza;
+
+  @override
+  State<GrigliaVoci> createState() => _GrigliaVociState();
+}
+
+class _GrigliaVociState extends State<GrigliaVoci> {
+  String genere = '';
+  String anno = '';
+  String piattaforma = '';
+  String ordinamento = 'nessuno';
+
+  @override
+  Widget build(BuildContext context) {
+    final uscite = filtraVoci(
+      widget.voci,
+      testo: widget.testo,
+      genere: genere,
+      anno: anno,
+      piattaforma: piattaforma,
+      ordinamento: ordinamento,
+    );
+    if (uscite.isEmpty && widget.voci.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.voci.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              alignment: WrapAlignment.end,
+              children: [
+                _menu(
+                  'Genere',
+                  generiDi(widget.voci),
+                  genere,
+                  (v) => setState(() => genere = v),
+                ),
+                _menu('Anno', anniDi(widget.voci), anno, (v) {
+                  setState(() => anno = v);
+                }),
+                _menu(
+                  'Piattaforma',
+                  piattaformeDi(widget.voci),
+                  piattaforma,
+                  (v) => setState(() => piattaforma = v),
+                ),
+                _menu(
+                  'Ordina',
+                  const ['titolo', 'anno-desc', 'anno-asc', 'valutazione'],
+                  ordinamento,
+                  (v) => setState(() => ordinamento = v),
+                  etichette: {
+                    'titolo': 'Titolo (A-Z)',
+                    'anno-desc': 'Più recente',
+                    'anno-asc': 'Meno recente',
+                    'valutazione': 'Valutazione',
+                  },
+                ),
+              ],
+            ),
+          ),
+        if (uscite.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('Nessun titolo con questi filtri.'),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Le tessere restano strette (al piu 150 logici di larghezza)
+              // cosi in una riga entrano piu copertine e non riempiono lo schermo.
+              final colonne = (constraints.maxWidth / 150).ceil().clamp(2, 12);
+              return GridView.count(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                crossAxisCount: colonne,
+                childAspectRatio: 0.66,
+                mainAxisSpacing: 20,
+                crossAxisSpacing: 16,
+                children: [
+                  for (final v in uscite) VoceAddonCard(v, tipo: widget.tipo),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _menu(
+    String etichetta,
+    List<String> valori,
+    String scelto,
+    ValueChanged<String> alCambio, {
+    Map<String, String> etichette = const {},
+  }) {
+    if (valori.isEmpty) return const SizedBox.shrink();
+    return DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        hint: Text(etichetta),
+        value: valori.contains(scelto) ? scelto : null,
+        isDense: true,
+        items: [
+          for (final v in valori)
+            DropdownMenuItem(value: v, child: Text(etichette[v] ?? v)),
+        ],
+        onChanged: (v) => alCambio(v ?? ''),
+      ),
+    );
+  }
+}
+
+/// La scheda di una voce del catalogo: la locandina con il titolo, che si
+/// apre sul player come ogni altro titolo.
+class VoceAddonCard extends StatelessWidget {
+  const VoceAddonCard(this.voce, {super.key, required this.tipo});
+
+  final VoceFonte voce;
+  final String tipo;
+
+  @override
+  Widget build(BuildContext context) {
+    final indirizzo = voce.voce.immagine;
+    final segnaposto = ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: Icon(
+          tipo == 'series' ? Icons.tv_outlined : Icons.movie_outlined,
+          size: 48,
+        ),
+      ),
+    );
+    return Riquadro(
+      titolo: voce.voce.nome ?? 'Senza titolo',
+      immagine: indirizzo == null || indirizzo.isEmpty
+          ? segnaposto
+          : Image.network(
+              indirizzo,
+              fit: BoxFit.cover,
+              cacheWidth: 400,
+              errorBuilder: (_, _, _) => segnaposto,
+            ),
+      onTap: () => apriVoceAddon(context, tipo: tipo, voce: voce.voce),
+    );
+  }
+}

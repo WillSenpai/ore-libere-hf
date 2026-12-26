@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../elementi.dart';
+import '../estrattore.dart' show FlussoEstratto, risolviPagina;
 import '../fonti.dart';
 import '../src/rust/api.dart';
 import '../src/rust/stremio.dart';
 import '../stato.dart';
 import 'player.dart';
+import 'scoperta.dart';
 
 /// I cataloghi degli addon Stremio per un tipo di titolo.
 class PaginaAddon extends StatefulWidget {
@@ -27,222 +29,43 @@ class PaginaAddon extends StatefulWidget {
 }
 
 class _PaginaAddonState extends State<PaginaAddon> {
-  List<Addon> _addons = const [];
-  List<CatalogoAddon> _cataloghi = const [];
-  List<VoceCanale> _voci = const [];
-  Addon? _addon;
-  CatalogoAddon? _catalogo;
-  Object? _errore;
-  bool _attesa = true;
+  late Future<List<VoceFonte>> _voci = _leggi();
 
-  /// Chi arriva dopo aver cambiato scelta non deve coprire quella nuova.
-  int _turno = 0;
+  /// I cataloghi di tutti gli addon, fusi insieme e senza doppioni
+  /// ([vociDiOgniAddon] li scarta a monte). La griglia usa gli stessi
+  /// filtri delle altre pagine: niente selezione di addon o catalogo.
+  Future<List<VoceFonte>> _leggi() => vociDiOgniAddon(context, widget.tipo);
 
   @override
-  void initState() {
-    super.initState();
-    _carica();
-  }
-
-  /// Legge ciò che manca: gli addon, i cataloghi, le voci.
-  Future<void> _carica() async {
-    final turno = ++_turno;
-    final suoi = Ambito.di(context).preferenze.addon;
-    setState(() {
-      _attesa = true;
-      _errore = null;
-      _voci = const [];
-    });
-    try {
-      var addons = _addons;
-      if (addons.isEmpty) {
-        addons = [
-          for (final a in [...await addonsStremio(), ...suoi])
-            if (a.tipi.contains(widget.tipo)) a,
-          // Catalogo integrato: senza di esso una pagina che dipende solo da
-          // addon di stream rimarrebbe vuota.
-          cinemeta,
-        ];
+  Widget build(BuildContext context) => FutureBuilder<List<VoceFonte>>(
+    future: _voci,
+    builder: (context, s) {
+      if (s.connectionState != ConnectionState.done) {
+        return const Center(child: CircularProgressIndicator());
       }
-      // Il catalogo viene dalla prima fonte che ne ha uno: un addon che
-      //只提供 stream non lascia la pagina muta.
-      Addon? addon = _addon;
-      var cataloghi = _cataloghi;
-      if (addon == null || !addons.any((a) => a.id == addon!.id)) {
-        (addon, cataloghi) = await catalogoPrimaFonte(
-          addons,
-          tipo: widget.tipo,
-        );
-      } else if (cataloghi.isEmpty) {
-        try {
-          cataloghi = await cataloghiStremio(addon: addon, tipo: widget.tipo);
-        } catch (_) {
-          cataloghi = const [];
-        }
-      }
-      if (!mounted || turno != _turno) return;
-      final catalogo = _catalogo ?? cataloghi.firstOrNull;
-      setState(() {
-        _addons = addons;
-        _addon = addon;
-        _cataloghi = cataloghi;
-        _catalogo = catalogo;
-      });
-      final voci = addon == null || catalogo == null
-          ? const <VoceCanale>[]
-          : await canaliStremio(
-              addon: addon,
-              tipo: widget.tipo,
-              catalogo: catalogo.id,
-            );
-      if (!mounted || turno != _turno) return;
-      setState(() {
-        _voci = voci;
-        _attesa = false;
-      });
-    } catch (e) {
-      if (!mounted || turno != _turno) return;
-      setState(() {
-        _errore = e;
-        _attesa = false;
-      });
-    }
-  }
-
-  void _scegliAddon(Addon? addon) {
-    if (addon == null || addon.id == _addon?.id) return;
-    _addon = addon;
-    _cataloghi = const [];
-    _catalogo = null;
-    _carica();
-  }
-
-  void _scegliCatalogo(CatalogoAddon catalogo) {
-    if (catalogo.id == _catalogo?.id) return;
-    _catalogo = catalogo;
-    _carica();
-  }
-
-  Future<void> _apri(VoceCanale voce) async {
-    final titolo = voce.nome ?? 'Senza titolo';
-    if (widget.tipo != 'series') return _guarda(voce.id, titolo);
-    final scelto = await showDialog<EpisodioAddon>(
-      context: context,
-      builder: (_) =>
-          _SceltaEpisodio(addons: _addons, serie: voce.id, titolo: titolo),
-    );
-    if (scelto == null || !mounted) return;
-    await _guarda(
-      scelto.id,
-      '$titolo · S${scelto.stagione} E${scelto.numero}',
-    );
-  }
-
-  /// Gli stream non dipendono dall'addon del catalogo: si chiedono a tutte
-  /// le fonti insieme, così nessuna pubblicazione resta senza sorgenti.
-  Future<void> _guarda(String id, String titolo) async {
-    final scelto = await showDialog<SorgenteStream>(
-      context: context,
-      builder: (_) => _SceltaStream(
-        addons: _addons,
-        tipo: widget.tipo,
-        id: id,
-        titolo: titolo,
-      ),
-    );
-    if (scelto == null || !mounted) return;
-    if (_web(scelto.url)) {
-      await guardaIndirizzo(context, scelto.url!, titolo);
-    } else {
-      await launchUrl(Uri.parse(scelto.externalUrl!));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (_addons.length > 1 || _cataloghi.length > 1)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(margine, 16, margine, 0),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (_addons.length > 1)
-                DropdownButton<Addon>(
-                  value: _addon,
-                  onChanged: _scegliAddon,
-                  items: [
-                    for (final a in _addons)
-                      DropdownMenuItem(value: a, child: Text(a.nome)),
-                  ],
-                ),
-              if (_cataloghi.length > 1)
-                for (final c in _cataloghi)
-                  ChoiceChip(
-                    label: Text(c.nome),
-                    selected: c.id == _catalogo?.id,
-                    onSelected: (_) => _scegliCatalogo(c),
-                  ),
-            ],
+      final voci = s.data ?? const <VoceFonte>[];
+      if (s.hasError || voci.isEmpty) {
+        return Messaggio(
+          icona: s.hasError ? Icons.cloud_off : widget.icona,
+          testo: s.hasError
+              ? 'Impossibile leggere i cataloghi.\n${s.error}'
+              : 'Nessun contenuto per ${widget.plurale}.\n'
+                    'Aggiungi un addon dalle Impostazioni: il suo catalogo '
+                    'comparira qui.',
+          azione: FilledButton.tonalIcon(
+            onPressed: () => setState(() {
+              _voci = _leggi();
+            }),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Riprova'),
           ),
-        ),
-      Expanded(child: _contenuto()),
-    ],
+        );
+      }
+      return SingleChildScrollView(
+        child: GrigliaVoci(voci: voci, tipo: widget.tipo),
+      );
+    },
   );
-
-  Widget _contenuto() {
-    if (_attesa) return const Center(child: CircularProgressIndicator());
-    if (_errore == null && _addons.isEmpty) {
-      return Messaggio(
-        icona: widget.icona,
-        testo:
-            'Nessun addon disponibile per ${widget.plurale}.\n'
-            'Puoi aggiungerne uno dalle Impostazioni.',
-      );
-    }
-    if (_errore != null || _voci.isEmpty) {
-      return Messaggio(
-        icona: _errore == null ? widget.icona : Icons.cloud_off,
-        testo: _errore == null
-            ? 'Nessun contenuto da ${_addon!.nome}.'
-            : '$_errore',
-        azione: FilledButton(onPressed: _carica, child: const Text('Riprova')),
-      );
-    }
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(margine, 16, margine, margine),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: Locandina.larghezza + 20,
-        mainAxisExtent: Locandina.altezza,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 20,
-      ),
-      itemCount: _voci.length,
-      itemBuilder: (_, i) => Riquadro(
-        titolo: _voci[i].nome ?? 'Senza titolo',
-        immagine: _immagine(_voci[i].immagine),
-        onTap: () => _apri(_voci[i]),
-      ),
-    );
-  }
-
-  Widget _immagine(String? indirizzo) {
-    final segnaposto = ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Center(child: Icon(widget.icona, size: 48)),
-    );
-    return _web(indirizzo)
-        ? Image.network(
-            indirizzo!,
-            fit: BoxFit.cover,
-            cacheWidth: 400,
-            errorBuilder: (_, _, _) => segnaposto,
-          )
-        : segnaposto;
-  }
 }
 
 /// Gli addon dell'utente, nelle impostazioni.
@@ -346,12 +169,92 @@ class _SezioneAddonState extends State<SezioneAddon> {
   }
 }
 
+/// Apre una voce dei cataloghi degli addon dalle pagine Home, Cerca o
+/// Scoperta: gli stream non dipendono dall'addon del catalogo, si chiedono
+/// a tutte le fonti insieme, come fa la pagina degli addon.
+Future<void> apriVoceAddon(
+  BuildContext context, {
+  required String tipo,
+  required VoceCanale voce,
+}) async {
+  final ambito = Ambito.di(context);
+  final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
+  if (!context.mounted) return;
+  final titolo = voce.nome ?? 'Senza titolo';
+  if (tipo != 'series') {
+    await _guardaVoce(context, addons, tipo, voce.id, titolo);
+    return;
+  }
+  final scelto = await showDialog<EpisodioAddon>(
+    context: context,
+    builder: (_) =>
+        _SceltaEpisodio(addons: addons, serie: voce.id, titolo: titolo),
+  );
+  if (scelto == null || !context.mounted) return;
+  await _guardaVoce(
+    context,
+    addons,
+    tipo,
+    scelto.id,
+    '$titolo · S${scelto.stagione} E${scelto.numero}',
+  );
+}
+
+/// Come nella pagina degli addon, ma da funzione autonoma: mostra la
+/// scelta dello stream e poi apre il video.
+Future<void> _guardaVoce(
+  BuildContext context,
+  List<Addon> addons,
+  String tipo,
+  String id,
+  String titolo,
+) async {
+  final scelto = await showDialog<SorgenteStream>(
+    context: context,
+    builder: (_) =>
+        _SceltaStream(addons: addons, tipo: tipo, id: id, titolo: titolo),
+  );
+  if (scelto == null || !context.mounted) return;
+  // Le pagine estrattore non sono stream: si risolvono in locale e si
+  // passa il flusso diretto, come nella pagina degli addon.
+  final fluido =
+      await _risolvi(scelto.url) ?? await _risolvi(scelto.externalUrl);
+  if (fluido != null) {
+    if (!context.mounted) return;
+    await guardaIndirizzo(
+      context,
+      fluido.indirizzo,
+      titolo,
+      intestazioni: fluido.intestazioni,
+    );
+    return;
+  }
+  if (!context.mounted) return;
+  if (_web(scelto.url)) {
+    await guardaIndirizzo(context, scelto.url!, titolo);
+  } else {
+    await launchUrl(Uri.parse(scelto.externalUrl!));
+  }
+}
+
 /// Gli indirizzi li decide l'addon: mai file locali o altri programmi.
 bool _web(String? indirizzo) {
   final uri = indirizzo == null ? null : Uri.tryParse(indirizzo);
   return uri != null &&
       (uri.scheme == 'http' || uri.scheme == 'https') &&
       uri.host.isNotEmpty;
+}
+
+/// Tenta la risoluzione nativa di una pagina estrattore con un tetto: se
+/// l'estrattore non risponde si torna al comportamento di prima invece di
+/// lasciare l'app ferma ad aspettare.
+Future<FlussoEstratto?> _risolvi(String? url) async {
+  if (url == null) return null;
+  try {
+    return await risolviPagina(url).timeout(const Duration(seconds: 25));
+  } catch (_) {
+    return null;
+  }
 }
 
 /// Finestra che carica un elenco, con errore e nuovo tentativo.
@@ -410,6 +313,10 @@ class _FinestraState<T> extends State<_Finestra<T>> {
   );
 }
 
+/// Un flusso fornito da ToastFlix: va mostrato in cima alla scelta.
+bool _toastflix(SorgenteStream s) =>
+    '${s.addon} ${s.nome ?? ''}'.toLowerCase().contains('toastflix');
+
 class _SceltaStream extends StatelessWidget {
   const _SceltaStream({
     required this.addons,
@@ -440,9 +347,14 @@ class _SceltaStream extends StatelessWidget {
           testo: 'Nessuno stream disponibile.',
         );
       }
-      final ordinati = [
-        for (var o = 0; o < 4; o++) ...flussi.where((s) => _ordine(s) == o),
-      ];
+      // I flussi di ToastFlix stanno sempre in cima alla scelta, davanti a
+      // ogni altro flusso; a parita, vale l'ordine di giocabilita.
+      final ordinati = [...flussi]
+        ..sort((a, b) {
+          final t = (_toastflix(b) ? 1 : 0) - (_toastflix(a) ? 1 : 0);
+          if (t != 0) return t;
+          return _ordine(a).compareTo(_ordine(b));
+        });
       return ListView.builder(
         itemCount: ordinati.length,
         itemBuilder: (context, i) {

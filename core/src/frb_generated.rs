@@ -3227,6 +3227,17 @@ impl SseDecode for Option<String> {
     }
 }
 
+impl SseDecode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<f64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<i64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3243,6 +3254,17 @@ impl SseDecode for Option<crate::tv::Programma> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::tv::Programma>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u32>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -3451,10 +3473,16 @@ impl SseDecode for crate::stremio::VoceCanale {
         let mut var_id = <String>::sse_decode(deserializer);
         let mut var_nome = <Option<String>>::sse_decode(deserializer);
         let mut var_immagine = <Option<String>>::sse_decode(deserializer);
+        let mut var_anno = <Option<u32>>::sse_decode(deserializer);
+        let mut var_generi = <Vec<String>>::sse_decode(deserializer);
+        let mut var_nota = <Option<f64>>::sse_decode(deserializer);
         return crate::stremio::VoceCanale {
             id: var_id,
             nome: var_nome,
             immagine: var_immagine,
+            anno: var_anno,
+            generi: var_generi,
+            nota: var_nota,
         };
     }
 }
@@ -3998,6 +4026,9 @@ impl flutter_rust_bridge::IntoDart for crate::stremio::VoceCanale {
             self.id.into_into_dart().into_dart(),
             self.nome.into_into_dart().into_dart(),
             self.immagine.into_into_dart().into_dart(),
+            self.anno.into_into_dart().into_dart(),
+            self.generi.into_into_dart().into_dart(),
+            self.nota.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4411,6 +4442,16 @@ impl SseEncode for Option<String> {
     }
 }
 
+impl SseEncode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <f64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<i64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4427,6 +4468,16 @@ impl SseEncode for Option<crate::tv::Programma> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::tv::Programma>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u32>::sse_encode(value, serializer);
         }
     }
 }
@@ -4585,6 +4636,9 @@ impl SseEncode for crate::stremio::VoceCanale {
         <String>::sse_encode(self.id, serializer);
         <Option<String>>::sse_encode(self.nome, serializer);
         <Option<String>>::sse_encode(self.immagine, serializer);
+        <Option<u32>>::sse_encode(self.anno, serializer);
+        <Vec<String>>::sse_encode(self.generi, serializer);
+        <Option<f64>>::sse_encode(self.nota, serializer);
     }
 }
 

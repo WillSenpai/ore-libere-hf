@@ -139,7 +139,7 @@ class SorgenteStream {
           notWebReady == other.notWebReady;
 }
 
-/// Una voce del catalogo di un addon: un canale TV (o un titolo).
+/// Una voce del catalogo di un addon: un film, una serie o un canale TV.
 class VoceCanale {
   final String id;
   final String? nome;
@@ -147,10 +147,32 @@ class VoceCanale {
   /// La locandina, o il logo se manca.
   final String? immagine;
 
-  const VoceCanale({required this.id, this.nome, this.immagine});
+  /// L'anno dell'opera, se l'addon lo dichiara.
+  final int? anno;
+
+  /// I generi, per i filtri della ricerca.
+  final List<String> generi;
+
+  /// Il voto su scala 0..10, se l'addon lo dichiara.
+  final double? nota;
+
+  const VoceCanale({
+    required this.id,
+    this.nome,
+    this.immagine,
+    this.anno,
+    required this.generi,
+    this.nota,
+  });
 
   @override
-  int get hashCode => id.hashCode ^ nome.hashCode ^ immagine.hashCode;
+  int get hashCode =>
+      id.hashCode ^
+      nome.hashCode ^
+      immagine.hashCode ^
+      anno.hashCode ^
+      generi.hashCode ^
+      nota.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -159,5 +181,8 @@ class VoceCanale {
           runtimeType == other.runtimeType &&
           id == other.id &&
           nome == other.nome &&
-          immagine == other.immagine;
+          immagine == other.immagine &&
+          anno == other.anno &&
+          generi == other.generi &&
+          nota == other.nota;
 }
