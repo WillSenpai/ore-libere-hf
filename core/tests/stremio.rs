@@ -262,8 +262,10 @@ async fn catalogo_di_film_con_locandina_e_logo() {
 
 #[tokio::test]
 async fn cataloghi_del_tipo_senza_quelli_di_sola_ricerca() {
+    // Percorso proprio: la cache è condivisa fra i test dello stesso binario
+    // e due server su porte uguali non devono scambiarsi le risposte.
     let s = server(
-        "/manifest.json",
+        "/uno/manifest.json",
         r#"{"id":"x","catalogs":[
           {"type":"movie","id":"top","name":"Popolari","extra":[{"name":"skip"}]},
           {"type":"movie","id":"cerca","extra":[{"name":"search","isRequired":true}]},
@@ -272,7 +274,12 @@ async fn cataloghi_del_tipo_senza_quelli_di_sola_ricerca() {
         ]}"#,
     )
     .await;
-    let a = addon(&s, &["movie", "series"]);
+    let a = Addon::nuovo(
+        "finto",
+        "Finto",
+        &format!("{}/uno", s.uri()),
+        &["movie", "series"],
+    );
     let film = cataloghi(&a, "movie").await.unwrap();
     assert_eq!(film.len(), 1);
     assert_eq!(film[0].nome, "Popolari");
@@ -330,9 +337,12 @@ async fn indirizzi_che_non_sono_addon() {
             "{scritto}"
         );
     }
-    let s = server("/manifest.json", r#"{"name":"Solo TV","catalogs":[]}"#).await;
+    // Anche qui un percorso proprio: la cache in memoria è condivisa fra i
+    // test e non deve restituir manifests di altri server se le porte si
+    // ripetono (succede nelle CI con test in parallelo).
+    let s = server("/vuoto/manifest.json", r#"{"name":"Solo TV","catalogs":[]}"#).await;
     assert!(matches!(
-        da_indirizzo(&s.uri()).await,
+        da_indirizzo(&format!("{}/vuoto", s.uri())).await,
         Err(studio_core::Errore::AddonNonValido(_))
     ));
 }
