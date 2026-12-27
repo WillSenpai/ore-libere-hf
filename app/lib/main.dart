@@ -203,15 +203,21 @@ class _PrincipaleState extends State<Principale> {
               ],
             ),
             Expanded(
-              child: switch (_pagina) {
-                0 => const PaginaHome(),
-                1 => const PaginaCerca(),
-                2 => const PaginaFilm(),
-                3 => const PaginaSerieTv(),
-                4 => PaginaLibreria(apriImpostazioni: () => _vai(6)),
-                5 => const PaginaTv(),
-                _ => const PaginaImpostazioni(),
-              },
+              // Tutte le pagine restano vive (IndexedStack): tornando
+              // all'home i dati sono gia in memoria e non si rivede
+              // nemmeno un lampo di caricamento delle liste.
+              child: IndexedStack(
+                index: _pagina.clamp(0, 6),
+                children: [
+                  const PaginaHome(),
+                  const PaginaCerca(),
+                  const PaginaFilm(),
+                  const PaginaSerieTv(),
+                  PaginaLibreria(apriImpostazioni: () => _vai(6)),
+                  const PaginaTv(),
+                  const PaginaImpostazioni(),
+                ],
+              ),
             ),
           ],
         ),

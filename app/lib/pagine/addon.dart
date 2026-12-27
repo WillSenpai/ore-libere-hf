@@ -176,6 +176,7 @@ Future<void> apriVoceAddon(
   BuildContext context, {
   required String tipo,
   required VoceCanale voce,
+  EpisodioAddon? episodio,
 }) async {
   final ambito = Ambito.di(context);
   final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
@@ -185,11 +186,15 @@ Future<void> apriVoceAddon(
     await _guardaVoce(context, addons, tipo, voce.id, titolo);
     return;
   }
-  final scelto = await showDialog<EpisodioAddon>(
-    context: context,
-    builder: (_) =>
-        _SceltaEpisodio(addons: addons, serie: voce.id, titolo: titolo),
-  );
+  // Se l'episodio è già stato scelto (es. toccato dalla pagina dettaglio)
+  // si salta la finestra di scelta e si parte direttamente con lo stream.
+  final scelto =
+      episodio ??
+      await showDialog<EpisodioAddon>(
+        context: context,
+        builder: (_) =>
+            _SceltaEpisodio(addons: addons, serie: voce.id, titolo: titolo),
+      );
   if (scelto == null || !context.mounted) return;
   await _guardaVoce(
     context,

@@ -93,9 +93,57 @@ class _SchedaState extends State<_Scheda> {
           : (await episodiDaTutti(addons, id: id)).isNotEmpty;
       if (mounted) setState(() => _disponibile = disponibile);
     } catch (_) {
-      if (mounted) setState(() => _disponibile = false);
+      // In caso di errore (timeout, rete, addon irraggiungibile), lascia il
+      // pulsante attivo: meglio provare che bloccare.
+      // non fare nulla: _disponibile resta null e il pulsante resta "Guarda"
     }
   }
+
+  /// Riproduce un episodio tramite gli addon. L'id di un episodio Stremio
+  /// è `imdbId:stagione:episodio` e va bene così per tutte le fonti, quindi
+  /// si salta la finestra di scelta degli episodi e si chiedono subito gli
+  /// stream per quello toccato.
+  void _guardaEpisodioAddon(int stagione, int numero, String nome) async {
+    final id = d.imdbId;
+    if (id == null || id.isEmpty) return;
+    // Usa l'id autentico dell'episodio com'è restituito dagli addon, se
+    // disponibile; l'id convenzionale è solo il ripiego.
+    EpisodioAddon? trovato;
+    try {
+      final ambito = Ambito.di(context);
+      final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
+      final episodi = await episodiDaTutti(addons, id: id);
+      for (final e in episodi) {
+        if (e.stagione == stagione && e.numero == numero) {
+          trovato = e;
+          break;
+        }
+      }
+    } catch (_) {
+      // Errore di rete o addon irraggiungibile: si ripiega sull'id
+      // convenzionale più sotto.
+    }
+    if (!mounted) return;
+    // Se non trovato, usa un ID di fallback
+    final episodioDaUsare = trovato ??
+        EpisodioAddon(
+          id: '$id:$stagione:$numero',
+          titolo: nome,
+          stagione: stagione,
+          numero: numero,
+        );
+    apriVoceAddon(
+      context,
+      tipo: 'series',
+      voce: VoceCanale(id: id, nome: d.titolo.titolo, generi: const []),
+      episodio: episodioDaUsare,
+    );
+  }
+
+  /// Gli addon possono servire gli episodi? Vale anche mentre il controllo
+  /// è in corso o ha fallito: meglio provare che bloccare.
+  bool get _addonPerEpisodi =>
+      d.imdbId != null && d.imdbId!.isNotEmpty && _disponibile != false;
 
   /// Cosa parte con "Riproduci": l'interrotto, il primo non visto o il primo.
   Video? get _prossimo {
@@ -294,7 +342,11 @@ class _SchedaState extends State<_Scheda> {
           ],
         ),
         if (serie && d.stagioni.isNotEmpty)
-          _Episodi(d, video)
+          _Episodi(
+            d,
+            video,
+            suAddon: _addonPerEpisodi ? _guardaEpisodioAddon : null,
+          )
         else if (video.isNotEmpty)
           _File(video, t),
         if (d.cast.isNotEmpty)
@@ -398,10 +450,14 @@ class AzioniVideo extends StatelessWidget {
 }
 
 class _Episodi extends StatefulWidget {
-  const _Episodi(this.d, this.video);
+  const _Episodi(this.d, this.video, {this.suAddon});
 
   final Dettaglio d;
   final List<Video> video;
+
+  /// Se non null, toccare un episodio senza file locale lo fa partire
+  /// tramite gli addon.
+  final void Function(int stagione, int numero, String nome)? suAddon;
 
   @override
   State<_Episodi> createState() => _EpisodiState();
@@ -471,8 +527,9 @@ class _EpisodiState extends State<_Episodi> {
 
   Widget _episodio(BuildContext context, Episodio e) {
     final file = _file(e);
+    final viaAddon = file == null && widget.suAddon != null;
     return ListTile(
-      enabled: file != null,
+      enabled: file != null || viaAddon,
       leading: SizedBox(
         width: 100,
         height: 56,
@@ -483,10 +540,21 @@ class _EpisodiState extends State<_Episodi> {
       ),
       title: Text('${e.numero}. ${e.nome}'),
       subtitle: Text(e.trama, maxLines: 2, overflow: TextOverflow.ellipsis),
-      onTap: file == null
-          ? null
-          : () => riproduci(context, file, widget.d.titolo),
-      trailing: file == null ? null : AzioniVideo(file),
+      onTap: file != null
+          ? () => riproduci(context, file, widget.d.titolo)
+          : viaAddon
+          ? () => widget.suAddon!(_stagione, e.numero, e.nome)
+          : null,
+      trailing: file == null
+          ? (viaAddon
+                ? IconButton(
+                    tooltip: 'Guarda con un addon',
+                    icon: const Icon(Icons.smart_display_outlined),
+                    onPressed: () =>
+                        widget.suAddon!(_stagione, e.numero, e.nome),
+                  )
+                : null)
+          : AzioniVideo(file),
     );
   }
 }
