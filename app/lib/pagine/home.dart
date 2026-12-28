@@ -102,6 +102,10 @@ class _ListeAddonState extends State<_ListeAddon> {
   List<VoceFonte> _film = const [];
   List<VoceFonte> _serie = const [];
 
+  /// Il genere scelto dal menu: passa all'addon come extra `genre=`, cosi
+  /// il catalogo risponde con i titoli di quel genere e non solo i primi 100.
+  String _genere = '';
+
   @override
   void initState() {
     super.initState();
@@ -111,8 +115,8 @@ class _ListeAddonState extends State<_ListeAddon> {
   Future<void> _carica() async {
     try {
       final risultati = await Future.wait([
-        vociDiOgniAddon(context, 'movie'),
-        vociDiOgniAddon(context, 'series'),
+        vociDiOgniAddon(context, 'movie', genere: _genere),
+        vociDiOgniAddon(context, 'series', genere: _genere),
       ]);
       if (!mounted) return;
       setState(() {
@@ -124,6 +128,13 @@ class _ListeAddonState extends State<_ListeAddon> {
     }
   }
 
+  /// Il menu del genere e dentro [GrigliaVoci]: quando cambia, la pagina
+  /// ricarica i cataloghi dagli addon con il nuovo genere.
+  void _cambiaGenere(String genere) {
+    setState(() => _genere = genere);
+    _carica();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_film.isEmpty && _serie.isEmpty) return const SizedBox.shrink();
@@ -132,11 +143,21 @@ class _ListeAddonState extends State<_ListeAddon> {
       children: [
         if (_film.isNotEmpty) ...[
           const _TitoloSezione('Film dai cataloghi'),
-          GrigliaVoci(voci: _film, tipo: 'movie', righeIniziali: 2),
+          GrigliaVoci(
+            voci: _film,
+            tipo: 'movie',
+            righeIniziali: 2,
+            alCambiarGenere: _cambiaGenere,
+          ),
         ],
         if (_serie.isNotEmpty) ...[
           const _TitoloSezione('Serie dai cataloghi'),
-          GrigliaVoci(voci: _serie, tipo: 'series', righeIniziali: 2),
+          GrigliaVoci(
+            voci: _serie,
+            tipo: 'series',
+            righeIniziali: 2,
+            alCambiarGenere: _cambiaGenere,
+          ),
         ],
       ],
     );

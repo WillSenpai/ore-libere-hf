@@ -27,6 +27,10 @@ class _PaginaCercaState extends State<PaginaCerca> {
   /// sola volta: il filtro per il testo di ricerca è immediato.
   List<VoceFonte> _film = const [];
   List<VoceFonte> _serie = const [];
+
+  /// Il genere scelto dal menu: passa all'addon come extra `genre=`, cosi
+  /// il catalogo risponde con i titoli di quel genere e non solo i primi 100.
+  String _genere = '';
   bool _inCorso = false;
   String? _errore;
 
@@ -51,8 +55,8 @@ class _PaginaCercaState extends State<PaginaCerca> {
   Future<void> _caricaVociAddon() async {
     try {
       final risultati = await Future.wait([
-        vociDiOgniAddon(context, 'movie'),
-        vociDiOgniAddon(context, 'series'),
+        vociDiOgniAddon(context, 'movie', genere: _genere),
+        vociDiOgniAddon(context, 'series', genere: _genere),
       ]);
       if (!mounted) return;
       setState(() {
@@ -62,6 +66,13 @@ class _PaginaCercaState extends State<PaginaCerca> {
     } catch (_) {
       // Senza cataloghi degli addon la ricerca locale resta funzionante.
     }
+  }
+
+  /// Il menu del genere e dentro [GrigliaVoci]: quando cambia, la pagina
+  /// ricarica i cataloghi dagli addon con il nuovo genere.
+  void _cambiaGenere(String genere) {
+    setState(() => _genere = genere);
+    _caricaVociAddon();
   }
 
   /// Ogni lettera premiata riavvia la ricerca con un quarto di secondo
@@ -187,7 +198,12 @@ class _PaginaCercaState extends State<PaginaCerca> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          GrigliaVoci(voci: _film, tipo: 'movie', righeIniziali: 2),
+          GrigliaVoci(
+            voci: _film,
+            tipo: 'movie',
+            righeIniziali: 2,
+            alCambiarGenere: _cambiaGenere,
+          ),
         ],
         if (_serie.isNotEmpty) ...[
           Padding(
@@ -197,7 +213,12 @@ class _PaginaCercaState extends State<PaginaCerca> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          GrigliaVoci(voci: _serie, tipo: 'series', righeIniziali: 2),
+          GrigliaVoci(
+            voci: _serie,
+            tipo: 'series',
+            righeIniziali: 2,
+            alCambiarGenere: _cambiaGenere,
+          ),
         ],
       ],
     );

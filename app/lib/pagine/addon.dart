@@ -36,10 +36,24 @@ class PaginaAddon extends StatefulWidget {
 class _PaginaAddonState extends State<PaginaAddon> {
   late Future<List<VoceFonte>> _voci = _leggi();
 
+  /// Il genere scelto dal menu: passa all'addon come extra `genre=`, cosi
+  /// il catalogo risponde con i titoli di quel genere e non solo i primi 100.
+  String _genere = '';
+
   /// I cataloghi di tutti gli addon, fusi insieme e senza doppioni
   /// ([vociDiOgniAddon] li scarta a monte). La griglia usa gli stessi
   /// filtri delle altre pagine: niente selezione di addon o catalogo.
-  Future<List<VoceFonte>> _leggi() => vociDiOgniAddon(context, widget.tipo);
+  Future<List<VoceFonte>> _leggi() =>
+      vociDiOgniAddon(context, widget.tipo, genere: _genere);
+
+  /// Il menu del genere e dentro [GrigliaVoci]: quando cambia, la pagina
+  /// ricarica i cataloghi dagli addon con il nuovo genere.
+  void _cambiaGenere(String genere) {
+    setState(() {
+      _genere = genere;
+      _voci = _leggi();
+    });
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<VoceFonte>>(
@@ -67,7 +81,12 @@ class _PaginaAddonState extends State<PaginaAddon> {
         );
       }
       return SingleChildScrollView(
-        child: GrigliaVoci(voci: voci, tipo: widget.tipo, righeIniziali: 2),
+        child: GrigliaVoci(
+          voci: voci,
+          tipo: widget.tipo,
+          righeIniziali: 2,
+          alCambiarGenere: _cambiaGenere,
+        ),
       );
     },
   );

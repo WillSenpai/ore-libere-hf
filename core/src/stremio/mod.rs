@@ -450,8 +450,22 @@ pub async fn cataloghi(addon: &Addon, tipo: &str) -> Risultato<Vec<CatalogoAddon
 }
 
 /// Le voci di un catalogo: `tipo` e `catalogo` come nel manifest dell'addon.
-pub async fn canali(addon: &Addon, tipo: &str, catalogo: &str) -> Risultato<Vec<VoceCanale>> {
-    let url = format!("{}/catalog/{tipo}/{}.json", addon.base, encode(catalogo));
+/// `extra` è una lista di "chiave=valore" da aggiungere all'URL (es. "genre=action", "skip=100").
+pub async fn canali(
+    addon: &Addon,
+    tipo: &str,
+    catalogo: &str,
+    extra: Option<Vec<String>>,
+) -> Risultato<Vec<VoceCanale>> {
+    let mut url = format!("{}/catalog/{tipo}/{}", addon.base, encode(catalogo));
+    if let Some(extras) = extra {
+        if !extras.is_empty() {
+            let extra_str = extras.join("&");
+            url.push('/');
+            url.push_str(&extra_str);
+        }
+    }
+    url.push_str(".json");
     let wire = get_cached(&url, &CACHE_CATALOGHI, TTL_CATALOGO, &addon.nome).await?;
     Ok(voci(wire))
 }

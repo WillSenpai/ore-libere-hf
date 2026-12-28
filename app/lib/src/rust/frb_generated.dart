@@ -291,6 +291,7 @@ abstract class CoreApi extends BaseApi {
     required Addon addon,
     required String tipo,
     required String catalogo,
+    List<String>? extra,
   });
 
   Future<List<CatalogoAddon>> crateApiCataloghiStremio({
@@ -1953,6 +1954,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     required Addon addon,
     required String tipo,
     required String catalogo,
+    List<String>? extra,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -1961,6 +1963,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           sse_encode_box_autoadd_addon(addon, serializer);
           sse_encode_String(tipo, serializer);
           sse_encode_String(catalogo, serializer);
+          sse_encode_opt_list_String(extra, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -1973,7 +1976,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiCanaliStremioConstMeta,
-        argValues: [addon, tipo, catalogo],
+        argValues: [addon, tipo, catalogo, extra],
         apiImpl: this,
       ),
     );
@@ -1981,7 +1984,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
 
   TaskConstMeta get kCrateApiCanaliStremioConstMeta => const TaskConstMeta(
     debugName: "canali_stremio",
-    argNames: ["addon", "tipo", "catalogo"],
+    argNames: ["addon", "tipo", "catalogo", "extra"],
   );
 
   @override
@@ -2631,6 +2634,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  List<String>? dco_decode_opt_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_String(raw);
   }
 
   @protected
@@ -3366,6 +3375,17 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  List<String>? sse_decode_opt_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   Programma sse_decode_programma(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_titolo = sse_decode_String(deserializer);
@@ -4016,6 +4036,19 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_list_String(
+    List<String>? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_String(self, serializer);
     }
   }
 

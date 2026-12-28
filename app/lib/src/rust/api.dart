@@ -62,10 +62,12 @@ Future<List<VoceCanale>> canaliStremio({
   required Addon addon,
   required String tipo,
   required String catalogo,
+  List<String>? extra,
 }) => Core.instance.api.crateApiCanaliStremio(
   addon: addon,
   tipo: tipo,
   catalogo: catalogo,
+  extra: extra,
 );
 
 /// Gli episodi di una serie; vuoto se l'addon non li elenca.

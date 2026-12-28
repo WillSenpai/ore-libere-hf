@@ -11,6 +11,7 @@ import 'opzioni.dart';
 import 'aggiornamenti.dart';
 import 'anteprima.dart';
 import 'controllo.dart';
+import 'conversione.dart';
 import 'motore_video.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
@@ -186,6 +187,7 @@ class Stato extends ChangeNotifier {
     segnala: (video, fase, posizione, durata) =>
         unawaited(segnala(video, fase, posizione, durata)),
     sveglio: (attivo) => unawaited(MotoreVideo.restaSveglio(attivo)),
+    convertitore: Convertitore(lega: MotoreVideo.legaProcesso),
   );
 
   void usaAnteprima(bool accesa) {

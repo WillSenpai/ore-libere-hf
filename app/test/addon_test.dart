@@ -21,6 +21,10 @@ class _Finta implements CoreApi {
   Completer<List<VoceCanale>>? lento;
   final richieste = <String>[];
 
+  /// I generi che le voci finte dichiarano: servono ai test del filtro
+  /// per genere, perche il menu compare solo se ci sono generi.
+  List<String> generi = const [];
+
   @override
   Future<List<Addon>> crateApiAddonsStremio() async => addons;
 
@@ -38,15 +42,19 @@ class _Finta implements CoreApi {
     required Addon addon,
     required String tipo,
     required String catalogo,
+    List<String>? extra,
   }) async {
-    richieste.add('$tipo/$catalogo/${addon.id}');
+    richieste.add(
+      '$tipo/$catalogo/${addon.id}'
+      '${extra == null || extra.isEmpty ? '' : '?${extra.join('&')}'}',
+    );
     if (rotto) throw 'addon spento';
     if (catalogo == 'top' && lento != null) return lento!.future;
     return [
       VoceCanale(
         id: 'tt1',
         nome: 'Titolo $catalogo ${addon.id}',
-        generi: const [],
+        generi: generi,
       ),
     ];
   }
@@ -100,6 +108,7 @@ void main() {
       ..rotto = false
       ..lento = null
       ..flussi = []
+      ..generi = const []
       ..richieste.clear();
   });
 
@@ -150,6 +159,18 @@ void main() {
     // veloce 'nuovi' mostra intanto 'Titolo nuovi a'.
     expect(find.text('Vecchio'), findsOneWidget);
     expect(find.text('Titolo nuovi a'), findsOneWidget);
+  });
+
+  testWidgets("il genere scelto raggiunge l'addon come extra", (t) async {
+    api.generi = const ['Azione'];
+    await apri(t, const PaginaFilm());
+    expect(api.richieste, isNot(contains('movie/top/a?genre=Azione')));
+    await t.tap(find.byType(DropdownButton<String>).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Azione').last);
+    await t.pumpAndSettle();
+    // La pagina ha ricaricato i cataloghi passando genre= all'addon.
+    expect(api.richieste, contains('movie/top/a?genre=Azione'));
   });
 
   testWidgets('i doppioni tra addon si scartano', (t) async {

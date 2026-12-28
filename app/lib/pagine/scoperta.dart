@@ -53,15 +53,43 @@ Future<List<VoceFonte>> vociAddon(BuildContext context, String tipo) async {
   }
 }
 
+/// Le "chiave=valore" di base da appendere all'URL del catalogo come extra
+/// Stremio: `genre=` e `search=` per il filtraggio lato server (l'addon decide
+/// quali titoli risponde). Il `skip=` della paginazione NON va qui: ogni
+/// pagina e una richiesta separata (vedi [vociDiOgniAddon]), perche un addon
+/// che riceve piu skip in un colpo ne legge uno solo e ripete le prime voci.
+/// Ritorna null se non c'e niente da passare.
+List<String>? extraDaFiltri({
+  String genere = '',
+  String testo = '',
+}) {
+  final campi = <String>[];
+  if (genere.trim().isNotEmpty) {
+    campi.add('genre=${Uri.encodeComponent(genere.trim())}');
+  }
+  if (testo.trim().isNotEmpty) {
+    campi.add('search=${Uri.encodeComponent(testo.trim())}');
+  }
+  return campi.isEmpty ? null : campi;
+}
+
 /// Le voci di tutti i cataloghi di ogni addon che ha un catalogo per [tipo],
 /// etichettate con il servizio che rappresentano (Netflix, Prime Video, ecc.)
 /// o, quando il catalogo non e di un servizio, con il nome del catalogo:
 /// cosi il filtro per piattaforma elenca i servizi, non gli addon.
+/// [genere] e [testo] viaggiano all'addon come extra (genre=, search=) e
+/// [pagine] quante pagine da 100 voci scaricare: ogni pagina e una richiesta
+/// separata con il suo `skip=`, cosi i filtri locali lavorano su un catalogo
+/// completo e non solo sulle prime 100 voci.
 Future<List<VoceFonte>> vociDiOgniAddon(
   BuildContext context,
-  String tipo,
-) async {
+  String tipo, {
+  String genere = '',
+  String testo = '',
+  int pagine = 3,
+}) async {
   final addons = await addonsPerTipo(context, tipo);
+  final extraBase = extraDaFiltri(genere: genere, testo: testo);
   final uscite = <Future<List<VoceFonte>>>[];
   final errori = <Object>[];
   for (final addon in addons) {
@@ -75,22 +103,41 @@ Future<List<VoceFonte>> vociDiOgniAddon(
         final perCatalogo = await Future.wait([
           for (final c in cataloghi)
             () async {
-              try {
-                final voci = await canaliStremio(
-                  addon: addon,
-                  tipo: tipo,
-                  catalogo: c.id,
-                );
-                // Il filtro per piattaforma mostra il servizio (Netflix,
-                // Prime Video, ecc.), non il nome completo del catalogo.
-                final servizio = servizioDiCatalogo(c.nome);
-                final etichetta =
-                    servizio ?? (c.nome.isEmpty ? addon.nome : c.nome);
-                return [for (final v in voci) VoceFonte(v, etichetta)];
-              } catch (e) {
-                errori.add(e);
-                return const <VoceFonte>[];
-              }
+              // Ogni pagina e una richiesta separata con il suo URL (e quindi
+              // la sua chiave di cache in Rust): mandare piu skip in un solo
+              // colpo viene ignorato dagli addon, che ripetono le prime voci.
+              final perPagina = await Future.wait([
+                for (var p = 0; p < pagine; p++)
+                  () async {
+                    try {
+                      final campi = [...?extraBase];
+                      if (p > 0) campi.add('skip=${p * 100}');
+                      return await canaliStremio(
+                        addon: addon,
+                        tipo: tipo,
+                        catalogo: c.id,
+                        extra: campi.isEmpty ? null : campi,
+                      );
+                    } catch (e) {
+                      errori.add(e);
+                      return const <VoceCanale>[];
+                    }
+                  }(),
+              ]);
+              // Il filtro per piattaforma mostra il servizio (Netflix,
+              // Prime Video, ecc.), non il nome completo del catalogo.
+              final servizio = servizioDiCatalogo(c.nome);
+              final etichetta =
+                  servizio ?? (c.nome.isEmpty ? addon.nome : c.nome);
+              // Se un addon ignora lo skip, risponde con le stesse voci su
+              // ogni pagina: ne tengo solo la prima occorrenza.
+              final visti = <String>{};
+              return <VoceFonte>[
+                for (final pagina in perPagina)
+                  for (final v in pagina)
+                    if (visti.add(v.id.isNotEmpty ? v.id : 'nome:${v.nome}'))
+                      VoceFonte(v, etichetta),
+              ];
             }(),
         ]);
         return [for (final gruppo in perCatalogo) ...gruppo];
@@ -246,6 +293,7 @@ class GrigliaVoci extends StatefulWidget {
     this.testo = '',
     this.altezza = 0,
     this.righeIniziali,
+    this.alCambiarGenere,
   });
 
   final List<VoceFonte> voci;
@@ -259,6 +307,12 @@ class GrigliaVoci extends StatefulWidget {
   /// sotto compare il pulsante "Vedi altri", che ne aggiunge altre due alla
   /// volta: cosi la home resta leggera e scorre senza lag.
   final int? righeIniziali;
+
+  /// Se valorizzato, scegliere un genere dal menu non filtra solo la lista
+  /// gia caricata: la pagina viene avvisata e puo caricarla di nuovo dagli
+  /// addon con l'extra `genre=`, cosi il filtro lavora sul catalogo vero
+  /// (che puo avere migliaia di titoli) e non solo sulle voci in memoria.
+  final void Function(String genere)? alCambiarGenere;
 
   @override
   State<GrigliaVoci> createState() => _GrigliaVociState();
@@ -306,7 +360,11 @@ class _GrigliaVociState extends State<GrigliaVoci> {
                       'Genere',
                       generiDi(widget.voci),
                       genere,
-                      (v) => setState(() => genere = v == _tutti ? '' : v),
+                      (v) {
+                        final nuovo = v == _tutti ? '' : v;
+                        setState(() => genere = nuovo);
+                        widget.alCambiarGenere?.call(nuovo);
+                      },
                     ),
                     _menu('Anno', anniDi(widget.voci), anno, (v) {
                       setState(() => anno = v == _tutti ? '' : v);
@@ -346,12 +404,20 @@ class _GrigliaVociState extends State<GrigliaVoci> {
                     child: Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
-                        onPressed: () => setState(() {
-                          genere = '';
-                          anno = '';
-                          piattaforma = '';
-                          ordinamento = 'nessuno';
-                        }),
+                        onPressed: () {
+                          final genereAttivo = genere.isNotEmpty;
+                          setState(() {
+                            genere = '';
+                            anno = '';
+                            piattaforma = '';
+                            ordinamento = 'nessuno';
+                          });
+                          // Il genere viaggia all'addon come extra (genre=):
+                          // azzerarlo solo qui lascerebbe in memoria la lista
+                          // gia filtrata, quindi va chiesto alla pagina di
+                          // ricaricare il catalogo senza quel filtro.
+                          if (genereAttivo) widget.alCambiarGenere?.call('');
+                        },
                         icon: const Icon(Icons.filter_alt_off, size: 18),
                         label: const Text('Cancella tutti'),
                       ),

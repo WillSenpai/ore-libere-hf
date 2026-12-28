@@ -306,8 +306,9 @@ pub async fn canali_stremio(
     addon: Addon,
     tipo: String,
     catalogo: String,
+    extra: Option<Vec<String>>,
 ) -> Esito<Vec<VoceCanale>> {
-    let esito = crate::stremio::canali(&addon, &tipo, &catalogo).await;
+    let esito = crate::stremio::canali(&addon, &tipo, &catalogo, extra).await;
     esito.map_err(testo)
 }
 
