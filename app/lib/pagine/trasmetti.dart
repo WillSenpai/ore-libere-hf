@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../cast.dart';
+import '../conversione.dart';
 import '../opzioni.dart';
 import '../trasmissione.dart';
 
@@ -323,7 +324,9 @@ class _PannelloTrasmissioneState extends State<PannelloTrasmissione> {
                     [
                       tv.nome,
                       if (tv.modello.isNotEmpty) tv.modello,
-                      _t.caricamento
+                      _t.adattando
+                          ? 'Adatto il video…'
+                          : _t.caricamento
                           ? 'Caricamento…'
                           : _t.inPausa
                           ? 'In pausa'
@@ -382,6 +385,12 @@ class _PannelloTrasmissioneState extends State<PannelloTrasmissione> {
         ),
         _regolaVolume(),
         _scelte(diretta),
+        if (_t.erroreAdatta case final errore?)
+          Text(
+            errore,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: tema.colorScheme.error),
+          ),
       ],
     );
   }
@@ -453,6 +462,35 @@ class _PannelloTrasmissioneState extends State<PannelloTrasmissione> {
     return Wrap(
       alignment: WrapAlignment.center,
       children: [
+        if (_t.puoAdattare) ...[
+          _Scelta(
+            icona: Icons.fit_screen_outlined,
+            nome: 'Formato',
+            attiva: !_t.adattando,
+            voci: [
+              for (final (f, nome) in const [
+                (Formato.originale, 'Originale'),
+                (Formato.riempi, 'Riempi lo schermo (taglia i bordi)'),
+                (Formato.allunga, 'Allunga (deforma)'),
+              ])
+                (nome, _t.formato == f, () => _t.adatta(f, _t.qualita)),
+            ],
+          ),
+          _Scelta(
+            icona: Icons.high_quality_outlined,
+            nome: 'Risoluzione',
+            attiva: !_t.adattando,
+            voci: [
+              for (final (q, nome) in const [
+                (Qualita.originale, 'Originale'),
+                (Qualita.uhd, '4K'),
+                (Qualita.fullHd, '1080p'),
+                (Qualita.hd, '720p'),
+              ])
+                (nome, _t.qualita == q, () => _t.adatta(_t.formato, q)),
+            ],
+          ),
+        ],
         if (!diretta && _t.puoVelocita)
           _Scelta(
             icona: Icons.speed,
@@ -504,10 +542,16 @@ class _PannelloTrasmissioneState extends State<PannelloTrasmissione> {
 
 /// Un menu che funziona anche fuori dal Navigator.
 class _Scelta extends StatelessWidget {
-  const _Scelta({required this.icona, required this.nome, required this.voci});
+  const _Scelta({
+    required this.icona,
+    required this.nome,
+    required this.voci,
+    this.attiva = true,
+  });
 
   final IconData icona;
   final String nome;
+  final bool attiva;
 
   /// Nome, se è quella in uso, e che cosa fa.
   final List<(String, bool, VoidCallback)> voci;
@@ -523,7 +567,7 @@ class _Scelta extends StatelessWidget {
         ),
     ],
     builder: (_, menu, _) => TextButton.icon(
-      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      onPressed: attiva ? () => menu.isOpen ? menu.close() : menu.open() : null,
       icon: Icon(icona, size: 18),
       label: Text(nome),
     ),
