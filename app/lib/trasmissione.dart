@@ -19,11 +19,25 @@ const _lettore = 'CC1AD845';
 class Contenuto {
   const Contenuto.video(Video this.video, this.nome, {this.da = Duration.zero})
     : canale = null,
-      via = null;
+      via = null,
+      indirizzo = null,
+      intestazioni = null;
   const Contenuto.canale(Canale this.canale, Via Function() this.via)
     : video = null,
       nome = null,
-      da = Duration.zero;
+      da = Duration.zero,
+      indirizzo = null,
+      intestazioni = null;
+
+  /// Uno stream di rete, per esempio quello che fornisce un addon.
+  const Contenuto.indirizzo(
+    String this.indirizzo,
+    this.nome, {
+    this.da = Duration.zero,
+    this.intestazioni,
+  }) : video = null,
+       canale = null,
+       via = null;
 
   final Video? video;
   final Canale? canale;
@@ -31,7 +45,11 @@ class Contenuto {
   final String? nome;
   final Duration da;
 
-  String get titolo => nome ?? canale!.nome;
+  /// L'indirizzo di uno stream di rete, con le eventuali intestazioni.
+  final String? indirizzo;
+  final Map<String, String>? intestazioni;
+
+  String get titolo => nome ?? canale?.nome ?? 'Video';
 }
 
 class ErroreCast implements Exception {
@@ -46,6 +64,17 @@ const _irraggiungibile = ErroreCast(
   'Studio.\nAutorizzalo in Sicurezza di Windows › Firewall › Consenti app '
   'tramite firewall, anche per le reti pubbliche.',
 );
+
+enum TipoTraccia { audio, sottotitoli }
+
+/// Un audio o dei sottotitoli che la TV sa scegliere.
+typedef TracciaTv = ({int id, TipoTraccia tipo, String nome});
+
+/// I bit di `supportedMediaCommands`.
+const _puoPausa = 1 << 0;
+const _puoScorrere = 1 << 1;
+const _puoTracce = 1 << 12;
+const _puoVelocita = 1 << 13;
 
 class Trasmissione extends ChangeNotifier {
   Trasmissione({
@@ -86,6 +115,22 @@ class Trasmissione extends ChangeNotifier {
   bool inPausa = false;
   bool _scorre = false;
   double volume = 0;
+  bool muto = false;
+
+  /// La TV aspetta i dati.
+  bool caricamento = false;
+  double velocita = 1;
+  List<TracciaTv> tracce = const [];
+  Set<int> tracceAttive = const {};
+
+  /// Finché la TV non dice che cosa sa fare: pausa e avanzamento.
+  static const _comandiSoliti = _puoPausa | _puoScorrere;
+  int _comandi = _comandiSoliti;
+  bool get puoPausa => _comandi & _puoPausa != 0;
+  bool get puoScorrere => _comandi & _puoScorrere != 0;
+  bool get puoTracce => _comandi & _puoTracce != 0;
+  bool get puoVelocita => _comandi & _puoVelocita != 0;
+
   Duration durata = Duration.zero;
   Duration _base = Duration.zero;
   final _daBase = Stopwatch();
@@ -97,7 +142,7 @@ class Trasmissione extends ChangeNotifier {
 
   /// La TV manda la posizione solo quando cambia qualcosa: il resto si conta.
   Duration get posizione {
-    final p = _scorre ? _base + _daBase.elapsed : _base;
+    final p = _scorre ? _base + _daBase.elapsed * velocita : _base;
     return durata > Duration.zero && p > durata ? durata : p;
   }
 
@@ -123,9 +168,17 @@ class Trasmissione extends ChangeNotifier {
         return;
       }
       _ripetitore = r;
-      final sorgente = cosa.canale == null
-          ? r.file(cosa.video!.percorso)
-          : await r.canale(cosa.canale!, cosa.via!);
+      final Sorgente sorgente;
+      if (cosa.canale != null) {
+        sorgente = await r.canale(cosa.canale!, cosa.via!);
+      } else if (cosa.indirizzo != null) {
+        sorgente = await r.remoto(
+          cosa.indirizzo!,
+          intestazioni: cosa.intestazioni,
+        );
+      } else {
+        sorgente = r.file(cosa.video!.percorso);
+      }
       if (turno != _turno) return;
       sveglio(true);
       ricevitore = dove;
@@ -210,6 +263,7 @@ class Trasmissione extends ChangeNotifier {
   Future<void> _carica(Sorgente s) async {
     _sorgente = s;
     _media = null;
+    _azzeraParametri();
     final c = _connessione!;
     final cosa = contenuto!;
     final parte = Completer<void>();
@@ -268,6 +322,31 @@ class Trasmissione extends ChangeNotifier {
     }
   }
 
+  void _azzeraParametri() {
+    caricamento = false;
+    velocita = 1;
+    tracce = const [];
+    tracceAttive = const {};
+    _comandi = _comandiSoliti;
+  }
+
+  static List<TracciaTv> _leggiTracce(List<dynamic> elenco) => [
+    for (final t in elenco)
+      if (t case {'trackId': final int id, 'type': final String genere}
+          when genere == 'AUDIO' || genere == 'TEXT')
+        (
+          id: id,
+          tipo: genere == 'AUDIO'
+              ? TipoTraccia.audio
+              : TipoTraccia.sottotitoli,
+          nome: switch (t) {
+            {'name': final String nome} when nome.isNotEmpty => nome,
+            {'language': final String lingua} when lingua.isNotEmpty => lingua,
+            _ => 'Traccia $id',
+          },
+        ),
+  ];
+
   static Map<String, dynamic>? _statoIn(Map<String, dynamic> corpo) =>
       switch (corpo) {
         {
@@ -283,6 +362,7 @@ class Trasmissione extends ChangeNotifier {
       if (stato['volume'] case {'level': final num livello}) {
         volume = livello.toDouble();
       }
+      if (stato['volume'] case {'muted': final bool m}) muto = m;
       // Un altro telefono o il telecomando hanno aperto altro.
       if (attiva && _lettoreIn(m.corpo)?['sessionId'] != _sessione) {
         unawaited(_finita(null));
@@ -309,6 +389,18 @@ class Trasmissione extends ChangeNotifier {
       ..reset()
       ..start();
     _scorre = fase == 'PLAYING';
+    caricamento = fase == 'BUFFERING' || fase == 'LOADING';
+    if (stato['playbackRate'] case final num v when v > 0) {
+      velocita = v.toDouble();
+    }
+    if (stato['supportedMediaCommands'] case final int c) _comandi = c;
+    // L'elenco arriva solo quando cambia.
+    if (stato['media'] case {'tracks': final List<dynamic> elenco}) {
+      tracce = _leggiTracce(elenco);
+    }
+    if (stato['activeTrackIds'] case final List<dynamic> attive) {
+      tracceAttive = attive.whereType<int>().toSet();
+    }
     if (stato['media'] case {'duration': final num d} when d > 0) {
       durata = Duration(milliseconds: (d * 1000).round());
     }
@@ -410,7 +502,49 @@ class Trasmissione extends ChangeNotifier {
     notifyListeners();
   }
 
+  void sposta(Duration di) {
+    final a = posizione + di;
+    vai(
+      a < Duration.zero
+          ? Duration.zero
+          : durata > Duration.zero && a > durata
+          ? durata
+          : a,
+    );
+  }
+
+  /// Vale quando la TV lo conferma: può anche rifiutare.
+  void impostaVelocita(double v) =>
+      _comanda({'type': 'SET_PLAYBACK_RATE', 'playbackRate': v});
+
+  /// Sceglie una traccia di quel tipo, o nessuna. La TV vuole l'elenco intero:
+  /// si ripetono quelle dell'altro tipo.
+  void scegliTraccia(TipoTraccia tipo, int? id) {
+    // Non tutte le TV ripetono l'elenco: si tiene da qui.
+    tracceAttive = {
+      for (final t in tracce)
+        if (t.tipo != tipo && tracceAttive.contains(t.id)) t.id,
+      ?id,
+    };
+    _comanda({
+      'type': 'EDIT_TRACKS_INFO',
+      'activeTrackIds': [...tracceAttive],
+    });
+    notifyListeners();
+  }
+
+  void alternaMuto() {
+    muto = !muto;
+    _connessione?.invia('receiver-0', spazioRicevitore, {
+      'type': 'SET_VOLUME',
+      'volume': {'muted': muto},
+      'requestId': 0,
+    });
+    notifyListeners();
+  }
+
   void impostaVolume(double livello) {
+    if (muto) alternaMuto();
     volume = livello.clamp(0, 1);
     _connessione?.invia('receiver-0', spazioRicevitore, {
       'type': 'SET_VOLUME',
@@ -451,6 +585,7 @@ class Trasmissione extends ChangeNotifier {
     _sessione = null;
     _trasporto = null;
     _media = null;
+    _azzeraParametri();
     contenuto = null;
     ricevitore = null;
     sveglio(false);

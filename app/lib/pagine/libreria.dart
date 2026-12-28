@@ -8,7 +8,7 @@ import '../stato.dart';
 import 'cerca.dart';
 import 'player.dart';
 
-enum _Vista { film, serie, daAbbinare }
+enum _Vista { film, serie, daVedere, daAbbinare }
 
 class PaginaLibreria extends StatefulWidget {
   const PaginaLibreria({super.key, required this.apriImpostazioni});
@@ -24,15 +24,16 @@ class _PaginaLibreriaState extends State<PaginaLibreria> {
 
   @override
   Widget build(BuildContext context) =>
-      Carica<(List<String>, List<Titolo>, List<Video>)>(
+      Carica<(List<String>, List<Titolo>, List<Titolo>, List<Video>)>(
         leggi: (s) async => (
           await s.studio.cartelle(),
           await s.studio.libreria(),
+          await s.studio.lista(),
           await s.studio.nonAbbinati(),
         ),
         costruisci: (context, dati) {
-          final (cartelle, titoli, daAbbinare) = dati;
-          if (cartelle.isEmpty) {
+          final (cartelle, titoli, daVedere, daAbbinare) = dati;
+          if (cartelle.isEmpty && _vista != _Vista.daVedere) {
             return Messaggio(
               icona: Icons.create_new_folder_outlined,
               testo:
@@ -63,6 +64,10 @@ class _PaginaLibreriaState extends State<PaginaLibreria> {
                       label: Text('Serie (${serie.length})'),
                     ),
                     ButtonSegment(
+                      value: _Vista.daVedere,
+                      label: Text('Da vedere (${daVedere.length})'),
+                    ),
+                    ButtonSegment(
                       value: _Vista.daAbbinare,
                       label: Text('Da abbinare (${daAbbinare.length})'),
                     ),
@@ -75,6 +80,8 @@ class _PaginaLibreriaState extends State<PaginaLibreria> {
                 child: switch (_vista) {
                   _Vista.film => _griglia(film, 'Nessun film trovato.'),
                   _Vista.serie => _griglia(serie, 'Nessuna serie trovata.'),
+                  _Vista.daVedere =>
+                      _griglia(daVedere, 'Nessun titolo da vedere.'),
                   _Vista.daAbbinare => _daAbbinare(daAbbinare),
                 },
               ),

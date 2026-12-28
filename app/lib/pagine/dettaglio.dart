@@ -71,34 +71,6 @@ class _SchedaState extends State<_Scheda> {
   List<Video> get video => widget.video;
   bool get inLista => widget.inLista;
 
-  /// Disponibilità tramite addon: null mentre si verifica, true se esiste
-  /// una sorgente, false se non c'è. Da falsi il pulsante "Guarda" diventa
-  /// "In arrivo".
-  bool? _disponibile;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _controllaAddon());
-  }
-
-  Future<void> _controllaAddon() async {
-    final id = d.imdbId;
-    if (id == null || id.isEmpty) return;
-    try {
-      final ambito = Ambito.di(context);
-      final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
-      final disponibile = d.titolo.tipo == Tipo.film
-          ? (await flussiDaTutti(addons, tipo: 'movie', id: id)).isNotEmpty
-          : (await episodiDaTutti(addons, id: id)).isNotEmpty;
-      if (mounted) setState(() => _disponibile = disponibile);
-    } catch (_) {
-      // In caso di errore (timeout, rete, addon irraggiungibile), lascia il
-      // pulsante attivo: meglio provare che bloccare.
-      // non fare nulla: _disponibile resta null e il pulsante resta "Guarda"
-    }
-  }
-
   /// Riproduce un episodio tramite gli addon. L'id di un episodio Stremio
   /// è `imdbId:stagione:episodio` e va bene così per tutte le fonti, quindi
   /// si salta la finestra di scelta degli episodi e si chiedono subito gli
@@ -112,7 +84,10 @@ class _SchedaState extends State<_Scheda> {
     try {
       final ambito = Ambito.di(context);
       final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
-      final episodi = await episodiDaTutti(addons, id: id);
+      // Timeout breve: se gli addon sono lenti o restituiscono liste vuote,
+      // si ripiega subito sull'id convenzionale invece di far attendere il tap.
+      final episodi = await episodiDaTutti(addons, id: id)
+          .timeout(const Duration(seconds: 8));
       for (final e in episodi) {
         if (e.stagione == stagione && e.numero == numero) {
           trovato = e;
@@ -140,10 +115,12 @@ class _SchedaState extends State<_Scheda> {
     );
   }
 
-  /// Gli addon possono servire gli episodi? Vale anche mentre il controllo
-  /// è in corso o ha fallito: meglio provare che bloccare.
-  bool get _addonPerEpisodi =>
-      d.imdbId != null && d.imdbId!.isNotEmpty && _disponibile != false;
+  /// Gli addon possono servire gli episodi? Basta un id IMDb: il check
+  /// preventivo dà falsi negativi (molti addon non elencano mai gli episodi
+  /// ma li trasmettono con l'id convenzionale tt...:S:E) e per questo
+  /// disattivava il pulsante e bloccava la scelta degli episodi. La verifica
+  /// utile la fa il tap, che mostra "Nessuno stream disponibile" se non c'è.
+  bool get _addonPerEpisodi => d.imdbId != null && d.imdbId!.isNotEmpty;
 
   /// Cosa parte con "Riproduci": l'interrotto, il primo non visto o il primo.
   Video? get _prossimo {
@@ -284,29 +261,19 @@ class _SchedaState extends State<_Scheda> {
                             if (d.imdbId != null && d.imdbId!.isNotEmpty)
                               OutlinedButton.icon(
                                 key: const Key('addon'),
-                                onPressed: _disponibile == false
-                                    ? null
-                                    : () => apriVoceAddon(
-                                        context,
-                                        tipo: t.tipo == Tipo.film
-                                            ? 'movie'
-                                            : 'series',
-                                        voce: VoceCanale(
-                                          id: d.imdbId!,
-                                          nome: t.titolo,
-                                          generi: const [],
-                                        ),
-                                      ),
-                                icon: Icon(
-                                  _disponibile == false
-                                      ? Icons.schedule_outlined
-                                      : Icons.smart_display_outlined,
+                                onPressed: () => apriVoceAddon(
+                                  context,
+                                  tipo: t.tipo == Tipo.film
+                                      ? 'movie'
+                                      : 'series',
+                                  voce: VoceCanale(
+                                    id: d.imdbId!,
+                                    nome: t.titolo,
+                                    generi: const [],
+                                  ),
                                 ),
-                                label: Text(
-                                  _disponibile == false
-                                      ? 'In arrivo'
-                                      : 'Guarda',
-                                ),
+                                icon: const Icon(Icons.smart_display_outlined),
+                                label: const Text('Guarda'),
                               ),
                             if (d.trailer != null)
                               OutlinedButton.icon(

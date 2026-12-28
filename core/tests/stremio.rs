@@ -178,6 +178,31 @@ async fn canali_parsing_del_catalogo() {
 }
 
 #[tokio::test]
+async fn l_anno_da_release_info_non_si_perde() {
+    // Cinemeta, nelle ricerche, invia solo "releaseInfo": senza il ripiego
+    // l'anno resterebbe vuoto e l'ordinamento "piu recente" lo scarterebbe.
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/catalog/series/top/search=Potter.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(
+            r#"{"metas":[
+              {"id":"tt1","name":"Harry Potter","releaseInfo":"2026"},
+              {"id":"tt2","name":"Senza anno"},
+              {"id":"tt3","name":"In corso","year":"2024–"}
+            ]}"#,
+        ))
+        .mount(&server)
+        .await;
+
+    let voci = cerca_canali(&addon(&server, &["series"]), "series", "top", "Potter")
+        .await
+        .unwrap();
+    assert_eq!(voci[0].anno, Some(2026));
+    assert_eq!(voci[1].anno, None);
+    assert_eq!(voci[2].anno, Some(2024));
+}
+
+#[tokio::test]
 async fn cerca_canali_codifica_il_testo_della_ricerca() {
     let server = MockServer::start().await;
     // Se la ricerca non fosse percent-encoded, questo path non matcherebbe.

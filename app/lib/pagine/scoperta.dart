@@ -245,6 +245,7 @@ class GrigliaVoci extends StatefulWidget {
     required this.tipo,
     this.testo = '',
     this.altezza = 0,
+    this.righeIniziali,
   });
 
   final List<VoceFonte> voci;
@@ -254,15 +255,26 @@ class GrigliaVoci extends StatefulWidget {
   /// Spazio riservato in piu sopra la griglia, per i filtri della pagina.
   final double altezza;
 
+  /// Se valorizzato, la griglia mostra al massimo questo numero di righe e
+  /// sotto compare il pulsante "Vedi altri", che ne aggiunge altre due alla
+  /// volta: cosi la home resta leggera e scorre senza lag.
+  final int? righeIniziali;
+
   @override
   State<GrigliaVoci> createState() => _GrigliaVociState();
 }
+
+/// Valore sentinella del menu “Tutti”: azzera il filtro singolo.
+const _tutti = '__tutti__';
 
 class _GrigliaVociState extends State<GrigliaVoci> {
   String genere = '';
   String anno = '';
   String piattaforma = '';
   String ordinamento = 'nessuno';
+
+  /// Righe aggiuntive mostrate dopo ogni tap su "Vedi altri".
+  int _extraRighe = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -281,38 +293,70 @@ class _GrigliaVociState extends State<GrigliaVoci> {
         if (widget.voci.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              alignment: WrapAlignment.end,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _menu(
-                  'Genere',
-                  generiDi(widget.voci),
-                  genere,
-                  (v) => setState(() => genere = v),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _menu(
+                      'Genere',
+                      generiDi(widget.voci),
+                      genere,
+                      (v) => setState(() => genere = v == _tutti ? '' : v),
+                    ),
+                    _menu('Anno', anniDi(widget.voci), anno, (v) {
+                      setState(() => anno = v == _tutti ? '' : v);
+                    }),
+                    _menu(
+                      'Piattaforma',
+                      piattaformeDi(widget.voci),
+                      piattaforma,
+                      (v) => setState(
+                        () => piattaforma = v == _tutti ? '' : v,
+                      ),
+                    ),
+                    _menu(
+                      'Ordina',
+                      const [
+                        'titolo',
+                        'anno-desc',
+                        'anno-asc',
+                        'valutazione',
+                      ],
+                      ordinamento,
+                      (v) => setState(
+                        () => ordinamento = v == _tutti ? 'nessuno' : v,
+                      ),
+                      etichette: {
+                        'titolo': 'Titolo (A-Z)',
+                        'anno-desc': 'Più recente',
+                        'anno-asc': 'Meno recente',
+                        'valutazione': 'Valutazione',
+                      },
+                    ),
+                  ],
                 ),
-                _menu('Anno', anniDi(widget.voci), anno, (v) {
-                  setState(() => anno = v);
-                }),
-                _menu(
-                  'Piattaforma',
-                  piattaformeDi(widget.voci),
-                  piattaforma,
-                  (v) => setState(() => piattaforma = v),
-                ),
-                _menu(
-                  'Ordina',
-                  const ['titolo', 'anno-desc', 'anno-asc', 'valutazione'],
-                  ordinamento,
-                  (v) => setState(() => ordinamento = v),
-                  etichette: {
-                    'titolo': 'Titolo (A-Z)',
-                    'anno-desc': 'Più recente',
-                    'anno-asc': 'Meno recente',
-                    'valutazione': 'Valutazione',
-                  },
-                ),
+                if (_alcunFiltroAttivo())
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => setState(() {
+                          genere = '';
+                          anno = '';
+                          piattaforma = '';
+                          ordinamento = 'nessuno';
+                        }),
+                        icon: const Icon(Icons.filter_alt_off, size: 18),
+                        label: const Text('Cancella tutti'),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -327,16 +371,43 @@ class _GrigliaVociState extends State<GrigliaVoci> {
               // Le tessere restano strette (al piu 150 logici di larghezza)
               // cosi in una riga entrano piu copertine e non riempiono lo schermo.
               final colonne = (constraints.maxWidth / 150).ceil().clamp(2, 12);
-              return GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                crossAxisCount: colonne,
-                childAspectRatio: 0.66,
-                mainAxisSpacing: 20,
-                crossAxisSpacing: 16,
+              // Con la soglia attiva si costruiscono solo le prime
+              // colonne * righeMostrate tessere: il resto arriva con "Vedi altri".
+              final soglia = widget.righeIniziali == null
+                  ? uscite.length
+                  : (widget.righeIniziali! + _extraRighe) * colonne;
+              final visibili = soglia >= uscite.length
+                  ? uscite
+                  : uscite.sublist(0, soglia);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final v in uscite) VoceAddonCard(v, tipo: widget.tipo),
+                  GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                    crossAxisCount: colonne,
+                    childAspectRatio: 0.66,
+                    mainAxisSpacing: 20,
+                    crossAxisSpacing: 16,
+                    children: [
+                      for (final v in visibili) VoceAddonCard(v, tipo: widget.tipo),
+                    ],
+                  ),
+                  if (uscite.length > visibili.length)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                      child: Container(
+                        width: double.infinity,
+                        alignment: Alignment.center,
+                        child: FilledButton.tonalIcon(
+                          onPressed: () =>
+                              setState(() => _extraRighe += 2),
+                          icon: const Icon(Icons.expand_more),
+                          label: const Text('Vedi altri'),
+                        ),
+                      ),
+                    ),
                 ],
               );
             },
@@ -345,6 +416,16 @@ class _GrigliaVociState extends State<GrigliaVoci> {
     );
   }
 
+  /// C'e almeno un filtro attivo? Serve per mostrare “Cancella tutti”.
+  bool _alcunFiltroAttivo() =>
+      genere.isNotEmpty ||
+      anno.isNotEmpty ||
+      piattaforma.isNotEmpty ||
+      ordinamento != 'nessuno';
+
+  /// Un menu dentro un riquadro con il bordo: quando un filtro e attivo, la
+  /// X per cancellarlo sta dentro lo stesso riquadro della selezione, in coda
+  /// (come l'icona di cancellazione dei campi di ricerca).
   Widget _menu(
     String etichetta,
     List<String> valori,
@@ -353,16 +434,39 @@ class _GrigliaVociState extends State<GrigliaVoci> {
     Map<String, String> etichette = const {},
   }) {
     if (valori.isEmpty) return const SizedBox.shrink();
-    return DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        hint: Text(etichetta),
-        value: valori.contains(scelto) ? scelto : null,
-        isDense: true,
-        items: [
-          for (final v in valori)
-            DropdownMenuItem(value: v, child: Text(etichette[v] ?? v)),
+    final attivo = valori.contains(scelto);
+    final tema = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: tema.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      padding: const EdgeInsets.only(left: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              hint: Text(etichetta),
+              value: attivo ? scelto : null,
+              isDense: true,
+              items: [
+                for (final v in valori)
+                  DropdownMenuItem(value: v, child: Text(etichette[v] ?? v)),
+              ],
+              onChanged: (v) => alCambio(v ?? _tutti),
+            ),
+          ),
+          if (attivo)
+            IconButton(
+              icon: const Icon(Icons.close, size: 18),
+              tooltip: 'Cancella il filtro “$etichetta”',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              onPressed: () => alCambio(_tutti),
+            ),
         ],
-        onChanged: (v) => alCambio(v ?? ''),
       ),
     );
   }
@@ -370,35 +474,67 @@ class _GrigliaVociState extends State<GrigliaVoci> {
 
 /// La scheda di una voce del catalogo: la locandina con il titolo, che si
 /// apre sul player come ogni altro titolo.
-class VoceAddonCard extends StatelessWidget {
+class VoceAddonCard extends StatefulWidget {
   const VoceAddonCard(this.voce, {super.key, required this.tipo});
 
   final VoceFonte voce;
   final String tipo;
 
   @override
+  State<VoceAddonCard> createState() => _VoceAddonCardState();
+}
+
+class _VoceAddonCardState extends State<VoceAddonCard> {
+  bool _attivo = false;
+
+  @override
   Widget build(BuildContext context) {
-    final indirizzo = voce.voce.immagine;
+    final indirizzo = widget.voce.voce.immagine;
     final segnaposto = ColoredBox(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Center(
         child: Icon(
-          tipo == 'series' ? Icons.tv_outlined : Icons.movie_outlined,
+          widget.tipo == 'series' ? Icons.tv_outlined : Icons.movie_outlined,
           size: 48,
         ),
       ),
     );
     return Riquadro(
-      titolo: voce.voce.nome ?? 'Senza titolo',
-      immagine: indirizzo == null || indirizzo.isEmpty
-          ? segnaposto
-          : Image.network(
-              indirizzo,
-              fit: BoxFit.cover,
-              cacheWidth: 400,
-              errorBuilder: (_, _, _) => segnaposto,
+      titolo: widget.voce.voce.nome ?? 'Senza titolo',
+      immagine: Stack(
+        fit: StackFit.expand,
+        children: [
+          indirizzo == null || indirizzo.isEmpty
+              ? segnaposto
+              : Image.network(
+                  indirizzo,
+                  fit: BoxFit.cover,
+                  cacheWidth: 400,
+                  errorBuilder: (_, _, _) => segnaposto,
+                ),
+          if (_attivo)
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.3),
+                ),
+                child: const Center(
+                  child: Icon(
+                    Icons.play_arrow,
+                    color: Colors.white,
+                    size: 48,
+                  ),
+                ),
+              ),
             ),
-      onTap: () => apriVoceAddon(context, tipo: tipo, voce: voce.voce),
+        ],
+      ),
+      onTap: () => apriVoceAddonDaLista(
+        context,
+        tipo: widget.tipo,
+        voce: widget.voce.voce,
+      ),
+      suPresenza: (presente) => setState(() => _attivo = presente),
     );
   }
 }

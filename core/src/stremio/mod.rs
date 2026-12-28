@@ -158,6 +158,10 @@ struct MetaRaw {
     logo: Option<String>,
     /// Alcuni addon lo mandano come numero, altri come testo.
     year: Option<Value>,
+    /// Cinemeta nelle ricerche usa "releaseInfo" invece di "year":
+    /// vale come ripiego cosi l'anno non si perde.
+    #[serde(rename = "releaseInfo")]
+    release_info: Option<Value>,
     /// Un array di generi, o una stringa separata da virgole.
     genre: Option<Value>,
     /// Il voto può arrivare come numero o come testo ("8.1").
@@ -269,7 +273,7 @@ fn voci(wire: CatalogoWire) -> Vec<VoceCanale> {
             id: m.id,
             nome: pieno(m.name),
             immagine: pieno(m.poster).or(pieno(m.logo)),
-            anno: anno(m.year),
+            anno: anno(m.year).or_else(|| anno(m.release_info)),
             generi: generi(m.genre),
             nota: nota(m.imdb_rating),
         })

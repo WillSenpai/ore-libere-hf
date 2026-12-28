@@ -645,8 +645,16 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         _riprova?.cancel();
         await player.stop();
         cosa = Contenuto.canale(canale, () => _stato.via(canale, prova: prova));
-      } else {
+      } else if (_video != null) {
         cosa = Contenuto.video(_video!, _nome, da: player.state.position);
+      } else {
+        // Stream di un addon: la TV lo prende dal PC, con le sue intestazioni.
+        cosa = Contenuto.indirizzo(
+          widget.opzioni.sorgente!,
+          _nome,
+          da: player.state.position,
+          intestazioni: widget.opzioni.intestazioni,
+        );
       }
       await _stato.trasmissione.avvia(dove, cosa);
     });
@@ -885,10 +893,12 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
                                     : _passaAlSuccessivo,
                                 audio: _audio,
                                 sottotitoli: _sottotitoli,
-                                // Solo libreria e canali.
-                                trasmetti: _diretta || _video != null
-                                    ? _trasmetti
-                                    : null,
+                                // Libreria, canali e stream di rete.
+                                trasmetti: _diretta ||
+                                        _video != null ||
+                                        widget.opzioni.sorgente != null
+                                ? _trasmetti
+                                : null,
                                 riquadro: _riduci,
                                 schermoIntero: _schermoIntero,
                               ),

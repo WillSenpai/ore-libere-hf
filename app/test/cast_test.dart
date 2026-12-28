@@ -124,6 +124,9 @@ class TvFinta {
   Socket? _presa;
   final ricevuti = <Map<String, dynamic>>[];
 
+  /// Ripete nello stato le tracce attive: il protocollo non lo impone.
+  bool ripeteAttive = true;
+
   /// Che cosa fa quando le si chiede un video.
   Future<void> Function(TvFinta tv, Map<String, dynamic> media) carica =
       (tv, media) async {
@@ -166,8 +169,16 @@ class TvFinta {
   void media(Map<String, Object?> corpo) =>
       _manda('trasporto', spazioMedia, corpo);
 
-  void stato(String fase, {double tempo = 0, double? durata, String? motivo}) =>
-      media({
+  void stato(
+    String fase, {
+    double tempo = 0,
+    double? durata,
+    String? motivo,
+    int? comandi,
+    double? velocita,
+    List<Map<String, Object?>>? tracce,
+    List<int>? attive,
+  }) => media({
         'type': 'MEDIA_STATUS',
         'status': [
           {
@@ -175,16 +186,19 @@ class TvFinta {
             'playerState': fase,
             'currentTime': tempo,
             'idleReason': ?motivo,
-            if (durata != null) 'media': {'duration': durata},
+            'supportedMediaCommands': ?comandi,
+            'playbackRate': ?velocita,
+            'activeTrackIds': ?attive,
+            if (durata != null) 'media': {'duration': durata, 'tracks': ?tracce},
           },
         ],
       });
 
-  void ricevitoreCon(String? sessione) =>
+  void ricevitoreCon(String? sessione, {bool muto = false}) =>
       _manda('receiver-0', spazioRicevitore, {
         'type': 'RECEIVER_STATUS',
         'status': {
-          'volume': {'level': 0.4},
+          'volume': {'level': 0.4, 'muted': muto},
           'applications': [
             if (sessione != null)
               {
@@ -212,6 +226,23 @@ class TvFinta {
         stato('PAUSED', tempo: 12);
       case 'SEEK':
         stato('PLAYING', tempo: (m['currentTime'] as num).toDouble());
+      case 'SET_VOLUME':
+        if ((m['volume'] as Map)['muted'] case final bool muto) {
+          ricevitoreCon('s1', muto: muto);
+        }
+      case 'SET_PLAYBACK_RATE':
+        stato(
+          'PLAYING',
+          tempo: 20,
+          velocita: (m['playbackRate'] as num).toDouble(),
+        );
+      case 'EDIT_TRACKS_INFO':
+        stato(
+          'PLAYING',
+          attive: ripeteAttive
+              ? (m['activeTrackIds'] as List).cast<int>()
+              : null,
+        );
     }
   }
 
@@ -486,6 +517,124 @@ void main() {
         Fase.pausa.name,
         'sveglio false',
       ]);
+    });
+
+    test('toglie e rimette l\'audio; alzare il volume lo riattiva', () async {
+      await t.avvia(tv.ricevitore, film());
+      expect(t.muto, isFalse);
+      t.alternaMuto();
+      await _finche(() => t.muto);
+      t.impostaVolume(0.6);
+      await _finche(() => tv.tipi.where((x) => x == 'SET_VOLUME').length == 3);
+      expect(t.muto, isFalse);
+    });
+
+    test('la posizione segue la velocità', () async {
+      await t.avvia(tv.ricevitore, film());
+      expect(t.puoVelocita, isFalse);
+      tv.stato('PLAYING', comandi: 3 | 8192);
+      await _finche(() => t.puoVelocita);
+      t.impostaVelocita(2);
+      await _finche(() => t.velocita == 2);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      expect(t.posizione.inMilliseconds, greaterThanOrEqualTo(20950));
+    });
+
+    test('si sposta senza uscire dal film', () async {
+      await t.avvia(tv.ricevitore, film());
+      t.sposta(const Duration(seconds: -10));
+      expect(t.posizione.inSeconds, 0);
+      t.sposta(const Duration(seconds: 500));
+      expect(t.posizione.inSeconds, 100);
+    });
+
+    test('cambiare i sottotitoli non tocca l\'audio', () async {
+      await t.avvia(tv.ricevitore, film());
+      expect(t.puoTracce, isFalse);
+      tv.stato(
+        'PLAYING',
+        durata: 100,
+        comandi: 3 | 4096,
+        attive: [2],
+        tracce: [
+          {'trackId': 1, 'type': 'AUDIO', 'language': 'en'},
+          {'trackId': 2, 'type': 'AUDIO', 'name': 'Italiano'},
+          {'trackId': 3, 'type': 'TEXT', 'name': 'Forzati'},
+        ],
+      );
+      await _finche(() => t.tracce.length == 3);
+      expect(t.puoTracce, isTrue);
+      Future<void> scegli(TipoTraccia tipo, int? id) async {
+        t.scegliTraccia(tipo, id);
+        // Il tempo della conferma.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+
+      await scegli(TipoTraccia.sottotitoli, 3);
+      expect(t.tracceAttive, {2, 3});
+      // Questo stato non ripete l'elenco: resta quello di prima.
+      expect(t.tracce, hasLength(3));
+      await scegli(TipoTraccia.audio, 1);
+      expect(t.tracceAttive, {1, 3});
+      await scegli(TipoTraccia.sottotitoli, null);
+      expect(t.tracceAttive, {1});
+      await t.ferma();
+      expect(t.tracce, isEmpty);
+      expect(t.tracceAttive, isEmpty);
+    });
+
+    test('i sottotitoli tolti non tornano se la TV non li elenca', () async {
+      await t.avvia(tv.ricevitore, film());
+      tv
+        ..ripeteAttive = false
+        ..stato(
+          'PLAYING',
+          durata: 100,
+          comandi: 3 | 4096,
+          attive: [1, 3],
+          tracce: [
+            {'trackId': 1, 'type': 'AUDIO'},
+            {'trackId': 2, 'type': 'AUDIO'},
+            {'trackId': 3, 'type': 'TEXT'},
+          ],
+        );
+      await _finche(() => t.tracce.length == 3);
+      t.scegliTraccia(TipoTraccia.sottotitoli, null);
+      t.scegliTraccia(TipoTraccia.audio, 2);
+      await _finche(
+        () => tv.tipi.where((x) => x == 'EDIT_TRACKS_INFO').length == 2,
+      );
+      expect(tv.ricevuti.last['activeTrackIds'], [2]);
+      expect(t.tracceAttive, {2});
+    });
+
+    test('dice quando la TV sta caricando', () async {
+      await t.avvia(tv.ricevitore, film());
+      tv.stato('BUFFERING');
+      await _finche(() => t.caricamento);
+      tv.stato('PLAYING');
+      await _finche(() => !t.caricamento);
+    });
+
+    test('trasmette uno stream che non chiede intestazioni', () async {
+      final s = await HttpServer.bind(_qui, 0);
+      addTearDown(() => s.close(force: true));
+      s.listen((r) {
+        r.response.headers.contentType = ContentType('video', 'mp4');
+        r.response.add(List.filled(2000, 65));
+        unawaited(r.response.close());
+      });
+      await t.avvia(
+        tv.ricevitore,
+        Contenuto.indirizzo(
+          'http://${_qui.address}:${s.port}/film.mp4',
+          'Film',
+          da: const Duration(seconds: 30),
+        ),
+      );
+      expect(t.attiva, isTrue);
+      final load = tv.ricevuti.firstWhere((m) => m['type'] == 'LOAD');
+      expect(load['currentTime'], 30);
     });
 
     test('alla fine segna il film come finito', () async {

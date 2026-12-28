@@ -14,7 +14,7 @@ class PaginaCerca extends StatefulWidget {
   State<PaginaCerca> createState() => _PaginaCercaState();
 }
 
-/// La ricerca: il testo filtra subito il catalogo giÃ  sul computer,
+/// La ricerca: il testo filtra subito il catalogo già sul computer,
 /// poi cerca anche su TMDB e sui cataloghi degli addon.
 class _PaginaCercaState extends State<PaginaCerca> {
   final _testo = TextEditingController();
@@ -23,8 +23,8 @@ class _PaginaCercaState extends State<PaginaCerca> {
   int _richiesta = 0;
   List<Titolo> _titoli = const [];
 
-  /// I film e le serie dei cataloghi degli addon, giÃ  caricati una
-  /// sola volta: il filtro per il testo di ricerca Ã¨ immediato.
+  /// I film e le serie dei cataloghi degli addon, già caricati una
+  /// sola volta: il filtro per il testo di ricerca è immediato.
   List<VoceFonte> _film = const [];
   List<VoceFonte> _serie = const [];
   bool _inCorso = false;
@@ -183,21 +183,21 @@ class _PaginaCercaState extends State<PaginaCerca> {
           Padding(
             padding: const EdgeInsets.fromLTRB(margine, 16, margine, 4),
             child: Text(
-              vuota ? 'Film dagli addon' : 'In piÃ¹ film dagli addon',
+              vuota ? 'Film dagli addon' : 'In più film dagli addon',
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          GrigliaVoci(voci: _film, tipo: 'movie'),
+          GrigliaVoci(voci: _film, tipo: 'movie', righeIniziali: 2),
         ],
         if (_serie.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(margine, 16, margine, 4),
             child: Text(
-              vuota ? 'Serie dagli addon' : 'In piÃ¹ serie dagli addon',
+              vuota ? 'Serie dagli addon' : 'In più serie dagli addon',
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          GrigliaVoci(voci: _serie, tipo: 'series'),
+          GrigliaVoci(voci: _serie, tipo: 'series', righeIniziali: 2),
         ],
       ],
     );

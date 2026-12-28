@@ -90,6 +90,10 @@ class Ripetitore {
 
   File? _file;
   Canale? _canale;
+  Map<String, String>? _intestazioni;
+
+  /// Si riporta uno stream di rete, anche se non chiede intestazioni.
+  bool _remoto = false;
   Via Function()? _via;
   final _client = <String?, HttpClient>{};
 
@@ -111,6 +115,44 @@ class Ripetitore {
     }
     _file = file;
     return (indirizzo: '$_base/f/video.$estensione', tipo: tipo, fmp4: false);
+  }
+
+  /// Uno stream di rete (per esempio quello di un addon): la TV lo chiede al
+  /// PC, che lo riporta con le intestazioni che il server pretende.
+  Future<Sorgente> remoto(
+    String url, {
+    Map<String, String>? intestazioni,
+  }) async {
+    _via = () => (vpn: false, proxy: null);
+    _intestazioni = intestazioni;
+    _remoto = true;
+    var tipo = 'video/mp4';
+    var fmp4 = false;
+    try {
+      final origine = await _chiedi(Uri.parse(url))
+          .timeout(const Duration(seconds: 15));
+      final pezzi = StreamIterator(origine);
+      try {
+        final dati = await _inizio(pezzi);
+        final testo = origine.statusCode == HttpStatus.ok
+            ? await _testo(pezzi, dati)
+            : null;
+        if (testo != null) {
+          tipo = testo.contains('<MPD') ? _tipoDash : _tipoHls;
+          fmp4 = testo.contains('#EXT-X-MAP');
+        } else {
+          final estensione = Uri.parse(
+            url,
+          ).pathSegments.lastOrNull?.split('.').last.toLowerCase();
+          tipo = _tipi[estensione] ?? tipo;
+        }
+      } finally {
+        _lascia(pezzi);
+      }
+    } on Exception {
+      // Anche senza sonda la TV riceve lo stream: il tipo è solo un indizio.
+    }
+    return (indirizzo: _firmato('u', url), tipo: tipo, fmp4: fmp4);
   }
 
   /// Legge l'inizio del canale per sapere che formato usa.
@@ -181,14 +223,19 @@ class Ripetitore {
     if (vpn && proxy == null) {
       throw const FormatoNonAdatto('La VPN non è collegata.');
     }
-    final canale = _canale!;
+    final canale = _canale;
     final http = _client[proxy] ??= clientHttp(proxy: proxy)
-      ..userAgent = canale.agente ?? agentePredefinito;
+      ..userAgent = canale?.agente ?? agentePredefinito;
     final richiesta = await http.getUrl(indirizzo);
     // Il proxy della VPN serve un solo server per connessione.
     if (proxy != null) richiesta.persistentConnection = false;
-    if (canale.provenienza case final p?) {
+    if (canale?.provenienza case final p?) {
       richiesta.headers.set(HttpHeaders.refererHeader, p);
+    }
+    if (_intestazioni case final h?) {
+      for (final voce in h.entries) {
+        richiesta.headers.set(voce.key, voce.value);
+      }
     }
     if (intervallo != null) {
       richiesta.headers.set(HttpHeaders.rangeHeader, intervallo);
@@ -297,7 +344,7 @@ class Ripetitore {
       switch (parti[2]) {
         case 'f' when _file != null:
           await _serviFile(richiesta, _file!);
-        case 'u' || 'd' when _canale != null:
+        case 'u' || 'd' when _canale != null || _remoto:
           final base = _verificato(parti[2], parti[3]);
           final resto = parti.skip(4).join('/');
           final domanda = richiesta.uri.hasQuery

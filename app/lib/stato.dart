@@ -219,7 +219,19 @@ class Stato extends ChangeNotifier {
   Future<void>? _avvioVpn;
 
   /// Quante pagine del player sono aperte: il controllo aspetta.
-  int inVisione = 0;
+  int get inVisione => _inVisione;
+  int _inVisione = 0;
+  set inVisione(int n) {
+    _inVisione = n;
+    // Le pagine lo cambiano mentre si costruiscono o si chiudono, quando non
+    // si può ridisegnare altro.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => playerAperto.value = _inVisione > 0,
+    );
+  }
+
+  /// Sullo schermo c'è un video: i comandi della TV si fanno da parte.
+  final playerAperto = ValueNotifier(false);
 
   Future<void> _avviaVpn() async {
     if (!vpn.disponibile) return;

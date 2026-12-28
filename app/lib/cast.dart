@@ -330,6 +330,8 @@ class ConnessioneCast {
   }
 
   void _ricevi(Uint8List pezzo) {
+    // La TV può rispondere ancora mentre si chiude.
+    if (_chiusa) return;
     _sentito = DateTime.now();
     _arrivo.add(pezzo);
     var dati = _arrivo.takeBytes();

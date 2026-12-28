@@ -73,6 +73,20 @@ class App extends StatelessWidget {
           surface: const Color(0xFF12110F),
         ),
       ),
+      // Sopra a ogni pagina, non solo alla principale. Qui il Navigator non
+      // c'è ancora: a tooltip, cursori e menu serve un Overlay.
+      builder: (_, pagine) => Overlay.wrap(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            pagine!,
+            PannelloTrasmissione(
+              stato.trasmissione,
+              nascosto: stato.playerAperto,
+            ),
+          ],
+        ),
+      ),
       home: opzioni.sorgente == null
           ? const Avvio()
           : PaginaPlayer.file(opzioni: opzioni),
@@ -126,7 +140,6 @@ class _PrincipaleState extends State<Principale> {
             stato.aggiorna(forza: true),
       },
       child: Scaffold(
-        bottomNavigationBar: const BarraTrasmissione(),
         body: Row(
           children: [
             NavigationRail(

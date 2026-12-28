@@ -25,6 +25,7 @@ class PaginaHome extends StatelessWidget {
         await s.studio.lista(),
         await s.studio.home(),
       ),
+      ricaricaAutomatica: false,
       costruisci: (context, dati) {
         final (continua, canali, lista, righe) = dati;
         final piene = righe.where((r) => r.titoli.isNotEmpty).toList();
@@ -131,11 +132,11 @@ class _ListeAddonState extends State<_ListeAddon> {
       children: [
         if (_film.isNotEmpty) ...[
           const _TitoloSezione('Film dai cataloghi'),
-          GrigliaVoci(voci: _film, tipo: 'movie'),
+          GrigliaVoci(voci: _film, tipo: 'movie', righeIniziali: 2),
         ],
         if (_serie.isNotEmpty) ...[
           const _TitoloSezione('Serie dai cataloghi'),
-          GrigliaVoci(voci: _serie, tipo: 'series'),
+          GrigliaVoci(voci: _serie, tipo: 'series', righeIniziali: 2),
         ],
       ],
     );

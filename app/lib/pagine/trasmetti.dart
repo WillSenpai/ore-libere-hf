@@ -1,10 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../cast.dart';
 import '../opzioni.dart';
-import '../stato.dart';
+import '../trasmissione.dart';
 
 /// Sceglie la TV e aspetta che parta. [avvia] lancia un testo da mostrare.
 /// Vero se il video è sulla TV.
@@ -145,107 +146,386 @@ class _SceltaTvState extends State<_SceltaTv> {
   );
 }
 
-/// In fondo alla finestra finché la TV riproduce.
-class BarraTrasmissione extends StatefulWidget {
-  const BarraTrasmissione({super.key});
+/// I comandi della TV, in basso a destra sopra a ogni pagina. Si apre a ogni
+/// trasmissione; la linguetta lo riduce, senza fermare la TV.
+class PannelloTrasmissione extends StatefulWidget {
+  const PannelloTrasmissione(
+    this.trasmissione, {
+    super.key,
+    required this.nascosto,
+  });
+
+  final Trasmissione trasmissione;
+
+  /// Vero mentre un video occupa la finestra.
+  final ValueListenable<bool> nascosto;
 
   @override
-  State<BarraTrasmissione> createState() => _BarraTrasmissioneState();
+  State<PannelloTrasmissione> createState() => _PannelloTrasmissioneState();
 }
 
-class _BarraTrasmissioneState extends State<BarraTrasmissione> {
-  /// Dove si sta trascinando il cursore: alla TV si manda solo il rilascio.
+class _PannelloTrasmissioneState extends State<PannelloTrasmissione> {
+  static const _larghezza = 380.0;
+  static const _passo = Duration(seconds: 10);
+
+  late bool _attiva = _t.attiva;
+  bool _aperto = true;
+
+  /// Dove si stanno trascinando i cursori: alla TV si manda solo il rilascio.
   double? _punto;
+  double? _volume;
+
+  Trasmissione get _t => widget.trasmissione;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Ambito.di(context).trasmissione;
-    return ListenableBuilder(
-      listenable: t,
-      builder: (context, _) {
-        final colori = Theme.of(context).colorScheme;
-        final Widget riga;
-        if (t.attiva) {
-          final massimo = t.durata.inMilliseconds.toDouble();
-          final diretta = t.contenuto!.canale != null;
-          final punto = _punto ?? t.posizione.inMilliseconds.toDouble();
-          riga = Row(
-            children: [
-              Icon(Icons.cast_connected, color: colori.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  '${t.contenuto!.titolo}  ·  ${t.ricevitore!.nome}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              IconButton(
-                tooltip: t.inPausa ? 'Riprendi' : 'Pausa',
-                onPressed: t.pausaORiprendi,
-                icon: Icon(t.inPausa ? Icons.play_arrow : Icons.pause),
-              ),
-              if (!diretta && massimo > 0) ...[
-                Text(formattaTempo(Duration(milliseconds: punto.round()))),
-                Expanded(
-                  flex: 3,
-                  child: Slider(
-                    max: massimo,
-                    value: punto.clamp(0, massimo).toDouble(),
-                    onChanged: (v) => setState(() => _punto = v),
-                    onChangeEnd: (v) {
-                      t.vai(Duration(milliseconds: v.round()));
-                      setState(() => _punto = null);
-                    },
+  void initState() {
+    super.initState();
+    _t.addListener(_cambiata);
+  }
+
+  @override
+  void dispose() {
+    _t.removeListener(_cambiata);
+    super.dispose();
+  }
+
+  void _cambiata() => setState(() {
+    if (_t.attiva && !_attiva) {
+      _aperto = true;
+      _punto = null;
+      _volume = null;
+    }
+    _attiva = _t.attiva;
+  });
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: widget.nascosto,
+    builder: (context, nascosto, _) {
+      final avviso = _t.avviso;
+      if (nascosto || !_t.attiva && avviso == null) {
+        return const SizedBox.shrink();
+      }
+      final colori = Theme.of(context).colorScheme;
+      return Align(
+        alignment: Alignment.bottomRight,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _larghezza),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_t.attiva) _linguetta(colori),
+                Flexible(
+                  child: AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    alignment: Alignment.topCenter,
+                    child: _t.attiva && !_aperto
+                        ? const SizedBox(width: _larghezza)
+                        : Material(
+                            color: colori.surfaceContainerHigh,
+                            elevation: 8,
+                            clipBehavior: Clip.antiAlias,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(16),
+                            ),
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                              child: _t.attiva
+                                  ? _comandi(context)
+                                  : _messaggio(avviso!),
+                            ),
+                          ),
                   ),
                 ),
-                Text(formattaTempo(t.durata)),
               ],
-              IconButton(
-                tooltip: 'Abbassa il volume della TV',
-                onPressed: () => t.impostaVolume(t.volume - 0.05),
-                icon: const Icon(Icons.volume_down),
-              ),
-              IconButton(
-                tooltip: 'Alza il volume della TV',
-                onPressed: () => t.impostaVolume(t.volume + 0.05),
-                icon: const Icon(Icons.volume_up),
-              ),
-              IconButton(
-                tooltip: 'Interrompi la trasmissione',
-                onPressed: t.ferma,
-                icon: const Icon(Icons.stop),
-              ),
-            ],
-          );
-        } else if (t.avviso case final avviso?) {
-          riga = Row(
-            children: [
-              const Icon(Icons.cast),
-              const SizedBox(width: 12),
-              Expanded(child: Text(avviso)),
-              IconButton(
-                tooltip: 'Chiudi',
-                onPressed: t.letto,
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          );
-        } else {
-          return const SizedBox.shrink();
-        }
-        return Material(
-          color: colori.surfaceContainerHigh,
-          child: SizedBox(
-            height: 56,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: riga,
             ),
           ),
-        );
-      },
+        ),
+      );
+    },
+  );
+
+  Widget _linguetta(ColorScheme colori) => Tooltip(
+    message: _aperto
+        ? 'Riduci i comandi della TV'
+        : 'Mostra i comandi della TV',
+    child: Material(
+      color: colori.surfaceContainerHigh,
+      elevation: 8,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+      child: InkWell(
+        onTap: () => setState(() => _aperto = !_aperto),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              if (!_aperto) ...[
+                Icon(Icons.cast_connected, size: 20, color: colori.primary),
+                Flexible(
+                  child: Text(
+                    _t.ricevitore!.nome,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+              Icon(_aperto ? Icons.expand_more : Icons.expand_less, size: 20),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _messaggio(String avviso) => Row(
+    children: [
+      const Icon(Icons.cast),
+      const SizedBox(width: 12),
+      Expanded(child: Text(avviso)),
+      IconButton(
+        tooltip: 'Chiudi',
+        onPressed: _t.letto,
+        icon: const Icon(Icons.close),
+      ),
+    ],
+  );
+
+  Widget _comandi(BuildContext context) {
+    final tema = Theme.of(context);
+    final tv = _t.ricevitore!;
+    final diretta = _t.contenuto!.canale != null;
+    final scorre = !diretta && _t.puoScorrere && _t.durata > Duration.zero;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(Icons.cast_connected, color: tema.colorScheme.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _t.contenuto!.titolo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.textTheme.titleMedium,
+                  ),
+                  Text(
+                    [
+                      tv.nome,
+                      if (tv.modello.isNotEmpty) tv.modello,
+                      _t.caricamento
+                          ? 'Caricamento…'
+                          : _t.inPausa
+                          ? 'In pausa'
+                          : 'In riproduzione',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: tema.hintColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (diretta)
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 6,
+            children: [
+              Icon(Icons.circle, size: 10, color: Colors.red),
+              Text('IN DIRETTA'),
+            ],
+          )
+        else if (_t.durata > Duration.zero)
+          _avanzamento(scorre),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 8,
+          children: [
+            if (scorre)
+              IconButton(
+                tooltip: 'Indietro di 10 secondi',
+                onPressed: () => _t.sposta(-_passo),
+                icon: const Icon(Icons.replay_10),
+              ),
+            IconButton.filled(
+              tooltip: _t.inPausa ? 'Riprendi' : 'Pausa',
+              onPressed: _t.puoPausa ? _t.pausaORiprendi : null,
+              icon: Icon(_t.inPausa ? Icons.play_arrow : Icons.pause),
+            ),
+            if (scorre)
+              IconButton(
+                tooltip: 'Avanti di 10 secondi',
+                onPressed: () => _t.sposta(_passo),
+                icon: const Icon(Icons.forward_10),
+              ),
+            IconButton(
+              tooltip: 'Interrompi la trasmissione',
+              onPressed: _t.ferma,
+              icon: const Icon(Icons.stop),
+            ),
+          ],
+        ),
+        _regolaVolume(),
+        _scelte(diretta),
+      ],
     );
   }
+
+  Widget _avanzamento(bool scorre) {
+    final massimo = _t.durata.inMilliseconds.toDouble();
+    final punto = (_punto ?? _t.posizione.inMilliseconds.toDouble()).clamp(
+      0.0,
+      massimo,
+    );
+    return Row(
+      children: [
+        Text(formattaTempo(Duration(milliseconds: punto.round()))),
+        Expanded(
+          child: Slider(
+            key: const ValueKey('avanzamento'),
+            max: massimo,
+            value: punto,
+            onChanged: scorre ? (v) => setState(() => _punto = v) : null,
+            onChangeEnd: (v) {
+              _punto = null;
+              _t.vai(Duration(milliseconds: v.round()));
+            },
+          ),
+        ),
+        Text(formattaTempo(_t.durata)),
+      ],
+    );
+  }
+
+  Widget _regolaVolume() {
+    final volume = (_volume ?? (_t.muto ? 0.0 : _t.volume)).clamp(0.0, 1.0);
+    return Row(
+      children: [
+        IconButton(
+          tooltip: _t.muto ? 'Riattiva l’audio della TV' : 'Silenzia la TV',
+          onPressed: _t.alternaMuto,
+          icon: Icon(_t.muto ? Icons.volume_off : Icons.volume_up),
+        ),
+        Expanded(
+          child: Slider(
+            key: const ValueKey('volume'),
+            value: volume,
+            onChanged: (v) => setState(() => _volume = v),
+            onChangeEnd: (v) {
+              _volume = null;
+              _t.impostaVolume(v);
+            },
+          ),
+        ),
+        SizedBox(
+          width: 44,
+          child: Text('${(volume * 100).round()}%', textAlign: TextAlign.end),
+        ),
+      ],
+    );
+  }
+
+  /// Solo quello che la TV sa cambiare per questo video.
+  Widget _scelte(bool diretta) {
+    List<TracciaTv> di(TipoTraccia tipo) => [
+      if (_t.puoTracce)
+        for (final x in _t.tracce)
+          if (x.tipo == tipo) x,
+    ];
+    final audio = di(TipoTraccia.audio);
+    final sottotitoli = di(TipoTraccia.sottotitoli);
+    final attive = _t.tracceAttive;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      children: [
+        if (!diretta && _t.puoVelocita)
+          _Scelta(
+            icona: Icons.speed,
+            nome: 'Velocità ${_velocita(_t.velocita)}',
+            voci: [
+              for (final v in const [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0])
+                (_velocita(v), _t.velocita == v, () => _t.impostaVelocita(v)),
+            ],
+          ),
+        // Con un audio solo non c'è niente da scegliere.
+        if (audio.length > 1)
+          _Scelta(
+            icona: Icons.audiotrack,
+            nome: 'Audio',
+            voci: [
+              for (final x in audio)
+                (
+                  x.nome,
+                  attive.contains(x.id),
+                  () => _t.scegliTraccia(TipoTraccia.audio, x.id),
+                ),
+            ],
+          ),
+        if (sottotitoli.isNotEmpty)
+          _Scelta(
+            icona: Icons.subtitles_outlined,
+            nome: 'Sottotitoli',
+            voci: [
+              (
+                'Nessuno',
+                !sottotitoli.any((x) => attive.contains(x.id)),
+                () => _t.scegliTraccia(TipoTraccia.sottotitoli, null),
+              ),
+              for (final x in sottotitoli)
+                (
+                  x.nome,
+                  attive.contains(x.id),
+                  () => _t.scegliTraccia(TipoTraccia.sottotitoli, x.id),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  static String _velocita(double v) =>
+      '${v.toString().replaceFirst(RegExp(r'\.0$'), '').replaceFirst('.', ',')}×';
+}
+
+/// Un menu che funziona anche fuori dal Navigator.
+class _Scelta extends StatelessWidget {
+  const _Scelta({required this.icona, required this.nome, required this.voci});
+
+  final IconData icona;
+  final String nome;
+
+  /// Nome, se è quella in uso, e che cosa fa.
+  final List<(String, bool, VoidCallback)> voci;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      for (final (nome, inUso, scegli) in voci)
+        MenuItemButton(
+          leadingIcon: Icon(inUso ? Icons.check : null),
+          onPressed: scegli,
+          child: Text(nome),
+        ),
+    ],
+    builder: (_, menu, _) => TextButton.icon(
+      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      icon: Icon(icona, size: 18),
+      label: Text(nome),
+    ),
+  );
 }

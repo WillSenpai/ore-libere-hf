@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../elementi.dart';
@@ -171,6 +172,7 @@ class PaginaImpostazioni extends StatelessWidget {
         sezione('Trakt e Simkl'),
         const SezioneServizi(),
         sezione('Informazioni'),
+        const _VoceVersione(),
         ListTile(
           title: const Text(
             'This product uses the TMDB API but is not endorsed or certified '
@@ -183,6 +185,25 @@ class PaginaImpostazioni extends StatelessWidget {
           onTap: () => launchUrl(Uri.parse('https://www.themoviedb.org')),
         ),
       ],
+    );
+  }
+}
+
+/// Mostra la versione instalata, leggibile dal pacchetto compilato.
+class _VoceVersione extends StatelessWidget {
+  const _VoceVersione();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PackageInfo>(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) {
+        final info = snapshot.data;
+        return ListTile(
+          title: const Text('Versione'),
+          subtitle: Text(info == null ? '…' : 'Studio ${info.version} (build ${info.buildNumber})'),
+        );
+      },
     );
   }
 }

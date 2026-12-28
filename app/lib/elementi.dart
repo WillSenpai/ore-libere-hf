@@ -16,6 +16,7 @@ class Carica<T> extends StatefulWidget {
     required this.leggi,
     required this.costruisci,
     this.compatto = false,
+    this.ricaricaAutomatica = true,
   });
 
   final Future<T> Function(Stato stato) leggi;
@@ -23,6 +24,10 @@ class Carica<T> extends StatefulWidget {
 
   /// Nulla al posto di attesa ed errore, per le parti facoltative.
   final bool compatto;
+
+  /// Se true, ricarica automaticamente quando cambiano le dipendenze.
+  /// Se false, carica solo una volta all'inizio (utile per evitare reset dello scroll).
+  final bool ricaricaAutomatica;
 
   @override
   State<Carica<T>> createState() => _CaricaState<T>();
@@ -32,11 +37,16 @@ class _CaricaState<T> extends State<Carica<T>> {
   T? _dati;
   Object? _errore;
   int _richiesta = 0;
+  bool _caricatoInizialmente = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _leggi();
+    // Carica solo una volta se ricaricaAutomatica è false
+    if (widget.ricaricaAutomatica || !_caricatoInizialmente) {
+      _leggi();
+      _caricatoInizialmente = true;
+    }
   }
 
   Future<void> _leggi() async {

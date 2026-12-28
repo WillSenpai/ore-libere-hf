@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -5,8 +8,10 @@ import '../elementi.dart';
 import '../estrattore.dart' show FlussoEstratto, risolviPagina;
 import '../fonti.dart';
 import '../src/rust/api.dart';
+import '../src/rust/modelli.dart';
 import '../src/rust/stremio.dart';
 import '../stato.dart';
+import 'dettaglio.dart';
 import 'player.dart';
 import 'scoperta.dart';
 
@@ -62,7 +67,7 @@ class _PaginaAddonState extends State<PaginaAddon> {
         );
       }
       return SingleChildScrollView(
-        child: GrigliaVoci(voci: voci, tipo: widget.tipo),
+        child: GrigliaVoci(voci: voci, tipo: widget.tipo, righeIniziali: 2),
       );
     },
   );
@@ -203,6 +208,111 @@ Future<void> apriVoceAddon(
     scelto.id,
     '$titolo · S${scelto.stagione} E${scelto.numero}',
   );
+}
+
+/// Toccando una voce dei cataloghi degli addon dalle pagine Home, Cerca o
+/// Scoperta si apre la pagina di anteprima del titolo (trama, cast,
+/// episodi, "Guarda") come per il catalogo principale: l'id su TMDB si
+/// ricava dall'id IMDb oppure dal nome. Se la ricerca non riesce, per non
+/// lasciare il tocco senza effetto si ripiega sulla scelta diretta dello
+/// stream degli addon.
+Future<void> apriVoceAddonDaLista(
+  BuildContext context, {
+  required String tipo,
+  required VoceCanale voce,
+}) async {
+  final titolo = await _risolviTitolo(context, tipo: tipo, voce: voce);
+  if (titolo != null) {
+    if (context.mounted) apriDettaglio(context, titolo);
+    return;
+  }
+  if (context.mounted) {
+    await apriVoceAddon(context, tipo: tipo, voce: voce);
+  }
+}
+
+/// Il titolo su TMDB che corrisponde alla voce di un addon, o `null`.
+Future<Titolo?> _risolviTitolo(
+  BuildContext context, {
+  required String tipo,
+  required VoceCanale voce,
+}) async {
+  final ambito = Ambito.di(context);
+  final wanted = tipo == 'movie' ? Tipo.film : Tipo.serie;
+  final nome = (voce.nome ?? '').trim();
+
+  // 1) Con l'id IMDb, TMDB lo traduce col proprio endpoint di ricerca.
+  if (RegExp(r'^tt\d+').hasMatch(voce.id)) {
+    try {
+      final token = (
+        await tokenSalvato(cartellaDati: ambito.preferenze.cartella)
+      )?.trim();
+      if (token != null && token.isNotEmpty) {
+        final id = await _trovaIdImdb(token, voce.id);
+        if (id != null) {
+          return Titolo(
+            tipo: wanted,
+            tmdbId: id,
+            titolo: nome,
+            titoloOriginale: nome,
+            trama: '',
+            voto: 0,
+            popolarita: 0,
+          );
+        }
+      }
+    } catch (_) {
+      // Chiave assente o rete che non risponde: si prova col nome.
+    }
+  }
+
+  // 2) Col nome: la ricerca di TMDB, tenendo il primo risultato del tipo
+  //    giusto. L'anteprima carica i dati veri dalla pagina di dettaglio.
+  if (nome.isNotEmpty) {
+    try {
+      final risultati = await ambito.studio.cerca(testoCercato: nome).timeout(
+        const Duration(seconds: 8),
+      );
+      for (final r in risultati) {
+        if (r.tipo == wanted) return r;
+      }
+    } catch (_) {
+      // Errore di rete: nessun anteprima, si ripiega sullo stream.
+    }
+  }
+  return null;
+}
+
+/// L'id TMDB di un titolo noto per il suo id IMDb, o `null`.
+Future<int?> _trovaIdImdb(String token, String externalId) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+  try {
+    final richiesta = await client.getUrl(
+      Uri.parse(
+        'https://api.themoviedb.org/3/find/$externalId'
+        '?external_source=imdb_id&language=it-IT',
+      ),
+    );
+    richiesta.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+    richiesta.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    final risposta = await richiesta.close().timeout(
+      const Duration(seconds: 8),
+    );
+    if (risposta.statusCode != 200) return null;
+    final dati =
+        jsonDecode(await risposta.transform(utf8.decoder).join())
+        as Map<String, dynamic>;
+    for (final chiave in const ['movie_results', 'tv_results']) {
+      final elenco = dati[chiave] as List?;
+      if (elenco == null || elenco.isEmpty || elenco.first is! Map) continue;
+      final id = (elenco.first as Map<String, dynamic>)['id'];
+      if (id is int) return id;
+      return int.tryParse(id?.toString() ?? '');
+    }
+    return null;
+  } finally {
+    client.close(force: true);
+  }
 }
 
 /// Come nella pagina degli addon, ma da funzione autonoma: mostra la
