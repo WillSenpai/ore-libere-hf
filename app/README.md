@@ -55,6 +55,18 @@ dalle impostazioni); **Esporta** salva i canali in un file M3U.
 - L'indirizzo di una lista può contenere le credenziali dell'abbonamento: è
   salvato in chiaro nel database locale, e non compare in schermate o errori.
 
+## Trasmettere alla TV
+
+Dal player, con **Trasmetti alla TV** (Google Cast). I comandi si aprono in basso
+a destra e si riducono con la linguetta. **Formato** e **Risoluzione** adattano
+film e stream allo schermo, anche togliendo le bande nere: il PC li converte
+mentre la TV li riproduce, con la scheda video se può. L'audio diventa stereo.
+Le dirette non si possono adattare.
+
+Serve [FFmpeg](https://ffmpeg.org) (GPL): l'installer lo contiene; per le build
+locali basta averlo nel `PATH`, oppure si scarica con
+`strumenti/ffmpeg.ps1 -Cartella build/windows/x64/runner/Release`.
+
 ## Trakt e Simkl
 
 Facoltativi, da **Impostazioni → Trakt e Simkl**: tengono allineati visti, punti

@@ -11,6 +11,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'controllo.dart';
+import 'conversione.dart';
 import 'src/rust/tv.dart';
 
 typedef Via = ({bool vpn, String? proxy});
@@ -115,6 +116,31 @@ class Ripetitore {
     }
     _file = file;
     return (indirizzo: '$_base/f/video.$estensione', tipo: tipo, fmp4: false);
+  }
+
+  Conversione? _conversione;
+  int _conversioni = 0;
+
+  /// Le conversioni sostituite che stanno ancora chiudendo.
+  Future<void> _smesse = Future.value();
+
+  /// Il video adattato allo schermo, al posto di quello di prima.
+  Sorgente converti(Conversione c) {
+    smetti();
+    _conversione = c;
+    // Un indirizzo nuovo ogni volta: la TV può ricordare i pezzi vecchi.
+    return (
+      indirizzo: '$_base/c/${++_conversioni}/video.m3u8',
+      tipo: _tipoHls,
+      fmp4: true,
+    );
+  }
+
+  /// La TV è tornata al video originale.
+  void smetti() {
+    final c = _conversione;
+    _conversione = null;
+    if (c != null) _smesse = Future.wait([_smesse, c.chiudi()]);
   }
 
   /// Uno stream di rete (per esempio quello di un addon): la TV lo chiede al
@@ -344,6 +370,8 @@ class Ripetitore {
       switch (parti[2]) {
         case 'f' when _file != null:
           await _serviFile(richiesta, _file!);
+        case 'c' when _conversione != null && parti[3] == '$_conversioni':
+          await _serviPezzo(richiesta, _conversione!, parti.last);
         case 'u' || 'd' when _canale != null || _remoto:
           final base = _verificato(parti[2], parti[3]);
           final resto = parti.skip(4).join('/');
@@ -416,6 +444,30 @@ class Ripetitore {
     }
   }
 
+  static Future<void> _serviPezzo(
+    HttpRequest richiesta,
+    Conversione conversione,
+    String nome,
+  ) async {
+    final risposta = richiesta.response;
+    final playlist = nome == 'video.m3u8';
+    final dati = switch (nome) {
+      'video.m3u8' => utf8.encode(conversione.playlist),
+      'init.mp4' => await conversione.iniziale(),
+      _ => await conversione.pezzo(int.tryParse(nome.split('.').first) ?? -1),
+    };
+    if (dati == null) {
+      risposta.statusCode = HttpStatus.notFound;
+      return;
+    }
+    risposta.headers.set(
+      HttpHeaders.contentTypeHeader,
+      playlist ? _tipoHls : 'video/mp4',
+    );
+    risposta.contentLength = dati.length;
+    if (richiesta.method == 'GET') risposta.add(dati);
+  }
+
   Future<void> _passa(HttpRequest richiesta, Uri indirizzo) async {
     final risposta = richiesta.response;
     // Una playlist va riscritta intera, ma molti chiedono «da 0 in poi» e
@@ -482,6 +534,8 @@ class Ripetitore {
   }
 
   Future<void> chiudi() async {
+    smetti();
+    await _smesse;
     for (final c in _client.values) {
       c.close(force: true);
     }

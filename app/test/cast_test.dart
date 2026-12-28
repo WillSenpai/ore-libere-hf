@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studio/cast.dart';
+import 'package:studio/conversione.dart';
 import 'package:studio/ripetitore.dart';
 import 'package:studio/src/rust/modelli.dart';
 import 'package:studio/src/rust/servizi.dart';
@@ -127,6 +128,10 @@ class TvFinta {
   /// Ripete nello stato le tracce attive: il protocollo non lo impone.
   bool ripeteAttive = true;
 
+  /// Cambia a ogni video, come nelle TV vere.
+  int sessione = 6;
+  bool _inCorso = false;
+
   /// Che cosa fa quando le si chiede un video.
   Future<void> Function(TvFinta tv, Map<String, dynamic> media) carica =
       (tv, media) async {
@@ -178,11 +183,14 @@ class TvFinta {
     double? velocita,
     List<Map<String, Object?>>? tracce,
     List<int>? attive,
-  }) => media({
+    int? sessione,
+  }) {
+    _inCorso = fase != 'IDLE';
+    media({
         'type': 'MEDIA_STATUS',
         'status': [
           {
-            'mediaSessionId': 7,
+            'mediaSessionId': sessione ?? this.sessione,
             'playerState': fase,
             'currentTime': tempo,
             'idleReason': ?motivo,
@@ -193,6 +201,7 @@ class TvFinta {
           },
         ],
       });
+  }
 
   void ricevitoreCon(String? sessione, {bool muto = false}) =>
       _manda('receiver-0', spazioRicevitore, {
@@ -218,6 +227,11 @@ class TvFinta {
         ricevitoreCon(null);
         ricevitoreCon('s1');
       case 'LOAD':
+        // Quella di prima finisce, e la TV lo dice.
+        sessione++;
+        if (_inCorso) {
+          stato('IDLE', motivo: 'INTERRUPTED', sessione: sessione - 1);
+        }
         // A prova finita può trovare il ripetitore già chiuso.
         unawaited(
           carica(this, m['media'] as Map<String, dynamic>).catchError((_) {}),
@@ -636,6 +650,107 @@ void main() {
       final load = tv.ricevuti.firstWhere((m) => m['type'] == 'LOAD');
       expect(load['currentTime'], 30);
     });
+
+    group('adatta', () {
+      final c = Convertitore();
+      late File vero;
+      late Trasmissione t;
+
+      setUp(() async {
+        vero = File('${cartella.path}/vero.mkv');
+        await Process.run(c.programma!, [
+          ...['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=640x266:d=100'],
+          ...['-c:v', 'libx264', '-preset', 'ultrafast', vero.path],
+        ]);
+        t = Trasmissione(
+          salva: (_, _, _) {},
+          segnala: (_, _, _, _) {},
+          sveglio: (_) {},
+          collega: Socket.connect,
+          convertitore: c,
+        );
+        await t.avvia(
+          tv.ricevitore,
+          Contenuto.video(
+            Video(
+              id: 5,
+              percorso: vero.path,
+              nome: 'Film',
+              tipo: Tipo.film,
+              posizioneMs: 0,
+              durataMs: 0,
+              visto: false,
+            ),
+            'Film',
+          ),
+        );
+        tv.stato('PLAYING', tempo: 41, durata: 100);
+        await _finche(() => t.posizione.inSeconds == 41);
+      });
+      tearDown(() => t.ferma());
+
+      List<Map<String, dynamic>> video() => [
+        for (final m in tv.ricevuti)
+          if (m['type'] == 'LOAD') m,
+      ];
+
+      test('riprende dallo stesso punto e torna all\'originale', () async {
+        expect(t.puoAdattare, isTrue);
+        final cambio = t.adatta(Formato.riempi, Qualita.hd);
+        expect(t.adattando, isTrue);
+        await cambio;
+        expect((t.attiva, t.adattando, t.erroreAdatta), (true, false, null));
+        expect((t.formato, t.qualita), (Formato.riempi, Qualita.hd));
+        final load = video().last;
+        expect(load['currentTime'], greaterThanOrEqualTo(41));
+        final indirizzo = (load['media'] as Map)['contentId'] as String;
+        final (codice, playlist, _) = await _prendi(indirizzo);
+        expect(codice, 200);
+        expect(playlist, contains('24.m4s'));
+        // Un lettore vero la riproduce, anche saltando.
+        for (final da in ['41', '80', '4']) {
+          final r = await Process.run(c.programma!, [
+            ...['-v', 'error', '-ss', da, '-i', indirizzo],
+            ...['-t', '9', '-f', 'null', '-'],
+          ]);
+          expect((r.exitCode, '${r.stderr}'), (0, ''));
+        }
+        final pezzo = indirizzo.replaceFirst('video.m3u8', '10.m4s');
+        expect((await _prendi(pezzo)).$1, 200);
+
+        await t.adatta(Formato.originale, Qualita.originale);
+        expect((video().last['media'] as Map)['contentType'], 'video/x-matroska');
+        expect((await _prendi(pezzo)).$1, 404);
+        expect(t.attiva, isTrue);
+      });
+
+      test('se la TV rifiuta torna all\'originale', () async {
+        final normale = tv.carica;
+        tv.carica = (tv, media) async =>
+            '${media['contentId']}'.endsWith('m3u8')
+            ? tv.stato('IDLE', motivo: 'ERROR')
+            : normale(tv, media);
+        await t.adatta(Formato.riempi, Qualita.hd);
+        expect(t.erroreAdatta, contains('non accetta'));
+        expect((t.attiva, t.formato), (true, Formato.originale));
+        expect(video(), hasLength(3));
+      });
+
+      test('se la conversione non parte la TV non se ne accorge', () async {
+        vero.writeAsStringSync('rovinato');
+        await t.adatta(Formato.riempi, Qualita.hd);
+        expect(t.erroreAdatta, isNotNull);
+        expect((t.attiva, video().length), (true, 1));
+      });
+
+      test('interrompere mentre si adatta chiude tutto', () async {
+        final cambio = t.adatta(Formato.riempi, Qualita.hd);
+        await t.ferma();
+        await cambio;
+        expect((t.attiva, t.adattando), (false, false));
+        expect(video(), hasLength(1));
+      });
+    }, skip: Convertitore().disponibile ? false : 'manca FFmpeg');
 
     test('alla fine segna il film come finito', () async {
       await t.avvia(tv.ricevitore, film());

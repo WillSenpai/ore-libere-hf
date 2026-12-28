@@ -64,6 +64,8 @@ jobs:
           }
       - name: Aggiungi il client della VPN
         run: ./strumenti/vpn.ps1 -Cartella build/windows/x64/runner/Release
+      - name: Aggiungi FFmpeg
+        run: ./strumenti/ffmpeg.ps1 -Cartella build/windows/x64/runner/Release
       - name: Crea l'installer
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"

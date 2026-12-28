@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studio/cast.dart';
+import 'package:studio/conversione.dart';
 import 'package:studio/main.dart';
 import 'package:studio/opzioni.dart';
 import 'package:studio/pagine/trasmetti.dart';
@@ -27,6 +28,11 @@ class _Finta extends Trasmissione {
   bool get puoVelocita => completa;
   @override
   bool get puoScorrere => completa;
+  @override
+  bool get puoAdattare => completa && contenuto?.canale == null;
+  @override
+  Future<void> adatta(Formato f, Qualita q) async =>
+      fatti.add('adatta ${f.name} ${q.name}');
   @override
   Duration get posizione => const Duration(seconds: 50);
 
@@ -186,6 +192,8 @@ void main() {
       ('Audio', 'Inglese'),
       ('Sottotitoli', 'Forzati'),
       ('Sottotitoli', 'Nessuno'),
+      ('Formato', 'Riempi lo schermo (taglia i bordi)'),
+      ('Risoluzione', '1080p'),
     ]) {
       await t.tap(find.text(menu));
       await t.pumpAndSettle();
@@ -197,6 +205,8 @@ void main() {
       'audio 2',
       'sottotitoli 3',
       'sottotitoli null',
+      'adatta riempi originale',
+      'adatta originale fullHd',
     ]);
     await t.tap(find.byTooltip('Interrompi la trasmissione'));
     expect(tv.fatti.last, 'ferma');
@@ -267,6 +277,21 @@ void main() {
     expect(find.textContaining('Velocità'), findsNothing);
     expect(find.text('Sottotitoli'), findsNothing);
     expect(find.byKey(const ValueKey('volume')), findsOneWidget);
+  });
+
+  testWidgets('mentre adatta non si sceglie altro', (t) async {
+    await apri(t);
+    tv.adattando = true;
+    await parte(t);
+    expect(find.textContaining('Adatto il video…'), findsOneWidget);
+    await t.tap(find.text('Formato'));
+    await t.pumpAndSettle();
+    expect(find.text('Originale'), findsNothing);
+    tv
+      ..adattando = false
+      ..erroreAdatta = 'Non va.';
+    await parte(t);
+    expect(find.text('Non va.'), findsOneWidget);
   });
 
   testWidgets('dice perché è finita anche se era ridotto', (t) async {

@@ -51,6 +51,7 @@ var
   Codice: Integer;
 begin
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM studio-vpn.exe', '', SW_HIDE, ewWaitUntilTerminated, Codice);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM studio-ffmpeg.exe', '', SW_HIDE, ewWaitUntilTerminated, Codice);
   Result := '';
 end;
 

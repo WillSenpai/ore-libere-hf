@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'cast.dart';
+import 'conversione.dart';
 import 'ripetitore.dart';
 import 'src/rust/modelli.dart';
 import 'src/rust/servizi.dart';
@@ -82,6 +83,7 @@ class Trasmissione extends ChangeNotifier {
     required this.segnala,
     required this.sveglio,
     this.collega,
+    this.convertitore,
   });
 
   /// Conserva il punto di visione.
@@ -94,6 +96,9 @@ class Trasmissione extends ChangeNotifier {
   /// Il PC non deve sospendersi mentre passa il video alla TV.
   final void Function(bool attivo) sveglio;
   final Collega? collega;
+
+  /// Adatta il video allo schermo, se c'è FFmpeg.
+  final Convertitore? convertitore;
 
   ConnessioneCast? _connessione;
   Ripetitore? _ripetitore;
@@ -130,6 +135,22 @@ class Trasmissione extends ChangeNotifier {
   bool get puoScorrere => _comandi & _puoScorrere != 0;
   bool get puoTracce => _comandi & _puoTracce != 0;
   bool get puoVelocita => _comandi & _puoVelocita != 0;
+
+  Formato formato = Formato.originale;
+  Qualita qualita = Qualita.originale;
+
+  /// Si sta passando a un altro formato: intanto la TV va avanti.
+  bool adattando = false;
+
+  /// Perché l'ultimo adattamento non è riuscito.
+  String? erroreAdatta;
+
+  /// Una diretta non ha una durata su cui preparare i pezzi.
+  bool get puoAdattare =>
+      attiva &&
+      contenuto?.canale == null &&
+      durata > Duration.zero &&
+      (convertitore?.disponibile ?? false);
 
   Duration durata = Duration.zero;
   Duration _base = Duration.zero;
@@ -187,6 +208,7 @@ class Trasmissione extends ChangeNotifier {
       _base = cosa.da;
       _scorre = false;
       _riprove = 0;
+      _originale = sorgente;
       _ascolto = c.messaggi.listen(_ricevi, onDone: _caduta);
       await _apriLettore(c);
       await _carica(sorgente);
@@ -260,7 +282,90 @@ class Trasmissione extends ChangeNotifier {
 
   late Sorgente _sorgente;
 
-  Future<void> _carica(Sorgente s) async {
+  /// Il video com'è, senza adattarlo.
+  late Sorgente _originale;
+
+  /// La riproduzione che si sta sostituendo: la TV ne annuncia la fine.
+  int? _sostituita;
+  bool _cambio = false;
+
+  /// Cambia formato e risoluzione, dallo stesso punto. Se non riesce si torna
+  /// al video originale.
+  Future<void> adatta(Formato f, Qualita q) async {
+    if (!puoAdattare || adattando || (f, q) == (formato, qualita)) return;
+    final turno = _turno;
+    final r = _ripetitore!;
+    final cosa = contenuto!;
+    adattando = true;
+    erroreAdatta = null;
+    notifyListeners();
+    var toccata = false;
+    try {
+      final originale = f == Formato.originale && q == Qualita.originale;
+      final Sorgente sorgente;
+      if (originale) {
+        sorgente = _originale;
+      } else {
+        final conversione = await convertitore!.prepara(
+          (
+            indirizzo: cosa.video?.percorso ?? cosa.indirizzo!,
+            remoto: cosa.video == null,
+            intestazioni: cosa.intestazioni,
+          ),
+          f,
+          q,
+          durata: durata,
+          da: posizione,
+        );
+        if (turno != _turno) return await conversione.chiudi();
+        sorgente = r.converti(conversione);
+      }
+      toccata = true;
+      await _sostituisci(sorgente);
+      if (turno != _turno) return;
+      if (originale) r.smetti();
+      formato = f;
+      qualita = q;
+    } catch (e) {
+      if (turno != _turno) return;
+      erroreAdatta = e is ErroreConversione
+          ? e.motivo
+          : 'La TV non accetta il video adattato.';
+      if (!toccata) return;
+      try {
+        await _sostituisci(_originale);
+        if (turno != _turno) return;
+        r.smetti();
+        formato = Formato.originale;
+        qualita = Qualita.originale;
+      } catch (_) {
+        if (turno == _turno) {
+          await _finita('La TV ha interrotto la riproduzione.');
+        }
+      }
+    } finally {
+      if (turno == _turno) {
+        adattando = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _sostituisci(Sorgente s) async {
+    final da = posizione;
+    _base = da;
+    _scorre = false;
+    // Se il primo tentativo non è arrivato a riprodurre, resta quella di prima.
+    _sostituita = _media ?? _sostituita;
+    _cambio = true;
+    try {
+      await _carica(s, da: da);
+    } finally {
+      _cambio = false;
+    }
+  }
+
+  Future<void> _carica(Sorgente s, {Duration? da}) async {
     _sorgente = s;
     _media = null;
     _azzeraParametri();
@@ -270,6 +375,7 @@ class Trasmissione extends ChangeNotifier {
     void guarda(Map<String, dynamic> corpo) {
       if (parte.isCompleted) return;
       final stato = _statoIn(corpo);
+      if (_vecchio(stato)) return;
       if (corpo['type'] == 'LOAD_FAILED' ||
           corpo['type'] == 'LOAD_CANCELLED' ||
           corpo['type'] == 'INVALID_REQUEST' ||
@@ -302,8 +408,8 @@ class Trasmissione extends ChangeNotifier {
         'type': 'LOAD',
         'requestId': 0,
         'sessionId': _sessione,
-        'autoplay': true,
-        'currentTime': cosa.da.inMilliseconds / 1000,
+        'autoplay': !inPausa,
+        'currentTime': (da ?? cosa.da).inMilliseconds / 1000,
         'media': {
           'contentId': s.indirizzo,
           'contentUrl': s.indirizzo,
@@ -347,6 +453,9 @@ class Trasmissione extends ChangeNotifier {
         ),
   ];
 
+  bool _vecchio(Map<String, dynamic>? stato) =>
+      _sostituita != null && stato?['mediaSessionId'] == _sostituita;
+
   static Map<String, dynamic>? _statoIn(Map<String, dynamic> corpo) =>
       switch (corpo) {
         {
@@ -377,7 +486,7 @@ class Trasmissione extends ChangeNotifier {
       return;
     }
     final stato = _statoIn(m.corpo);
-    if (stato == null) return;
+    if (stato == null || _vecchio(stato)) return;
     _media = stato['mediaSessionId'] as int? ?? _media;
     final prima = posizione;
     final fase = stato['playerState'];
@@ -410,7 +519,8 @@ class Trasmissione extends ChangeNotifier {
       inPausa = pausa;
       _riferisci(pausa ? Fase.pausa : Fase.inizio);
     }
-    if (fase == 'IDLE') _ferma(stato['idleReason']);
+    // Durante un cambio ci pensa chi l'ha chiesto.
+    if (fase == 'IDLE' && !_cambio) _ferma(stato['idleReason']);
     notifyListeners();
   }
 
@@ -586,6 +696,11 @@ class Trasmissione extends ChangeNotifier {
     _trasporto = null;
     _media = null;
     _azzeraParametri();
+    _sostituita = null;
+    formato = Formato.originale;
+    qualita = Qualita.originale;
+    adattando = false;
+    erroreAdatta = null;
     contenuto = null;
     ricevitore = null;
     sveglio(false);
