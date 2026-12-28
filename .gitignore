@@ -20,3 +20,36 @@ build_log.txt
 media-server-config/
 revisioni/
 *.m3u
+
+# Directory locali dei vari strumenti di agenti/editor
+.adal/
+.agents/
+.aider-desk/
+.astrbot/
+.bob/
+.claude/
+.codeartsdoer/
+.codebuddy/
+.codemaker/
+.continue/
+.gemini/
+.graphify/
+.inferencesh/
+.kode/
+.lingma/
+.local/
+.moxby/
+.neovate/
+.ona/
+.openclaw/
+.snowflake/
+.terramind/
+.tinycloud/
+.trae-cn/
+.trae/
+npm-cache/
+
+# File temporanei di prove e scaricamenti
+cinemeta_tmp.json
+vix_test.py
+check_studio.ps1

@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_core_migrazioni_005_sql", "label": "005.sql", "file_type": "code", "source_file": "core/migrazioni/005.sql", "source_location": null}, {"id": "canali", "label": "canali", "file_type": "code", "source_file": "", "source_location": "", "origin_file": "$graphify-root$/core/migrazioni/005.sql"}], "edges": []}
