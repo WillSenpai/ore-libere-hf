@@ -8,11 +8,14 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
+	"time"
 )
 
 const (
 	porta    = "7979"
-	versione = "1.1.0"
+	versione = "1.1.1"
+	identita = "studio.catalogo"
 	manifest = "http://127.0.0.1:" + porta + "/manifest.json"
 	catalogo = "tutti"
 )
@@ -46,6 +49,7 @@ func comando(azione func() error) http.HandlerFunc {
 
 func nuovoServer(t *tmdb, chiudi func()) http.Handler {
 	mux := http.NewServeMux()
+	var ultima atomic.Pointer[time.Time]
 	mux.HandleFunc("GET /manifest.json", func(w http.ResponseWriter, r *http.Request) {
 		rispondi(w, descrizione(r, t))
 	})
@@ -64,6 +68,8 @@ func nuovoServer(t *tmdb, chiudi func()) http.Handler {
 			http.Error(w, err.Error(), stato)
 			return
 		}
+		adesso := time.Now()
+		ultima.Store(&adesso)
 		rispondi(w, map[string]any{"metas": voci})
 	})
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
@@ -71,7 +77,12 @@ func nuovoServer(t *tmdb, chiudi func()) http.Handler {
 		err := t.leggi(r.Context(), "/discover/movie", url.Values{"language": {lingua}}, &prova)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+		usato := ""
+		if u := ultima.Load(); u != nil {
+			usato = u.Format("15:04")
+		}
 		_ = paginaStato.Execute(w, map[string]any{
+			"Piattaforme": piattaforme, "Usato": usato,
 			"Indirizzo": manifest, "Errore": err, "SenzaChiave": errors.Is(err, errChiave),
 			"Avvio": avvioAttivo(), "AvvioPossibile": avvioPossibile, "Versione": versione,
 		})
@@ -147,7 +158,7 @@ func descrizione(r *http.Request, t *tmdb) map[string]any {
 		for _, p := range piattaforme {
 			if _, ok := trovaPiattaforma(p.id, tipo); ok {
 				cataloghi = append(cataloghi, map[string]any{
-					"type": tipo, "id": p.id, "name": p.nome, "extra": filtri,
+					"type": tipo, "id": p.id, "name": p.Nome, "extra": filtri,
 				})
 			}
 		}
@@ -157,7 +168,7 @@ func descrizione(r *http.Request, t *tmdb) map[string]any {
 		})
 	}
 	return map[string]any{
-		"id": "studio.catalogo", "version": versione, "name": "Studio Catalogo",
+		"id": identita, "version": versione, "name": "Studio Catalogo",
 		"description": "Tutti i film e le serie di TMDB, per titolo, attore, regista o piattaforma. Solo schede: nessun video.",
 		"resources":   []string{"catalog"}, "types": []string{"movie", "series"},
 		"idPrefixes": []string{"tmdb:"}, "catalogs": cataloghi,
@@ -174,6 +185,9 @@ button.p{background:#f9b76b;color:#2a1a06}form{display:inline}.ok{color:#9ed69a}
 {{if .SenzaChiave}}<p class="no">Manca la chiave TMDB. Apri Studio, inseriscila e ricarica questa pagina.</p>
 {{else if .Errore}}<p class="no">TMDB non risponde. Controlla la connessione e ricarica.</p>
 {{else}}<p class="ok">Attivo e collegato a TMDB.</p>{{end}}
+{{if .Usato}}<p class="ok">Studio ha letto le liste alle {{.Usato}}.</p>
+{{else}}<p>Studio non ha ancora letto le liste. Se l'addon è già collegato, chiudi e riapri Studio.</p>{{end}}
+<p>Piattaforme: {{range $i, $p := .Piattaforme}}{{if $i}}, {{end}}{{$p.Nome}}{{end}}.</p>
 <p>In Studio apri <b>Impostazioni</b>, sezione degli addon, e incolla:</p><code id="i">{{.Indirizzo}}</code>
 <button class="p" onclick="navigator.clipboard.writeText(document.getElementById('i').textContent).then(()=>this.textContent='Copiato')">Copia</button>
 {{if .AvvioPossibile}}<form method="post" action="/avvio"><button>{{if .Avvio}}Non avviare più con Windows{{else}}Avvia insieme a Windows{{end}}</button></form>{{end}}

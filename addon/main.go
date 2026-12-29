@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net"
 	"net/http"
 	"os"
@@ -16,12 +17,22 @@ func main() {
 	pagina := "http://127.0.0.1:" + porta + "/"
 	silenzioso := slices.Contains(os.Args[1:], opzioneSilenziosa)
 	ascolto, err := net.Listen("tcp", "127.0.0.1:"+porta)
+	if err != nil && chiudiAltraVersione("http://127.0.0.1:"+porta) {
+		for n := 0; err != nil && n < 50; n++ {
+			time.Sleep(100 * time.Millisecond)
+			ascolto, err = net.Listen("tcp", "127.0.0.1:"+porta)
+		}
+	}
 	if err != nil {
-		// Già attivo: si mostra la sua pagina.
+		// Questa versione è già attiva: si mostra la sua pagina.
 		if !silenzioso {
 			apri(pagina)
 		}
 		return
+	}
+	if avvioAttivo() {
+		// L'avvio con Windows deve aprire questo file, non quello vecchio.
+		_ = impostaAvvio(true)
 	}
 	base := "https://api.themoviedb.org/3"
 	if altra := os.Getenv("STUDIO_TMDB_BASE"); altra != "" {
@@ -41,6 +52,32 @@ func main() {
 	if server.Serve(ascolto) == http.ErrServerClosed {
 		<-fine
 	}
+}
+
+// chiudiAltraVersione chiude l'addon già attivo, se è di un'altra versione:
+// altrimenti chi apre il file nuovo continuerebbe a usare quello vecchio.
+func chiudiAltraVersione(indirizzo string) bool {
+	locale := &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: nil}}
+	res, err := locale.Get(indirizzo + "/manifest.json")
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	var m struct{ ID, Version string }
+	if json.NewDecoder(res.Body).Decode(&m) != nil || m.ID != identita || m.Version == versione {
+		return false
+	}
+	req, err := http.NewRequest(http.MethodPost, indirizzo+"/chiudi", nil)
+	if err != nil {
+		return false
+	}
+	req.Header.Set("Origin", indirizzo)
+	fine, err := locale.Do(req)
+	if err != nil {
+		return false
+	}
+	fine.Body.Close()
+	return fine.StatusCode == http.StatusOK
 }
 
 const opzioneSilenziosa = "--silenzioso"

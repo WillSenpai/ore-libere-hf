@@ -128,8 +128,14 @@ func TestGenereInDueLingue(t *testing.T) {
 
 func TestPiattaforme(t *testing.T) {
 	h, richieste := finto(t)
+	if p := chiedi(h, "/").Body.String(); !strings.Contains(p, "non ha ancora letto") || !strings.Contains(p, "HBO Max") {
+		t.Fatalf("pagina: %s", p)
+	}
 	if v := voci(t, h, "/catalog/series/hbo/genre=Azione&skip=100.json"); len(v) != 2 {
 		t.Fatalf("voci: %+v", v)
+	}
+	if p := chiedi(h, "/").Body.String(); !strings.Contains(p, "ha letto le liste alle") {
+		t.Fatalf("pagina dopo l'uso: %s", p)
 	}
 	tutte := strings.Join(richieste(), "\n")
 	for _, parte := range []string{"with_watch_providers=1899", "watch_region=IT", "with_genres=28", "page=6"} {
@@ -150,6 +156,23 @@ func TestPiattaforme(t *testing.T) {
 	}
 	if n := len(m.Catalogs); n != 24 || m.Catalogs[0].Name != "Netflix" || m.Catalogs[11].ID != catalogo {
 		t.Fatalf("cataloghi: %d %+v", n, m.Catalogs)
+	}
+}
+
+func TestChiudeSoloUnAltraVersione(t *testing.T) {
+	for v, atteso := range map[string]bool{"1.0.0": true, versione: false} {
+		chiuso := false
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/chiudi" {
+				chiuso = r.Method == "POST" && r.Header.Get("Origin") == "http://"+r.Host
+				return
+			}
+			fmt.Fprintf(w, `{"id":"studio.catalogo","version":"%s"}`, v)
+		}))
+		if ok := chiudiAltraVersione(s.URL); ok != atteso || chiuso != atteso {
+			t.Errorf("%s: %v %v", v, ok, chiuso)
+		}
+		s.Close()
 	}
 }
 
