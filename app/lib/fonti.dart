@@ -31,6 +31,11 @@ Future<List<SorgenteStream>> flussiDaTutti(
   final tutti = <SorgenteStream>[];
   for (final flussi in risultati) {
     for (final s in flussi) {
+      // 🔧 FIX: Elimina gli stream FHD con 🚀 (non funzionanti)
+      final nome = (s.nome ?? '').trim();
+      if (nome.contains('🚀') && nome.contains('FHD')) {
+        continue;
+      }
       final chiave =
           s.url ?? s.infoHash ?? s.externalUrl ?? '${s.addon}:${s.nome}';
       if (visti.add(chiave)) tutti.add(s);

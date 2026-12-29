@@ -173,13 +173,26 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
     throw const FormatException('percorso embed mancante');
   }
 
-  final embed = await _scarica(
-    src.startsWith('http') ? src : 'https://vixsrc.to$src',
-    intestazioni: const {
-      'Referer': 'https://vixsrc.to/',
-      'Origin': 'https://vixsrc.to',
-    },
-  );
+  // 🔧 FIX: Retry logic per l'embed URL (può restituire 410 se il token non è ancora pronto)
+  final embedUrl = src.startsWith('http') ? src : 'https://vixsrc.to$src';
+  String? embed;
+  for (int attempt = 0; attempt < 3; attempt++) {
+    try {
+      embed = await _scarica(
+        embedUrl,
+        intestazioni: const {
+          'Referer': 'https://vixsrc.to/',
+          'Origin': 'https://vixsrc.to',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        },
+      );
+      break; // Successo, esci dal loop
+    } catch (e) {
+      if (attempt == 2) rethrow; // Ultimo tentativo fallito, rilancia
+      await Future.delayed(Duration(milliseconds: 500 * (attempt + 1))); // Attesa crescente
+    }
+  }
+  if (embed == null) throw const FormatException('embed URL non raggiungibile dopo 3 tentativi');
 
   String? token;
   String? expires;
@@ -588,6 +601,18 @@ Future<FlussoEstratto?> _v12(Map<String, dynamic> params) async {
   final mediaId = params['media_id']?.toString() ?? params['id']?.toString();
   if (mediaId == null) return null;
 
+  // FIX: Se params ha già un campo 'master', usarlo direttamente!
+  // Questo evita la chiamata all'API Vidxgo che potrebbe fallire.
+  if (params['master'] != null) {
+    final masterUrl = params['master'].toString();
+    if (masterUrl.contains('.m3u8')) {
+      return FlussoEstratto(masterUrl, {
+        'user-agent': _agente,
+        'Referer': 'https://vidxgo.com/',
+      });
+    }
+  }
+
   try {
     // API Vidxgo via proxy
     final apiUrl = 'https://vidxgo.com/api/v3/media/$mediaId/sources';
@@ -622,4 +647,40 @@ Future<FlussoEstratto?> _v12(Map<String, dynamic> params) async {
   } catch (_) {}
 
   return null;
+}
+
+
+/// 🔧 FIX 🚀 DIRECT: Variante di [risolviPagina] che accetta headers espliciti
+/// da usare quando si scarica la pagina estrattore. Questo permette di
+/// passare le intestazioni dell'addon alla catena di risoluzione.
+Future<FlussoEstratto?> risolviPaginaConHeaders(String url, Map<String, String> headers) async {
+  if (!paginaEstrattore(url)) return null;
+  try {
+    // Scarica la pagina con headers personalizzati.
+    final html = await _scarica(url, intestazioni: headers);
+    final params = _oggettoa(html, 'EXTRACTOR_PARAMS') ?? <String, dynamic>{};
+    params.addAll(Uri.parse(url).queryParameters);
+    final indice = Uri.parse(url).pathSegments.indexOf('extractor');
+    final chiave = indice >= 0 && indice + 1 < Uri.parse(url).pathSegments.length
+        ? Uri.parse(url).pathSegments[indice + 1]
+        : '';
+    switch (chiave) {
+      case 'css':
+        return await _vixsrc(params);
+      case 'gx':
+        return await _gx(params);
+      case 'cl6':
+        return await _cl6(params);
+      case 'voe':
+        return await _voe(params);
+      case 'dd':
+        return await _dd(params);
+      case 'v12':
+        return await _v12(params);
+      default:
+        return null;
+    }
+  } on Object {
+    return null;
+  }
 }

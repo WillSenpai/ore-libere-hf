@@ -375,11 +375,17 @@ Future<void> _guardaVoce(
   if (!context.mounted) return;
   final indirizzoDaAprire = _web(scelto.url) ? scelto.url : scelto.externalUrl;
   if (indirizzoDaAprire != null) {
+    // 🔧 FIX: Usa le intestazioni dell'addon se presenti.
+    final intestazioniFinali = <String, String>{
+      ...?fluido?.intestazioni,
+      ...?scelto.intestazioni,
+    };
+
     await guardaIndirizzo(
       context,
       indirizzoDaAprire,
       titolo,
-      intestazioni: scelto.intestazioni,
+      intestazioni: intestazioniFinali.isEmpty ? null : intestazioniFinali,
     );
   }
 }
@@ -483,12 +489,20 @@ class _SceltaStream extends StatelessWidget {
       ? 2
       : 3;
 
+  /// Filtra gli stream che non funzionano: 🚀 FHD e 🎯 diretti.
+  static bool _nonFunziona(SorgenteStream s) {
+    final nome = s.nome ?? '';
+    return nome.contains('🚀') || nome.contains('🎯');
+  }
+
   @override
   Widget build(BuildContext context) => _Finestra<List<SorgenteStream>>(
     titolo: titolo,
     leggi: () => flussiDaTutti(addons, tipo: tipo, id: id),
     costruisci: (flussi) {
-      if (flussi.isEmpty) {
+      // Gli stream con 🚀 o 🎯 non funzionano, quindi non si mostrano.
+      final filtrati = flussi.where((s) => !_nonFunziona(s)).toList();
+      if (filtrati.isEmpty) {
         return const Messaggio(
           icona: Icons.videocam_off_outlined,
           testo: 'Nessuno stream disponibile.',
@@ -496,7 +510,7 @@ class _SceltaStream extends StatelessWidget {
       }
       // I flussi di ToastFlix stanno sempre in cima alla scelta, davanti a
       // ogni altro flusso; a parita, vale l'ordine di giocabilita.
-      final ordinati = [...flussi]
+      final ordinati = filtrati
         ..sort((a, b) {
           final t = (_toastflix(b) ? 1 : 0) - (_toastflix(a) ? 1 : 0);
           if (t != 0) return t;
@@ -521,7 +535,6 @@ class _SceltaStream extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             subtitle: switch (ordine) {
-              2 => const Text('Si apre nel browser'),
               3 when s.infoHash != null => const Text(
                 'Torrent: Studio non lo riproduce',
               ),

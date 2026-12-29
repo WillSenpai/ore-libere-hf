@@ -240,9 +240,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       if (video == null || da != null) {
         final sorgente = video?.percorso ?? widget.opzioni.sorgente!;
         // Risolvi eventuali URL proxy prima di aprire lo stream.
-        final indirizzoReale = risolviProxyUrl(sorgente) ?? sorgente;
+        final indirizzoFinale = risolviProxyUrl(sorgente) ?? sorgente;
         await motore.apri(
-          indirizzoReale,
+          indirizzoFinale,
           da: da,
           intestazioni: widget.opzioni.intestazioni,
         );
@@ -293,12 +293,21 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       return;
     }
     // Risolvi eventuali URL proxy prima di aprire lo stream.
-    final indirizzoReale = risolviProxyUrl(c.indirizzo) ?? c.indirizzo;
+    final indirizzoFinale = risolviProxyUrl(c.indirizzo) ?? c.indirizzo;
+
+    // Combina le intestazioni: quelle specifiche del canale + quelle generali.
+    final intestazioni = <String, String>{
+      ...?c.intestazioni,
+      if (c.agente != null) 'User-Agent': c.agente!,
+      if (c.provenienza != null) 'Referer': c.provenienza!,
+    };
+
     await _motore?.apriDiretta(
-      indirizzoReale,
+      indirizzoFinale,
       agente: c.agente,
       provenienza: c.provenienza,
       proxy: proxy,
+      opzioni: intestazioni,
     );
   }
 
