@@ -12,6 +12,7 @@ import 'aggiornamenti.dart';
 import 'anteprima.dart';
 import 'controllo.dart';
 import 'conversione.dart';
+import 'cronologia.dart';
 import 'motore_video.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
@@ -157,6 +158,11 @@ class Stato extends ChangeNotifier {
   final Motore motore;
 
   late final controllo = Controllo(preferenze.cartella);
+
+  /// Ricorda dove ci si è arrivati nei titoli degli addon, che nel database
+  /// del core non esistono. Vive accanto a controllo.json.
+  late final cronologia = Cronologia(preferenze.cartella);
+
   late final vpn = Vpn(
     cartella: preferenze.cartella,
     lega: MotoreVideo.legaProcesso,

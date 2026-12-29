@@ -365,6 +365,7 @@ Future<void> _guardaVoce(
       fluido.indirizzo,
       titolo,
       intestazioni: fluido.intestazioni,
+      chiave: 'addon:$id',
     );
     return;
   }
@@ -374,6 +375,25 @@ Future<void> _guardaVoce(
   // server risponde 403 e il video non si apre.
   if (!context.mounted) return;
   final indirizzoDaAprire = _web(scelto.url) ? scelto.url : scelto.externalUrl;
+
+  // Una pagina estrattore è HTML, non un file video: se la risoluzione non è
+  // riuscita non si può passare all'mpv, che risponderebbe "Failed to recognize
+  // file format". Meglio dirlo chiaro.
+  if (paginaEstrattore(indirizzoDaAprire)) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Questa sorgente non ha risposto: il file non può essere aperto '
+            'perché l\'estrattore non ha restituito un link valido. '
+            'Prova un\'altra sorgente dall\'elenco.',
+          ),
+        ),
+      );
+    }
+    return;
+  }
+
   if (indirizzoDaAprire != null) {
     // 🔧 FIX: Usa le intestazioni dell'addon se presenti.
     final intestazioniFinali = <String, String>{
@@ -386,6 +406,7 @@ Future<void> _guardaVoce(
       indirizzoDaAprire,
       titolo,
       intestazioni: intestazioniFinali.isEmpty ? null : intestazioniFinali,
+      chiave: 'addon:$id',
     );
   }
 }

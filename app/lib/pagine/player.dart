@@ -74,6 +74,7 @@ Future<void> guardaIndirizzo(
   String indirizzo,
   String nome, {
   Map<String, String>? intestazioni,
+  String? chiave,
 }) => Navigator.push(
   context,
   PageRouteBuilder<void>(
@@ -82,6 +83,7 @@ Future<void> guardaIndirizzo(
     pageBuilder: (_, _, _) => PaginaPlayer.file(
       opzioni: Opzioni(sorgente: indirizzo, intestazioni: intestazioni),
       nome: nome,
+      chiave: chiave,
     ),
   ),
 );
@@ -99,10 +101,11 @@ class PaginaPlayer extends StatefulWidget {
   }) : opzioni = const Opzioni(),
        nome = null,
        canale = null,
-       canali = const [];
+       canali = const [],
+       chiave = null;
 
   /// Un file qualsiasi, fuori dalla libreria.
-  const PaginaPlayer.file({super.key, required this.opzioni, this.nome})
+  const PaginaPlayer.file({super.key, required this.opzioni, this.nome, this.chiave})
     : video = null,
       titolo = null,
       episodi = const [],
@@ -118,7 +121,8 @@ class PaginaPlayer extends StatefulWidget {
        titolo = null,
        episodi = const [],
        nome = null,
-       opzioni = const Opzioni();
+       opzioni = const Opzioni(),
+       chiave = null;
 
   final Video? video;
   final Titolo? titolo;
@@ -129,6 +133,7 @@ class PaginaPlayer extends StatefulWidget {
   final String? nome;
   final Canale? canale;
   final List<Canale> canali;
+  final String? chiave;
 
   @override
   State<PaginaPlayer> createState() => _PaginaPlayerState();
@@ -241,9 +246,24 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         final sorgente = video?.percorso ?? widget.opzioni.sorgente!;
         // Risolvi eventuali URL proxy prima di aprire lo stream.
         final indirizzoFinale = risolviProxyUrl(sorgente) ?? sorgente;
+
+        // Per gli stream degli addon, recupera la posizione salvata.
+        Duration? daRiprendere = da;
+        if (video == null && widget.chiave != null) {
+          final pos = _stato.cronologia.posizioneDi(widget.chiave!);
+          if (pos != null) {
+            daRiprendere = pos;
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Riprendo da ${_formaPosizione(pos)}')),
+              );
+            }
+          }
+        }
+
         await motore.apri(
           indirizzoFinale,
-          da: da,
+          da: daRiprendere,
           intestazioni: widget.opzioni.intestazioni,
         );
       } else {
@@ -479,18 +499,41 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   void _segna({bool finito = false}) {
     final video = _video;
     final stato = _player?.state;
-    if (video == null || stato == null) return;
+    if (stato == null) return;
     final posizione = finito ? stato.duration : stato.position;
     if (posizione <= Duration.zero || stato.duration <= Duration.zero) return;
-    unawaited(
-      _stato.studio
-          .salvaVisione(
-            video: video.id,
-            posizioneMs: posizione.inMilliseconds,
-            durataMs: stato.duration.inMilliseconds,
-          )
-          .catchError((Object e) => debugPrint('Punto non salvato: $e')),
-    );
+
+    if (video != null) {
+      unawaited(
+        _stato.studio
+            .salvaVisione(
+              video: video.id,
+              posizioneMs: posizione.inMilliseconds,
+              durataMs: stato.duration.inMilliseconds,
+            )
+            .catchError((Object e) => debugPrint('Punto non salvato: $e')),
+      );
+    } else if (widget.chiave != null) {
+      try {
+        _stato.cronologia.salva(
+          chiave: widget.chiave!,
+          posizioneMs: posizione.inMilliseconds,
+          durataMs: stato.duration.inMilliseconds,
+          titolo: widget.nome ?? 'Senza titolo',
+        );
+      } catch (e) {
+        debugPrint('Punto non salvato: $e');
+      }
+    }
+  }
+
+  /// Minuti e secondi, o ore quando serve: per gli avvisi di ripresa.
+  String _formaPosizione(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60);
+    final s = d.inSeconds.remainder(60);
+    String due(int n) => n.toString().padLeft(2, '0');
+    return h > 0 ? '$h:${due(m)}:${due(s)}' : '${due(m)}:${due(s)}';
   }
 
   /// Dice a Trakt e Simkl che la riproduzione è partita o in pausa. Aspetta
