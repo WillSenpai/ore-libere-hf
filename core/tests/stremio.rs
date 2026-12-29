@@ -166,7 +166,7 @@ async fn canali_parsing_del_catalogo() {
         .mount(&server)
         .await;
 
-    let canali = canali(&addon(&server, &["tv"]), "tv", "italia")
+    let canali = canali(&addon(&server, &["tv"]), "tv", "italia", None)
         .await
         .unwrap();
     assert_eq!(canali.len(), 2);
@@ -279,7 +279,7 @@ async fn catalogo_di_film_con_locandina_e_logo() {
         r#"{"metas":[{"id":"tt7","name":"Film","poster":"p","logo":"l"}]}"#,
     )
     .await;
-    let voci = canali(&addon(&s, &["movie"]), "movie", "top")
+    let voci = canali(&addon(&s, &["movie"]), "movie", "top", None)
         .await
         .unwrap();
     assert_eq!(voci[0].immagine.as_deref(), Some("p"));
