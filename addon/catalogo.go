@@ -39,6 +39,8 @@ type richiesta struct {
 	testo  string
 	genere string
 	salta  int
+	// Numeri TMDB dei servizi a cui limitarsi; vuoto per tutti i titoli.
+	fornitori string
 }
 
 func (r richiesta) tmdb() string {
@@ -63,6 +65,12 @@ func (t *tmdb) catalogo(ctx context.Context, r richiesta) ([]voce, error) {
 			"language":      {lingua},
 			"include_adult": {"false"},
 			"sort_by":       {"popularity.desc"},
+		}
+		if r.fornitori != "" {
+			query.Set("watch_region", "IT")
+			query.Set("with_watch_providers", r.fornitori)
+			// Compresi nell'abbonamento o gratis, non a noleggio.
+			query.Set("with_watch_monetization_types", "flatrate|free|ads")
 		}
 		if r.genere != "" {
 			if id == 0 {

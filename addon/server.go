@@ -12,7 +12,7 @@ import (
 
 const (
 	porta    = "7979"
-	versione = "1.0.0"
+	versione = "1.1.0"
 	manifest = "http://127.0.0.1:" + porta + "/manifest.json"
 	catalogo = "tutti"
 )
@@ -93,21 +93,32 @@ func rispondi(w http.ResponseWriter, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// leggiRichiesta capisce /catalog/{tipo}/tutti[/extra].json, dove extra è
-// per esempio "genre=Azione&skip=100".
+// leggiRichiesta capisce /catalog/{tipo}/{catalogo}[/extra].json, dove
+// catalogo è "tutti" o una piattaforma ed extra è per esempio "genre=Azione&skip=100".
 func leggiRichiesta(percorso string) (richiesta, bool) {
 	resto, ok := strings.CutSuffix(strings.TrimPrefix(percorso, "/catalog/"), ".json")
 	pezzi := strings.SplitN(resto, "/", 3)
-	if !ok || len(pezzi) < 2 || pezzi[1] != catalogo || (pezzi[0] != "movie" && pezzi[0] != "series") {
+	if !ok || len(pezzi) < 2 || (pezzi[0] != "movie" && pezzi[0] != "series") {
 		return richiesta{}, false
 	}
 	r := richiesta{tipo: pezzi[0]}
+	if pezzi[1] != catalogo {
+		p, ok := trovaPiattaforma(pezzi[1], r.tipo)
+		if !ok {
+			return richiesta{}, false
+		}
+		r.fornitori = p.fornitori
+	}
 	if len(pezzi) == 3 {
 		extra, err := url.ParseQuery(pezzi[2])
 		if err != nil {
 			return richiesta{}, false
 		}
 		r.testo = strings.TrimSpace(extra.Get("search"))
+		if r.testo != "" && r.fornitori != "" {
+			// TMDB non sa cercare un testo dentro una piattaforma.
+			return richiesta{}, false
+		}
 		r.genere = strings.TrimSpace(extra.Get("genre"))
 		if s := extra.Get("skip"); s != "" {
 			if r.salta, err = strconv.Atoi(s); err != nil || r.salta < 0 {
@@ -127,18 +138,27 @@ func descrizione(r *http.Request, t *tmdb) map[string]any {
 		for _, g := range generi {
 			nomi = append(nomi, g.Nome)
 		}
+		filtri := []map[string]any{
+			{"name": "genre", "isRequired": false, "options": nomi},
+			{"name": "skip", "isRequired": false},
+		}
+		// Prima le piattaforme: Studio etichetta un titolo con il primo
+		// catalogo in cui lo trova.
+		for _, p := range piattaforme {
+			if _, ok := trovaPiattaforma(p.id, tipo); ok {
+				cataloghi = append(cataloghi, map[string]any{
+					"type": tipo, "id": p.id, "name": p.nome, "extra": filtri,
+				})
+			}
+		}
 		cataloghi = append(cataloghi, map[string]any{
 			"type": tipo, "id": catalogo, "name": "Tutti i titoli",
-			"extra": []map[string]any{
-				{"name": "search", "isRequired": false},
-				{"name": "genre", "isRequired": false, "options": nomi},
-				{"name": "skip", "isRequired": false},
-			},
+			"extra": append([]map[string]any{{"name": "search", "isRequired": false}}, filtri...),
 		})
 	}
 	return map[string]any{
 		"id": "studio.catalogo", "version": versione, "name": "Studio Catalogo",
-		"description": "Tutti i film e le serie di TMDB, per titolo, attore o regista. Solo schede: nessun video.",
+		"description": "Tutti i film e le serie di TMDB, per titolo, attore, regista o piattaforma. Solo schede: nessun video.",
 		"resources":   []string{"catalog"}, "types": []string{"movie", "series"},
 		"idPrefixes": []string{"tmdb:"}, "catalogs": cataloghi,
 	}
@@ -158,4 +178,4 @@ button.p{background:#f9b76b;color:#2a1a06}form{display:inline}.ok{color:#9ed69a}
 <button class="p" onclick="navigator.clipboard.writeText(document.getElementById('i').textContent).then(()=>this.textContent='Copiato')">Copia</button>
 {{if .AvvioPossibile}}<form method="post" action="/avvio"><button>{{if .Avvio}}Non avviare più con Windows{{else}}Avvia insieme a Windows{{end}}</button></form>{{end}}
 <form method="post" action="/chiudi"><button>Chiudi l'addon</button></form>
-<p><small>Versione {{.Versione}}. Deve restare attivo mentre usi Studio. Dati di TMDB: this product uses the TMDB API but is not endorsed or certified by TMDB.</small></p></html>`))
+<p><small>Versione {{.Versione}}. Deve restare attivo mentre usi Studio. Dati di TMDB, piattaforme di JustWatch: this product uses the TMDB API but is not endorsed or certified by TMDB.</small></p></html>`))

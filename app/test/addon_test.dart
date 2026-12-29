@@ -187,6 +187,16 @@ void main() {
     expect(find.textContaining('top c'), findsNothing);
   });
 
+  testWidgets('un titolo su due piattaforme sta in entrambe', (t) async {
+    await apri(t, const PaginaFilm());
+    await t.tap(find.text('Piattaforma'));
+    await t.pumpAndSettle();
+    // 'top' e 'nuovi' danno lo stesso titolo: si filtra anche per il secondo.
+    await t.tap(find.text('Novità').last);
+    await t.pumpAndSettle();
+    expect(find.text('Titolo top a'), findsOneWidget);
+  });
+
   testWidgets('prima i diretti; torrent e file locali non si aprono', (
     t,
   ) async {

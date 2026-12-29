@@ -1,7 +1,8 @@
 # Studio Catalogo
 
 Addon in formato Stremio che cerca fra tutti i film e le serie di TMDB, per
-titolo, attore o regista. Dà solo le schede: nessun video.
+titolo, attore o regista, e ha una lista per ogni piattaforma (Netflix, Prime
+Video, HBO Max...) con i titoli disponibili in Italia. Dà solo le schede: nessun video.
 
 1. Apri `Studio-catalogo.exe`: si apre la sua pagina nel browser.
 2. In Studio: Impostazioni, sezione degli addon, incolla

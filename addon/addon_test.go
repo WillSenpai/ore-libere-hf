@@ -126,6 +126,33 @@ func TestGenereInDueLingue(t *testing.T) {
 	}
 }
 
+func TestPiattaforme(t *testing.T) {
+	h, richieste := finto(t)
+	if v := voci(t, h, "/catalog/series/hbo/genre=Azione&skip=100.json"); len(v) != 2 {
+		t.Fatalf("voci: %+v", v)
+	}
+	tutte := strings.Join(richieste(), "\n")
+	for _, parte := range []string{"with_watch_providers=1899", "watch_region=IT", "with_genres=28", "page=6"} {
+		if !strings.Contains(tutte, parte) {
+			t.Errorf("manca %s in\n%s", parte, tutte)
+		}
+	}
+	for _, p := range []string{"/catalog/series/mubi.json", "/catalog/movie/discovery.json", "/catalog/movie/hbo/search=x.json"} {
+		if w := chiedi(h, p); w.Code != 404 {
+			t.Errorf("%s: %d", p, w.Code)
+		}
+	}
+	var m struct {
+		Catalogs []struct{ Type, ID, Name string }
+	}
+	if err := json.Unmarshal(chiedi(h, "/manifest.json").Body.Bytes(), &m); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(m.Catalogs); n != 24 || m.Catalogs[0].Name != "Netflix" || m.Catalogs[11].ID != catalogo {
+		t.Fatalf("cataloghi: %d %+v", n, m.Catalogs)
+	}
+}
+
 func TestManifestErroriEProtezioni(t *testing.T) {
 	h, _ := finto(t)
 	if w := chiedi(h, "/manifest.json"); w.Code != 200 || !strings.Contains(w.Body.String(), "Azione") {

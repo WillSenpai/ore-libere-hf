@@ -27,12 +27,17 @@ Future<List<Addon>> addonsPerTipo(BuildContext context, String tipo) async {
 /// Una voce del catalogo insieme all'addon che l'ha fornita, cosi i filtri
 /// (per piattaforma) e le etichette hanno qualcosa in piu del titolo.
 class VoceFonte {
-  const VoceFonte(this.voce, this.fonte);
+  const VoceFonte(this.voce, this.fonte, [this.altreFonti = const []]);
 
   final VoceCanale voce;
 
   /// L'addon che ha fornito la voce: il suo nome o, se assente, il suo id.
   final String fonte;
+
+  /// Gli altri cataloghi con lo stesso titolo: spesso è su più piattaforme.
+  final List<String> altreFonti;
+
+  Iterable<String> get fonti => [fonte, ...altreFonti];
 }
 
 /// Le voci del catalogo della prima fonte che ne ha uno per [tipo].
@@ -157,14 +162,22 @@ Future<List<VoceFonte>> vociDiOgniAddon(
     throw errori.first;
   }
   // Lo stesso titolo può comparire in piu cataloghi (Netflix, HBO Max e
-  // Disney+ elencano la stessa serie): si tiene solo la prima voce.
+  // Disney+ elencano la stessa serie): si tiene solo la prima voce, che
+  // ricorda anche gli altri cataloghi per il filtro della piattaforma.
   // La chiave e l'id canonico (tt…) quando l'addon lo dichiara, altrimenti
   // il titolo normalizzato con l'anno.
-  final visti = <String>{};
+  final uniche = <String, VoceFonte>{};
+  final altre = <String, Set<String>>{};
+  for (final futura in risultati) {
+    for (final v in futura) {
+      final chiave = _chiaveDoppione(v);
+      final prima = uniche.putIfAbsent(chiave, () => v);
+      if (prima.fonte != v.fonte) (altre[chiave] ??= {}).add(v.fonte);
+    }
+  }
   return [
-    for (final futura in risultati)
-      for (final v in futura)
-        if (visti.add(_chiaveDoppione(v))) v,
+    for (final MapEntry(:key, :value) in uniche.entries)
+      VoceFonte(value.voce, value.fonte, [...?altre[key]]),
   ];
 }
 
@@ -199,7 +212,7 @@ List<VoceFonte> filtraVoci(
               (g) => g.toLowerCase().contains(genere.toLowerCase()),
             ))
           if (anno.isEmpty || v.voce.anno?.toString() == anno)
-            if (piattaforma.isEmpty || v.fonte == piattaforma) v,
+            if (piattaforma.isEmpty || v.fonti.contains(piattaforma)) v,
   ];
   switch (ordinamento) {
     case 'titolo':
@@ -277,8 +290,9 @@ String? servizioDiCatalogo(String nomeCatalogo) {
 List<String> piattaformeDi(List<VoceFonte> voci) {
   final seen = <String>{};
   for (final v in voci) {
-    if (v.fonte.isEmpty) continue;
-    seen.add(servizioDiCatalogo(v.fonte) ?? v.fonte);
+    for (final fonte in v.fonti) {
+      if (fonte.isNotEmpty) seen.add(servizioDiCatalogo(fonte) ?? fonte);
+    }
   }
   final lista = seen.toList()..sort();
   return lista;
