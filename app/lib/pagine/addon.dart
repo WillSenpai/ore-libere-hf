@@ -351,8 +351,14 @@ Future<void> _guardaVoce(
   if (scelto == null || !context.mounted) return;
   // Le pagine estrattore non sono stream: si risolvono in locale e si
   // passa il flusso diretto, come nella pagina degli addon.
-  final fluido =
-      await _risolvi(scelto.url) ?? await _risolvi(scelto.externalUrl);
+  //
+  // Catena di fallback: risoluzione nativa Dart prima, solo se fallisce
+  // si apre il WebView con l'URL dell'addon.
+  FlussoEstratto? fluido;
+  if (scelto.url != null) {
+    fluido = await _risolvi(scelto.url);
+  }
+  fluido ??= await _risolvi(scelto.externalUrl);
   if (fluido != null) {
     if (!context.mounted) return;
     await guardaIndirizzo(
@@ -363,11 +369,11 @@ Future<void> _guardaVoce(
     );
     return;
   }
+  // Se nessun estrattore ha risposto, si tenta di aprire direttamente.
   if (!context.mounted) return;
-  if (_web(scelto.url)) {
-    await guardaIndirizzo(context, scelto.url!, titolo);
-  } else {
-    await launchUrl(Uri.parse(scelto.externalUrl!));
+  final indirizzoDaAprire = _web(scelto.url) ? scelto.url : scelto.externalUrl;
+  if (indirizzoDaAprire != null) {
+    await guardaIndirizzo(context, indirizzoDaAprire, titolo);
   }
 }
 
