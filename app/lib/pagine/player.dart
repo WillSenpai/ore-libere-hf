@@ -11,6 +11,7 @@ import 'package:media_kit_video/media_kit_video.dart' as mkv;
 
 import '../motore_video.dart';
 import '../opzioni.dart';
+import '../proxy_stream.dart';
 import '../src/rust/modelli.dart';
 import '../src/rust/servizi.dart';
 import '../src/rust/tv.dart';
@@ -237,8 +238,11 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         return;
       }
       if (video == null || da != null) {
+        final sorgente = video?.percorso ?? widget.opzioni.sorgente!;
+        // Risolvi eventuali URL proxy prima di aprire lo stream.
+        final indirizzoReale = risolviProxyUrl(sorgente) ?? sorgente;
         await motore.apri(
-          video?.percorso ?? widget.opzioni.sorgente!,
+          indirizzoReale,
           da: da,
           intestazioni: widget.opzioni.intestazioni,
         );
@@ -288,8 +292,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       });
       return;
     }
+    // Risolvi eventuali URL proxy prima di aprire lo stream.
+    final indirizzoReale = risolviProxyUrl(c.indirizzo) ?? c.indirizzo;
     await _motore?.apriDiretta(
-      c.indirizzo,
+      indirizzoReale,
       agente: c.agente,
       provenienza: c.provenienza,
       proxy: proxy,
