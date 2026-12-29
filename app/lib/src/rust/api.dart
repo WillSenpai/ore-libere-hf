@@ -57,6 +57,13 @@ Future<List<CatalogoAddon>> cataloghiStremio({
   required String tipo,
 }) => Core.instance.api.crateApiCataloghiStremio(addon: addon, tipo: tipo);
 
+/// I cataloghi di un addon in cui si può cercare un testo.
+Future<List<CatalogoAddon>> cataloghiRicercaStremio({
+  required Addon addon,
+  required String tipo,
+}) =>
+    Core.instance.api.crateApiCataloghiRicercaStremio(addon: addon, tipo: tipo);
+
 /// Le voci di un catalogo di [`cataloghi_stremio`].
 Future<List<VoceCanale>> canaliStremio({
   required Addon addon,

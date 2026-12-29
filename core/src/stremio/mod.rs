@@ -226,10 +226,14 @@ struct CatalogoRaw {
     /// Forma vecchia di `extra`, ancora usata.
     #[serde(default, rename = "extraRequired")]
     obbligatori: Vec<String>,
+    #[serde(default, rename = "extraSupported")]
+    accettati: Vec<String>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
 struct ExtraRaw {
+    #[serde(default)]
+    name: String,
     #[serde(default, rename = "isRequired")]
     obbligatorio: bool,
 }
@@ -441,6 +445,27 @@ pub async fn cataloghi(addon: &Addon, tipo: &str) -> Risultato<Vec<CatalogoAddon
         .into_iter()
         .filter(|c| {
             c.tipo == tipo && c.obbligatori.is_empty() && !c.extra.iter().any(|e| e.obbligatorio)
+        })
+        .map(|c| CatalogoAddon {
+            nome: pieno(c.name).unwrap_or_else(|| c.id.clone()),
+            id: c.id,
+        })
+        .collect())
+}
+
+/// I cataloghi di un tipo in cui si può cercare un testo (extra `search`),
+/// compresi quelli che servono solo a questo.
+pub async fn cataloghi_ricerca(addon: &Addon, tipo: &str) -> Risultato<Vec<CatalogoAddon>> {
+    let url = format!("{}/manifest.json", addon.base);
+    let wire = get_cached(&url, &CACHE_MANIFEST, TTL_CATALOGO, &addon.nome).await?;
+    Ok(leggibili::<CatalogoRaw>(wire.catalogs)
+        .into_iter()
+        .filter(|c| {
+            let cerca = c.extra.iter().any(|e| e.name == "search")
+                || c.accettati.iter().any(|e| e == "search");
+            let altro = c.extra.iter().any(|e| e.obbligatorio && e.name != "search")
+                || c.obbligatori.iter().any(|e| e != "search");
+            c.tipo == tipo && cerca && !altro
         })
         .map(|c| CatalogoAddon {
             nome: pieno(c.name).unwrap_or_else(|| c.id.clone()),

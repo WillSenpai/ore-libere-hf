@@ -80,7 +80,8 @@ List<String>? extraDaFiltri({
 /// [genere] e [testo] viaggiano all'addon come extra (genre=, search=) e
 /// [pagine] quante pagine da 100 voci scaricare: ogni pagina e una richiesta
 /// separata con il suo `skip=`, cosi i filtri locali lavorano su un catalogo
-/// completo e non solo sulle prime 100 voci.
+/// completo e non solo sulle prime 100 voci. Con [testo] si interrogano solo i
+/// cataloghi che dichiarano la ricerca: gli altri risponderebbero a caso.
 Future<List<VoceFonte>> vociDiOgniAddon(
   BuildContext context,
   String tipo, {
@@ -95,7 +96,9 @@ Future<List<VoceFonte>> vociDiOgniAddon(
   for (final addon in addons) {
     uscite.add(() async {
       try {
-        final cataloghi = await cataloghiStremio(addon: addon, tipo: tipo);
+        final cataloghi = testo.trim().isEmpty
+            ? await cataloghiStremio(addon: addon, tipo: tipo)
+            : await cataloghiRicercaStremio(addon: addon, tipo: tipo);
         if (cataloghi.isEmpty) return const <VoceFonte>[];
         // Ogni catalogo e un servizio (Netflix, Prime Video, ecc.): si
         // caricano tutti in parallelo e ogni voce prende il nome del

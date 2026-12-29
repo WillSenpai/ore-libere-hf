@@ -260,6 +260,20 @@ Future<Titolo?> _risolviTitolo(
   final wanted = tipo == 'movie' ? Tipo.film : Tipo.serie;
   final nome = (voce.nome ?? '').trim();
 
+  // 0) Gli addon basati su TMDB dicono già l'id esatto.
+  final idTmdb = RegExp(r'^tmdb:(\d+)$').firstMatch(voce.id)?[1];
+  if (idTmdb != null) {
+    return Titolo(
+      tipo: wanted,
+      tmdbId: int.parse(idTmdb),
+      titolo: nome,
+      titoloOriginale: nome,
+      trama: '',
+      voto: 0,
+      popolarita: 0,
+    );
+  }
+
   // 1) Con l'id IMDb, TMDB lo traduce col proprio endpoint di ricerca.
   if (RegExp(r'^tt\d+').hasMatch(voce.id)) {
     try {

@@ -301,6 +301,12 @@ pub async fn cataloghi_stremio(addon: Addon, tipo: String) -> Esito<Vec<Catalogo
     esito.map_err(testo)
 }
 
+/// I cataloghi di un addon in cui si può cercare un testo.
+pub async fn cataloghi_ricerca_stremio(addon: Addon, tipo: String) -> Esito<Vec<CatalogoAddon>> {
+    let esito = crate::stremio::cataloghi_ricerca(&addon, &tipo).await;
+    esito.map_err(testo)
+}
+
 /// Le voci di un catalogo di [`cataloghi_stremio`].
 pub async fn canali_stremio(
     addon: Addon,

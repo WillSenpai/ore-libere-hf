@@ -5,7 +5,8 @@
 //! cambia punto.
 
 use studio_core::stremio::{
-    Addon, canali, cataloghi, cerca_canali, da_indirizzo, episodi, flussi, flussi_da,
+    Addon, canali, cataloghi, cataloghi_ricerca, cerca_canali, da_indirizzo, episodi, flussi,
+    flussi_da,
 };
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
@@ -312,6 +313,31 @@ async fn cataloghi_del_tipo_senza_quelli_di_sola_ricerca() {
 }
 
 #[tokio::test]
+async fn cataloghi_in_cui_si_puo_cercare() {
+    let s = server(
+        "/ricerca/manifest.json",
+        r#"{"id":"x","catalogs":[
+          {"type":"movie","id":"fisso","extra":[{"name":"skip"}]},
+          {"type":"movie","id":"tutti","name":"Tutti","extra":[{"name":"search","isRequired":false}]},
+          {"type":"movie","id":"solo","extra":[{"name":"search","isRequired":true}]},
+          {"type":"movie","id":"vecchio","extraSupported":["search"],"extraRequired":["search"]},
+          {"type":"movie","id":"anche","extra":[{"name":"search"},{"name":"genre","isRequired":true}]},
+          {"type":"series","id":"tutti","extra":[{"name":"search"}]}
+        ]}"#,
+    )
+    .await;
+    let a = Addon::nuovo(
+        "finto",
+        "Finto",
+        &format!("{}/ricerca", s.uri()),
+        &["movie"],
+    );
+    let film = cataloghi_ricerca(&a, "movie").await.unwrap();
+    let id: Vec<_> = film.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(id, ["tutti", "solo", "vecchio"]);
+}
+
+#[tokio::test]
 async fn episodi_in_ordine_con_gli_speciali_in_fondo() {
     let s = server(
         "/meta/series/tt8.json",
@@ -365,7 +391,11 @@ async fn indirizzi_che_non_sono_addon() {
     // Anche qui un percorso proprio: la cache in memoria è condivisa fra i
     // test e non deve restituir manifests di altri server se le porte si
     // ripetono (succede nelle CI con test in parallelo).
-    let s = server("/vuoto/manifest.json", r#"{"name":"Solo TV","catalogs":[]}"#).await;
+    let s = server(
+        "/vuoto/manifest.json",
+        r#"{"name":"Solo TV","catalogs":[]}"#,
+    )
+    .await;
     assert!(matches!(
         da_indirizzo(&format!("{}/vuoto", s.uri())).await,
         Err(studio_core::Errore::AddonNonValido(_))

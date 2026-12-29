@@ -1,0 +1,33 @@
+name: Addon catalogo (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'addon/**'
+      - '!**.md'
+      - '.github/workflows/addon-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  addon:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: addon
+    steps:
+      - uses: actions/checkout@v7
+      - run: go vet ./...
+      - run: go test -v ./...
+      - run: go build -trimpath -ldflags "-s -w -H windowsgui" -o Studio-catalogo.exe .
+      - name: Il programma parte e risponde
+        run: |
+          $p = Start-Process .\Studio-catalogo.exe --silenzioso -PassThru
+          $m = Invoke-RestMethod http://127.0.0.1:7979/manifest.json -MaximumRetryCount 10 -RetryIntervalSec 1
+          if ($m.id -ne 'studio.catalogo') { throw 'manifest inatteso' }
+          Invoke-WebRequest http://127.0.0.1:7979/chiudi -Method Post -Headers @{ Origin = 'http://127.0.0.1:7979' } | Out-Null
+          if (-not $p.WaitForExit(10000)) { throw 'non si chiude' }

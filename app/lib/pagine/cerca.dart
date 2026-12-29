@@ -21,10 +21,10 @@ class _PaginaCercaState extends State<PaginaCerca> {
   final _focus = FocusNode();
   Timer? _attesa;
   int _richiesta = 0;
+  int _richiestaAddon = 0;
   List<Titolo> _titoli = const [];
 
-  /// I film e le serie dei cataloghi degli addon, già caricati una
-  /// sola volta: il filtro per il testo di ricerca è immediato.
+  /// I film e le serie degli addon per il testo cercato.
   List<VoceFonte> _film = const [];
   List<VoceFonte> _serie = const [];
 
@@ -52,19 +52,29 @@ class _PaginaCercaState extends State<PaginaCerca> {
     super.dispose();
   }
 
+  /// Il testo cercato viaggia agli addon come extra `search=`: rispondono
+  /// dal loro catalogo intero, non solo dalle voci già caricate.
   Future<void> _caricaVociAddon() async {
+    final richiesta = ++_richiestaAddon;
+    final testo = _testo.text;
     try {
       final risultati = await Future.wait([
-        vociDiOgniAddon(context, 'movie', genere: _genere),
-        vociDiOgniAddon(context, 'series', genere: _genere),
+        vociDiOgniAddon(context, 'movie', genere: _genere, testo: testo),
+        vociDiOgniAddon(context, 'series', genere: _genere, testo: testo),
       ]);
-      if (!mounted) return;
+      if (!mounted || richiesta != _richiestaAddon) return;
       setState(() {
         _film = risultati[0];
         _serie = risultati[1];
+        // Senza voci sparisce anche il menu del genere: un filtro che non si
+        // vede non deve restringere le ricerche seguenti.
+        if (_film.isEmpty && _serie.isEmpty) _genere = '';
       });
     } catch (_) {
       // Senza cataloghi degli addon la ricerca locale resta funzionante.
+      if (mounted && richiesta == _richiestaAddon) {
+        setState(() => _film = _serie = const []);
+      }
     }
   }
 
@@ -79,7 +89,10 @@ class _PaginaCercaState extends State<PaginaCerca> {
   /// di pausa: chi scrive in fretta fa una sola ricerca, non quattro.
   void _cambia(String testo) {
     _attesa?.cancel();
-    _attesa = Timer(const Duration(milliseconds: 250), () => _cerca(testo));
+    _attesa = Timer(const Duration(milliseconds: 250), () {
+      _cerca(testo);
+      _caricaVociAddon();
+    });
   }
 
   Future<void> _cerca(String testo) async {
@@ -184,13 +197,27 @@ class _PaginaCercaState extends State<PaginaCerca> {
     );
   }
 
+  /// Le voci che non sono già tra i risultati di TMDB mostrati sopra.
+  List<VoceFonte> _inPiu(List<VoceFonte> voci, Tipo tipo) {
+    final sopra = {
+      for (final t in _titoli)
+        if (t.tipo == tipo) 'tmdb:${t.tmdbId}',
+    };
+    return [
+      for (final v in voci)
+        if (!sopra.contains(v.voce.id)) v,
+    ];
+  }
+
   Widget _sezioneAddon() {
-    if (_film.isEmpty && _serie.isEmpty) return const SizedBox.shrink();
+    final film = _inPiu(_film, Tipo.film);
+    final serie = _inPiu(_serie, Tipo.serie);
+    if (film.isEmpty && serie.isEmpty) return const SizedBox.shrink();
     final vuota = _titoli.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_film.isNotEmpty) ...[
+        if (film.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(margine, 16, margine, 4),
             child: Text(
@@ -199,13 +226,13 @@ class _PaginaCercaState extends State<PaginaCerca> {
             ),
           ),
           GrigliaVoci(
-            voci: _film,
+            voci: film,
             tipo: 'movie',
             righeIniziali: 2,
             alCambiarGenere: _cambiaGenere,
           ),
         ],
-        if (_serie.isNotEmpty) ...[
+        if (serie.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(margine, 16, margine, 4),
             child: Text(
@@ -214,7 +241,7 @@ class _PaginaCercaState extends State<PaginaCerca> {
             ),
           ),
           GrigliaVoci(
-            voci: _serie,
+            voci: serie,
             tipo: 'series',
             righeIniziali: 2,
             alCambiarGenere: _cambiaGenere,

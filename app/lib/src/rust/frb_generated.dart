@@ -73,7 +73,7 @@ class Core extends BaseEntrypoint<CoreApi, CoreApiImpl, CoreWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2013582603;
+  int get rustContentHash => 1682916459;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -292,6 +292,11 @@ abstract class CoreApi extends BaseApi {
     required String tipo,
     required String catalogo,
     List<String>? extra,
+  });
+
+  Future<List<CatalogoAddon>> crateApiCataloghiRicercaStremio({
+    required Addon addon,
+    required String tipo,
   });
 
   Future<List<CatalogoAddon>> crateApiCataloghiStremio({
@@ -1988,7 +1993,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
-  Future<List<CatalogoAddon>> crateApiCataloghiStremio({
+  Future<List<CatalogoAddon>> crateApiCataloghiRicercaStremio({
     required Addon addon,
     required String tipo,
   }) {
@@ -2002,6 +2007,41 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
             generalizedFrbRustBinding,
             serializer,
             funcId: 46,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_catalogo_addon,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiCataloghiRicercaStremioConstMeta,
+        argValues: [addon, tipo],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCataloghiRicercaStremioConstMeta =>
+      const TaskConstMeta(
+        debugName: "cataloghi_ricerca_stremio",
+        argNames: ["addon", "tipo"],
+      );
+
+  @override
+  Future<List<CatalogoAddon>> crateApiCataloghiStremio({
+    required Addon addon,
+    required String tipo,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_addon(addon, serializer);
+          sse_encode_String(tipo, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 47,
             port: port_,
           );
         },
@@ -2035,7 +2075,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 48,
             port: port_,
           );
         },
@@ -2069,7 +2109,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 49,
             port: port_,
           );
         },
@@ -2105,7 +2145,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 50,
             port: port_,
           );
         },
@@ -2134,7 +2174,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 51,
             port: port_,
           );
         },
@@ -2162,7 +2202,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 52,
             port: port_,
           );
         },
@@ -2192,7 +2232,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 52,
+            funcId: 53,
             port: port_,
           );
         },
@@ -2222,7 +2262,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 53,
+            funcId: 54,
             port: port_,
           );
         },
