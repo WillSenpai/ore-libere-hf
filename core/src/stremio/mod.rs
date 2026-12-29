@@ -81,6 +81,9 @@ pub struct SorgenteStream {
     pub external_url: Option<String>,
     /// Per l'addon un browser non lo riproduce; mpv di solito sì.
     pub not_web_ready: bool,
+    /// Intestazioni HTTP che l'addon richiede per questo stream:
+    /// senza di esse il proxy risponde 403 e il video non si apre.
+    pub intestazioni: Option<std::collections::HashMap<String, String>>,
 }
 
 impl SorgenteStream {
@@ -135,6 +138,7 @@ struct FlussoRaw {
     info_hash: Option<String>,
     #[serde(rename = "externalUrl")]
     external_url: Option<String>,
+    headers: Option<std::collections::HashMap<String, String>>,
     #[serde(rename = "behaviorHints")]
     suggerimenti: Option<Suggerimenti>,
 }
@@ -143,6 +147,14 @@ struct FlussoRaw {
 struct Suggerimenti {
     #[serde(rename = "notWebReady")]
     not_web_ready: Option<bool>,
+    /// Intestazioni di riserva dichiarate dentro behaviorHints.proxyHeaders.
+    #[serde(rename = "proxyHeaders")]
+    proxy_headers: Option<ProxyHeaders>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+struct ProxyHeaders {
+    request: Option<std::collections::HashMap<String, String>>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -341,19 +353,35 @@ pub async fn flussi(addon: &Addon, tipo: &str, id: &str) -> Risultato<Vec<Sorgen
     let wire = get_cached(&url, &CACHE_FLUSSI, TTL_FLUSSO, &addon.nome).await?;
     Ok(leggibili::<FlussoRaw>(wire.streams)
         .into_iter()
-        .map(|s| SorgenteStream {
-            addon: addon.id.clone(),
-            nome: match (pieno(s.name), pieno(s.title).or(pieno(s.description))) {
-                (Some(nome), Some(altro)) => Some(format!("{nome}\n{altro}")),
-                (nome, altro) => nome.or(altro),
-            },
-            url: s.url,
-            info_hash: s.info_hash,
-            external_url: s.external_url,
-            not_web_ready: s
-                .suggerimenti
-                .and_then(|h| h.not_web_ready)
-                .unwrap_or_default(),
+        .map(|s| {
+            // Le intestazioni dichiarate dall'addon (o di riserva dentro
+            // behaviorHints.proxyHeaders) devono viaggiare col flusso: senza
+            // di esse il proxy risponde 403 e il video non si apre.
+            let intestazioni = s
+                .headers
+                .or_else(|| {
+                    s.suggerimenti
+                        .as_ref()
+                        .and_then(|h| h.proxy_headers.as_ref())
+                        .and_then(|p| p.request.as_ref())
+                        .cloned()
+                })
+                .filter(|m| !m.is_empty());
+            SorgenteStream {
+                addon: addon.id.clone(),
+                nome: match (pieno(s.name), pieno(s.title).or(pieno(s.description))) {
+                    (Some(nome), Some(altro)) => Some(format!("{nome}\n{altro}")),
+                    (nome, altro) => nome.or(altro),
+                },
+                url: s.url,
+                info_hash: s.info_hash,
+                external_url: s.external_url,
+                not_web_ready: s
+                    .suggerimenti
+                    .and_then(|h| h.not_web_ready)
+                    .unwrap_or_default(),
+                intestazioni,
+            }
         })
         .collect())
 }

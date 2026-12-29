@@ -369,10 +369,18 @@ Future<void> _guardaVoce(
     return;
   }
   // Se nessun estrattore ha risposto, si tenta di aprire direttamente.
+  // Le intestazioni dichiarate dall'addon (o di riserva dentro
+  // behaviorHints.proxyHeaders) viaggiano col flusso: senza di esse il
+  // server risponde 403 e il video non si apre.
   if (!context.mounted) return;
   final indirizzoDaAprire = _web(scelto.url) ? scelto.url : scelto.externalUrl;
   if (indirizzoDaAprire != null) {
-    await guardaIndirizzo(context, indirizzoDaAprire, titolo);
+    await guardaIndirizzo(
+      context,
+      indirizzoDaAprire,
+      titolo,
+      intestazioni: scelto.intestazioni,
+    );
   }
 }
 

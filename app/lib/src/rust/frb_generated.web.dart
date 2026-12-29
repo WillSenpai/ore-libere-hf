@@ -45,6 +45,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
+
+  @protected
   Studio
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
     dynamic raw,
@@ -141,6 +144,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
+
+  @protected
   List<Riga> dco_decode_list_riga(dynamic raw);
 
   @protected
@@ -168,6 +174,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   ListaTv dco_decode_lista_tv(dynamic raw);
 
   @protected
+  Map<String, String>? dco_decode_opt_Map_String_String_None(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -187,6 +196,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Programma dco_decode_programma(dynamic raw);
+
+  @protected
+  (String, String) dco_decode_record_string_string(dynamic raw);
 
   @protected
   Riga dco_decode_riga(dynamic raw);
@@ -239,6 +251,11 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   @protected
   Studio
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Map<String, String> sse_decode_Map_String_String_None(
     SseDeserializer deserializer,
   );
 
@@ -343,6 +360,11 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<(String, String)> sse_decode_list_record_string_string(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<Riga> sse_decode_list_riga(SseDeserializer deserializer);
 
   @protected
@@ -376,6 +398,11 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   ListaTv sse_decode_lista_tv(SseDeserializer deserializer);
 
   @protected
+  Map<String, String>? sse_decode_opt_Map_String_String_None(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -395,6 +422,11 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Programma sse_decode_programma(SseDeserializer deserializer);
+
+  @protected
+  (String, String) sse_decode_record_string_string(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Riga sse_decode_riga(SseDeserializer deserializer);
@@ -449,6 +481,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
     Studio self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_Map_String_String_None(
+    Map<String, String> self,
     SseSerializer serializer,
   );
 
@@ -568,6 +606,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_list_record_string_string(
+    List<(String, String)> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_riga(List<Riga> self, SseSerializer serializer);
 
   @protected
@@ -607,6 +651,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   void sse_encode_lista_tv(ListaTv self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_Map_String_String_None(
+    Map<String, String>? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -632,6 +682,12 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   void sse_encode_programma(Programma self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_record_string_string(
+    (String, String) self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_riga(Riga self, SseSerializer serializer);

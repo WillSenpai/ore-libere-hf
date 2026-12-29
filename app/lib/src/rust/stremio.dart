@@ -108,6 +108,10 @@ class SorgenteStream {
   /// Per l'addon un browser non lo riproduce; mpv di solito sì.
   final bool notWebReady;
 
+  /// Intestazioni HTTP che l'addon richiede per questo stream:
+  /// senza di esse il proxy risponde 403 e il video non si apre.
+  final Map<String, String>? intestazioni;
+
   const SorgenteStream({
     required this.addon,
     this.nome,
@@ -115,6 +119,7 @@ class SorgenteStream {
     this.infoHash,
     this.externalUrl,
     required this.notWebReady,
+    this.intestazioni,
   });
 
   @override
@@ -124,7 +129,8 @@ class SorgenteStream {
       url.hashCode ^
       infoHash.hashCode ^
       externalUrl.hashCode ^
-      notWebReady.hashCode;
+      notWebReady.hashCode ^
+      intestazioni.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -136,7 +142,8 @@ class SorgenteStream {
           url == other.url &&
           infoHash == other.infoHash &&
           externalUrl == other.externalUrl &&
-          notWebReady == other.notWebReady;
+          notWebReady == other.notWebReady &&
+          intestazioni == other.intestazioni;
 }
 
 /// Una voce del catalogo di un addon: un film, una serie o un canale TV.
