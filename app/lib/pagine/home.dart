@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../cronologia.dart';
+import '../attivita.dart';
 import '../elementi.dart';
 import '../src/rust/api.dart';
 import 'addon.dart';
@@ -17,15 +17,7 @@ class PaginaHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final errore = Ambito.osserva(context).erroreRete;
-    return Carica<
-      (
-        List<VoceContinua>,
-        List<Canale>,
-        List<Titolo>,
-        List<Riga>,
-        List<Punto>,
-      )
-    >(
+    return Carica<(List<VoceContinua>, List<Canale>, List<Titolo>, List<Riga>)>(
       leggi: (s) async => (
         await s.studio.continuaAGuardare(),
         [
@@ -34,17 +26,15 @@ class PaginaHome extends StatelessWidget {
         ],
         await s.studio.lista(),
         await s.studio.home(),
-        s.cronologia.inCorso(),
       ),
       ricaricaAutomatica: false,
       costruisci: (context, dati) {
-        final (continua, canali, lista, righe, inCorso) = dati;
+        final (continua, canali, lista, righe) = dati;
         final piene = righe.where((r) => r.titoli.isNotEmpty).toList();
         if (continua.isEmpty &&
             canali.isEmpty &&
             lista.isEmpty &&
-            piene.isEmpty &&
-            inCorso.isEmpty) {
+            piene.isEmpty) {
           return errore == null
               ? const Center(child: CircularProgressIndicator())
               : Messaggio(
@@ -57,44 +47,29 @@ class PaginaHome extends StatelessWidget {
                 );
         }
         final sezioni = [
-            if (errore != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(margine, 0, margine, 16),
-                child: Text(
-                  'Alcuni dati non sono aggiornati: $errore',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
+          if (errore != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(margine, 0, margine, 16),
+              child: Text(
+                'Alcuni dati non sono aggiornati: $errore',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-            if (continua.isNotEmpty)
-              RigaScorrevole(
-                nome: 'Continua a guardare',
-                numero: continua.length,
-                larghezza: 280,
-                altezza: 206,
-                elemento: (i) => _Continua(continua[i]),
-              ),
-            if (inCorso.isNotEmpty)
-              RigaScorrevole(
-                nome: 'In corso (dai cataloghi)',
-                numero: inCorso.length,
-                larghezza: 280,
-                altezza: 206,
-                elemento: (i) => _InCorsoAddon(inCorso[i]),
-              ),
-            if (canali.isNotEmpty)
-              RigaScorrevole(
-                nome: 'Canali preferiti',
-                numero: canali.length,
-                larghezza: RiquadroCanale.larghezza,
-                altezza: RiquadroCanale.altezza,
-                elemento: (i) => RiquadroCanale(canali[i], canali: canali),
-              ),
-            if (lista.isNotEmpty) _riga('Da vedere', lista),
-            for (final r in piene) _riga(r.nome, r.titoli),
+            ),
+          if (canali.isNotEmpty)
+            RigaScorrevole(
+              nome: 'Canali preferiti',
+              numero: canali.length,
+              larghezza: RiquadroCanale.larghezza,
+              altezza: RiquadroCanale.altezza,
+              elemento: (i) => RiquadroCanale(canali[i], canali: canali),
+            ),
+          if (lista.isNotEmpty) _riga('Da vedere', lista),
+          for (final r in piene) _riga(r.nome, r.titoli),
         ];
         return CustomScrollView(
           slivers: [
             const SliverPadding(padding: EdgeInsets.only(top: 24)),
+            const SliverToBoxAdapter(child: RigaContinua()),
             const GrigliaVoci(
               tipo: 'movie',
               titolo: _TitoloSezione('Film dai cataloghi'),
@@ -121,54 +96,6 @@ class PaginaHome extends StatelessWidget {
   );
 }
 
-/// `ms` in hh:mm:ss, per i sottotitoli delle voci in corso.
-String _hhmmss(int ms) {
-  final d = Duration(milliseconds: ms);
-  final h = d.inHours;
-  final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-  final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-  return h > 0 ? '$h:$m:$s' : '$m:$s';
-}
-
-/// Una voce della sezione "in corso": i titoli degli addon a cui si è
-/// arrivati ma non finiti. Toccandola si riapre la scelta dello stream:
-/// l'URL salvato è scaduto, ma la posizione viene ripresa dal player.
-class _InCorsoAddon extends StatelessWidget {
-  const _InCorsoAddon(this.punto);
-
-  final Punto punto;
-
-  @override
-  Widget build(BuildContext context) {
-    // La chiave è "addon:<id>": l'id Stremio di un film è "tt1375666",
-    // quello di un episodio "tt1375666:2:5" (due due punti dopo l'id).
-    final id = punto.chiave.startsWith('addon:')
-        ? punto.chiave.substring('addon:'.length)
-        : punto.chiave;
-    final serie = ':'.allMatches(id).length >= 2;
-    return Riquadro(
-      immagine: ImmagineTmdb(
-        id,
-        Immagine.sfondo,
-        icona: Icons.play_circle_outline,
-      ),
-      titolo: punto.titolo,
-      sottotitolo: punto.posizioneMs > 0 && punto.durataMs > 0
-          ? 'Riprendi · ${_hhmmss(punto.posizioneMs)} su ${_hhmmss(punto.durataMs)}'
-          : 'Iniziato a guardare',
-      avanzamento: punto.posizioneMs > 0 && punto.durataMs > 0
-          ? punto.posizioneMs / punto.durataMs
-          : null,
-      onTap: () => apriTitoloAddon(
-        context,
-        tipo: serie ? 'series' : 'movie',
-        id: id,
-        titolo: punto.titolo,
-      ),
-    );
-  }
-}
-
 class _TitoloSezione extends StatelessWidget {
   const _TitoloSezione(this.testo);
 
@@ -181,29 +108,99 @@ class _TitoloSezione extends StatelessWidget {
   );
 }
 
+/// "Continua a guardare", da file e da stream. Si rilegge da sola: la Home
+/// intorno resta ferma per non perdere lo scorrimento.
+class RigaContinua extends StatelessWidget {
+  const RigaContinua({super.key});
+
+  @override
+  Widget build(BuildContext context) => Carica<List<VoceContinua>>(
+    compatto: true,
+    leggi: (s) => s.studio.continuaAGuardare(),
+    costruisci: (context, voci) => voci.isEmpty
+        ? const SizedBox.shrink()
+        : RigaScorrevole(
+            nome: 'Continua a guardare',
+            numero: voci.length,
+            larghezza: 280,
+            altezza: 206,
+            elemento: (i) => _Continua(voci[i]),
+          ),
+  );
+}
+
 class _Continua extends StatelessWidget {
   const _Continua(this.voce);
 
   final VoceContinua voce;
 
+  Future<void> _togli(BuildContext context) async {
+    final stato = Ambito.di(context);
+    await stato.studio.nascondi(opera: voce.visione.opera);
+    stato.ridisegna();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final v = voce.video;
+    final v = voce.visione;
+    final o = v.opera;
+    final video = voce.video;
+    final ripresa = v.posizioneMs > 0;
+    final sigla = video?.episodio != null
+        ? siglaEpisodio(video!)
+        : siglaOpera(o);
+    const icona = Icons.play_circle_outline;
+    final riserva = ImmagineTmdb(
+      voce.titolo.sfondo,
+      Immagine.sfondo,
+      icona: icona,
+    );
+    final web = voce.titolo.sfondo == null
+        ? Uri.tryParse(o.immagine ?? '')
+        : null;
     return Riquadro(
-      immagine: ImmagineTmdb(
-        voce.titolo.sfondo,
-        Immagine.sfondo,
-        icona: Icons.play_circle_outline,
+      immagine: Stack(
+        fit: StackFit.expand,
+        children: [
+          web != null && (web.isScheme('http') || web.isScheme('https'))
+              ? Image.network(
+                  '$web',
+                  fit: BoxFit.cover,
+                  cacheWidth: 560,
+                  errorBuilder: (_, _, _) => riserva,
+                )
+              : riserva,
+          Align(
+            alignment: Alignment.topRight,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: IconButton.filledTonal(
+                tooltip: 'Togli da qui',
+                iconSize: 16,
+                constraints: const BoxConstraints.tightFor(
+                  width: 32,
+                  height: 32,
+                ),
+                padding: EdgeInsets.zero,
+                onPressed: () => _togli(context),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          ),
+        ],
       ),
       titolo: voce.titolo.titolo,
-      sottotitolo: v.episodio == null
-          ? 'Riprendi'
-          : '${v.posizioneMs > 0 ? 'Riprendi' : 'Prossimo episodio'} · '
-                '${siglaEpisodio(v)}',
-      avanzamento: v.posizioneMs > 0 && v.durataMs > 0
-          ? v.posizioneMs / v.durataMs
+      sottotitolo: [
+        ripresa || sigla == null ? 'Riprendi' : 'Prossimo episodio',
+        ?sigla,
+        if (video == null) 'streaming',
+      ].join(' · '),
+      avanzamento: ripresa && v.durataMs > 0
+          ? (v.posizioneMs / v.durataMs).clamp(0.0, 1.0)
           : null,
-      onTap: () => riproduci(context, v, voce.titolo),
+      onTap: () => video != null
+          ? riproduci(context, video, voce.titolo)
+          : apriOpera(context, o),
     );
   }
 }

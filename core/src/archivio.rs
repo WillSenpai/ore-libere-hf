@@ -11,6 +11,7 @@ const MIGRAZIONI: &[&str] = &[
     include_str!("../migrazioni/003.sql"),
     include_str!("../migrazioni/004.sql"),
     include_str!("../migrazioni/005.sql"),
+    include_str!("../migrazioni/006.sql"),
 ];
 
 /// I termini di TMDB vietano cache oltre sei mesi: si resta sotto i 180 giorni.
@@ -26,7 +27,13 @@ pub(crate) struct Archivio {
 
 impl Archivio {
     pub fn apri(percorso: &Path) -> Risultato<Self> {
-        Self::prepara(Connection::open(percorso)?)
+        let db = Connection::open(percorso)?;
+        let versione: u32 = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
+        let versione = versione as usize;
+        if versione > 0 && versione < MIGRAZIONI.len() {
+            crate::visioni::copia_di_sicurezza(&db, percorso, versione)?;
+        }
+        Self::prepara(db)
     }
 
     pub fn in_memoria() -> Risultato<Self> {
@@ -337,14 +344,19 @@ impl Archivio {
     }
 
     /// Abbinamento scelto dall'utente: vale per tutti i file con lo stesso nome.
-    pub fn abbina(&self, video: i64, tipo: Tipo, tmdb_id: i64) -> Risultato<()> {
+    pub fn abbina(&mut self, video: i64, tipo: Tipo, tmdb_id: i64) -> Risultato<()> {
+        let prima = self.video(
+            "(nome, anno IS NULL, coalesce(anno, 0), tipo) =
+             (SELECT nome, anno IS NULL, coalesce(anno, 0), tipo FROM video WHERE id = ?1)",
+            [video],
+        )?;
         self.db.execute(
             "UPDATE video SET tipo = ?2, tmdb_id = ?3
              WHERE (nome, anno IS NULL, coalesce(anno, 0), tipo) =
                    (SELECT nome, anno IS NULL, coalesce(anno, 0), tipo FROM video WHERE id = ?1)",
             params![video, tipo.nome(), tmdb_id],
         )?;
-        Ok(())
+        self.sposta_visioni(&prima)
     }
 
     /// Titoli della libreria e della lista senza metadati recenti.
@@ -396,46 +408,12 @@ impl Archivio {
         )
     }
 
-    /// Video guardati, dal più recente.
-    pub fn guardati(&self) -> Risultato<Vec<Video>> {
-        self.video(
-            "presente AND tmdb_id IS NOT NULL AND guardato_il IS NOT NULL
-             ORDER BY guardato_il DESC, id DESC",
-            [],
-        )
-    }
-
     pub fn conta_video(&self) -> Risultato<(i64, i64)> {
         Ok(self.db.query_row(
             "SELECT count(*), count(*) - count(tmdb_id) FROM video WHERE presente",
             [],
             |r| Ok((r.get(0)?, r.get(1)?)),
         )?)
-    }
-
-    pub fn salva_visione(
-        &self,
-        video: i64,
-        posizione_ms: i64,
-        durata_ms: i64,
-        visto: bool,
-        ora: i64,
-    ) -> Risultato<()> {
-        self.db.execute(
-            "UPDATE video SET posizione_ms = ?2, durata_ms = ?3, visto = ?4, guardato_il = ?5
-             WHERE id = ?1",
-            params![video, posizione_ms, durata_ms, visto, ora],
-        )?;
-        Ok(())
-    }
-
-    /// Segna a mano un video; non lo porta in "Continua a guardare".
-    pub fn segna_visto(&self, video: i64, visto: bool) -> Risultato<()> {
-        self.db.execute(
-            "UPDATE video SET visto = ?2, posizione_ms = 0 WHERE id = ?1",
-            params![video, visto],
-        )?;
-        Ok(())
     }
 
     pub fn stagione(&self, serie: i64, numero: i64) -> Risultato<Option<(Value, i64)>> {

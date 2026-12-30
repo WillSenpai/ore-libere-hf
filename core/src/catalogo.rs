@@ -1,5 +1,4 @@
 use std::{
-    collections::HashSet,
     path::{Path, PathBuf},
     sync::{
         Mutex, MutexGuard, PoisonError,
@@ -12,7 +11,7 @@ use futures::future::join_all;
 
 use crate::{
     Dettaglio, Episodio, Errore, EsitoLibreria, Immagine, RigaHome, Risultato, Sorgente, Tipo,
-    Titolo, Tmdb, Video, VoceContinua,
+    Titolo, Tmdb, Video,
     archivio::{Archivio, ETA_MASSIMA, GIORNO},
     libreria, nomi,
     segreti::Deposito,
@@ -27,7 +26,6 @@ const TTL_LIBRERIA: i64 = 30 * GIORNO;
 /// Dopo quanto si riprova a cercare un file che TMDB non conosceva.
 const TTL_RICERCA: i64 = 7 * GIORNO;
 const RICERCHE_INSIEME: usize = 8;
-const MASSIMO_CONTINUA: usize = 20;
 const MASSIMO_RICERCA: u32 = 40;
 
 type Orologio = Box<dyn Fn() -> i64 + Send + Sync>;
@@ -116,6 +114,8 @@ impl Catalogo {
             }
             archivio.imposta("righe_iniziali", "1")?;
         }
+        // La prima volta porta nelle visioni i punti già salvati sui file.
+        archivio.allinea_visioni()?;
         Ok(Self {
             archivio: Mutex::new(archivio),
             tmdb,
@@ -324,14 +324,17 @@ impl Catalogo {
         }
         // Un file nuovo può essere già stato visto altrove.
         self.archivio().applica_visti()?;
+        self.riconosci_visioni().await?;
         self.rinnova_metadati().await
     }
 
     /// Schede dei titoli in libreria e in lista che mancano o sono vecchie.
     pub(crate) async fn rinnova_metadati(&self) -> Risultato<()> {
-        let mancanti = self
-            .archivio()
-            .senza_metadati((self.ora)() - TTL_LIBRERIA)?;
+        let ora = (self.ora)();
+        let mut mancanti = self.archivio().senza_metadati(ora - TTL_LIBRERIA)?;
+        mancanti.extend(self.archivio().schede_da_visioni(ora)?);
+        mancanti.sort_unstable();
+        mancanti.dedup();
         for gruppo in mancanti.chunks(RICERCHE_INSIEME) {
             let lavori = gruppo.iter().map(|(t, id)| self.scarica_dettaglio(*t, *id));
             for r in join_all(lavori).await {
@@ -366,63 +369,13 @@ impl Catalogo {
     }
 
     pub fn video_di(&self, tipo: Tipo, id: i64) -> Risultato<Vec<Video>> {
-        self.archivio().video_di(tipo, id)
+        self.archivio().video_con_stato(tipo, id)
     }
 
     /// Corregge l'abbinamento di un file e di quelli con lo stesso nome.
     pub async fn abbina(&self, video: i64, tipo: Tipo, id: i64) -> Risultato<()> {
         self.dettaglio(tipo, id).await?;
         self.archivio().abbina(video, tipo, id)
-    }
-
-    /// Salva il punto di visione. Oltre il 90% il video è considerato visto.
-    pub fn salva_visione(&self, video: i64, posizione_ms: i64, durata_ms: i64) -> Risultato<()> {
-        if durata_ms <= 0 {
-            return Ok(());
-        }
-        let visto = e_visto(posizione_ms, durata_ms);
-        let posizione = if visto { 0 } else { posizione_ms.max(0) };
-        self.archivio()
-            .salva_visione(video, posizione, durata_ms, visto, (self.ora)())
-    }
-
-    pub fn segna_visto(&self, video: i64, visto: bool) -> Risultato<()> {
-        let mut archivio = self.archivio();
-        archivio.segna_visto(video, visto)?;
-        archivio.segnala_visto(video, visto, (self.ora)())
-    }
-
-    /// Un elemento per titolo: il video interrotto oppure, se finito, il
-    /// prossimo episodio non visto presente in libreria.
-    pub fn continua(&self) -> Risultato<Vec<VoceContinua>> {
-        let archivio = self.archivio();
-        let mut gia = HashSet::new();
-        let mut voci = vec![];
-        for v in archivio.guardati()? {
-            let Some(id) = v.tmdb_id else { continue };
-            let tipo = v.tipo;
-            if !gia.insert((v.tipo, id)) {
-                continue;
-            }
-            let video = if !v.visto {
-                (v.posizione_ms > 0).then_some(v)
-            } else if v.tipo == Tipo::Serie {
-                let dopo = (v.stagione, v.episodio_fine.or(v.episodio));
-                archivio
-                    .video_di(v.tipo, id)?
-                    .into_iter()
-                    .find(|x| !x.visto && (x.stagione, x.episodio) > dopo)
-            } else {
-                None
-            };
-            if let (Some(video), Some(titolo)) = (video, archivio.titolo(tipo, id)?) {
-                voci.push(VoceContinua { titolo, video });
-            }
-            if voci.len() == MASSIMO_CONTINUA {
-                break;
-            }
-        }
-        Ok(voci)
     }
 
     pub fn lista(&self) -> Risultato<Vec<Titolo>> {
@@ -450,6 +403,10 @@ impl Catalogo {
 
     pub(crate) fn ora(&self) -> i64 {
         (self.ora)()
+    }
+
+    pub(crate) fn tmdb(&self) -> &Tmdb {
+        &self.tmdb
     }
 
     pub(crate) fn cliente(&self, s: Servizio) -> &Cliente {

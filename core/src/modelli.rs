@@ -166,11 +166,68 @@ pub struct Video {
     pub visto: bool,
 }
 
-/// Elemento di "Continua a guardare": un video interrotto o l'episodio dopo.
+/// Un film o un episodio, con gli id con cui lo si conosce.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RifOpera {
+    pub tipo: Tipo,
+    pub tmdb_id: Option<i64>,
+    /// Id del titolo per gli addon, di solito quello IMDb.
+    pub addon_id: Option<String>,
+    /// Id con cui si chiedono gli stream: per le serie indica l'episodio.
+    pub episodio_id: Option<String>,
+    /// Zero per i film.
+    pub stagione: i64,
+    pub episodio: i64,
+    /// Nome del titolo, senza stagione ed episodio.
+    pub titolo: String,
+    /// Indirizzo della locandina data dall'addon.
+    pub immagine: Option<String>,
+}
+
+/// Dove si è arrivati in un'opera.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Visione {
+    pub opera: RifOpera,
+    pub posizione_ms: i64,
+    pub durata_ms: i64,
+    pub visto: bool,
+    /// Secondi dal 1970.
+    pub guardato_il: Option<i64>,
+}
+
+/// Un salvataggio del player: di un file, oppure di uno stream con la sua opera.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Riproduzione {
+    pub video: Option<i64>,
+    pub opera: Option<RifOpera>,
+    pub posizione_ms: i64,
+    pub durata_ms: i64,
+    /// Tempo guardato davvero dall'inizio della sessione, senza pause e salti.
+    pub guardati_ms: i64,
+    /// Quella restituita dal salvataggio precedente della stessa riproduzione.
+    pub sessione: Option<i64>,
+}
+
+/// Quanto serve per i segni su una locandina.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StatoTitolo {
+    pub tipo: Tipo,
+    pub tmdb_id: Option<i64>,
+    pub addon_id: Vec<String>,
+    pub visto: bool,
+    /// Da 0 a 1, per ciò che si è interrotto.
+    pub avanzamento: Option<f64>,
+    /// Episodi usciti e non visti, per le serie iniziate di cui si sa il totale.
+    pub rimasti: Option<i64>,
+}
+
+/// Elemento di "Continua a guardare": un'opera interrotta o l'episodio dopo.
+/// Senza `video` si guarda in streaming.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VoceContinua {
     pub titolo: Titolo,
-    pub video: Video,
+    pub video: Option<Video>,
+    pub visione: Visione,
 }
 
 /// Collegamento a Trakt o Simkl, da mostrare nelle impostazioni.

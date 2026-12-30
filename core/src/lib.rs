@@ -17,12 +17,14 @@ mod sincronia;
 pub mod stremio;
 mod tmdb;
 pub mod tv;
+mod visioni;
 
 pub use catalogo::{Catalogo, EsitoRiga};
 pub use errore::{Errore, Risultato};
 pub use modelli::{
-    Dettaglio, Episodio, EsitoLibreria, Immagine, Interprete, RigaHome, Sorgente, Stagione,
-    StatoServizio, Tipo, Titolo, Video, VoceContinua, url_immagine,
+    Dettaglio, Episodio, EsitoLibreria, Immagine, Interprete, RifOpera, RigaHome, Riproduzione,
+    Sorgente, Stagione, StatoServizio, StatoTitolo, Tipo, Titolo, Video, Visione, VoceContinua,
+    url_immagine,
 };
 pub use servizi::{CodiceAccesso, Fase, Indirizzi, Servizio};
 pub use stremio::{Addon, CatalogoAddon, EpisodioAddon, SorgenteStream, VoceCanale};

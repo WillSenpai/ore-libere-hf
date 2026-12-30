@@ -174,6 +174,108 @@ class Interprete {
           foto == other.foto;
 }
 
+/// Un film o un episodio, con gli id con cui lo si conosce.
+class RifOpera {
+  final Tipo tipo;
+  final PlatformInt64? tmdbId;
+
+  /// Id del titolo per gli addon, di solito quello IMDb.
+  final String? addonId;
+
+  /// Id con cui si chiedono gli stream: per le serie indica l'episodio.
+  final String? episodioId;
+
+  /// Zero per i film.
+  final PlatformInt64 stagione;
+  final PlatformInt64 episodio;
+
+  /// Nome del titolo, senza stagione ed episodio.
+  final String titolo;
+
+  /// Indirizzo della locandina data dall'addon.
+  final String? immagine;
+
+  const RifOpera({
+    required this.tipo,
+    this.tmdbId,
+    this.addonId,
+    this.episodioId,
+    required this.stagione,
+    required this.episodio,
+    required this.titolo,
+    this.immagine,
+  });
+
+  @override
+  int get hashCode =>
+      tipo.hashCode ^
+      tmdbId.hashCode ^
+      addonId.hashCode ^
+      episodioId.hashCode ^
+      stagione.hashCode ^
+      episodio.hashCode ^
+      titolo.hashCode ^
+      immagine.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RifOpera &&
+          runtimeType == other.runtimeType &&
+          tipo == other.tipo &&
+          tmdbId == other.tmdbId &&
+          addonId == other.addonId &&
+          episodioId == other.episodioId &&
+          stagione == other.stagione &&
+          episodio == other.episodio &&
+          titolo == other.titolo &&
+          immagine == other.immagine;
+}
+
+/// Un salvataggio del player: di un file, oppure di uno stream con la sua opera.
+class Riproduzione {
+  final PlatformInt64? video;
+  final RifOpera? opera;
+  final PlatformInt64 posizioneMs;
+  final PlatformInt64 durataMs;
+
+  /// Tempo guardato davvero dall'inizio della sessione, senza pause e salti.
+  final PlatformInt64 guardatiMs;
+
+  /// Quella restituita dal salvataggio precedente della stessa riproduzione.
+  final PlatformInt64? sessione;
+
+  const Riproduzione({
+    this.video,
+    this.opera,
+    required this.posizioneMs,
+    required this.durataMs,
+    required this.guardatiMs,
+    this.sessione,
+  });
+
+  @override
+  int get hashCode =>
+      video.hashCode ^
+      opera.hashCode ^
+      posizioneMs.hashCode ^
+      durataMs.hashCode ^
+      guardatiMs.hashCode ^
+      sessione.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Riproduzione &&
+          runtimeType == other.runtimeType &&
+          video == other.video &&
+          opera == other.opera &&
+          posizioneMs == other.posizioneMs &&
+          durataMs == other.durataMs &&
+          guardatiMs == other.guardatiMs &&
+          sessione == other.sessione;
+}
+
 class Stagione {
   final PlatformInt64 numero;
   final String nome;
@@ -244,6 +346,50 @@ class StatoServizio {
           sincronizzatoIl == other.sincronizzatoIl &&
           errore == other.errore &&
           inCoda == other.inCoda;
+}
+
+/// Quanto serve per i segni su una locandina.
+class StatoTitolo {
+  final Tipo tipo;
+  final PlatformInt64? tmdbId;
+  final List<String> addonId;
+  final bool visto;
+
+  /// Da 0 a 1, per ciò che si è interrotto.
+  final double? avanzamento;
+
+  /// Episodi usciti e non visti, per le serie iniziate di cui si sa il totale.
+  final PlatformInt64? rimasti;
+
+  const StatoTitolo({
+    required this.tipo,
+    this.tmdbId,
+    required this.addonId,
+    required this.visto,
+    this.avanzamento,
+    this.rimasti,
+  });
+
+  @override
+  int get hashCode =>
+      tipo.hashCode ^
+      tmdbId.hashCode ^
+      addonId.hashCode ^
+      visto.hashCode ^
+      avanzamento.hashCode ^
+      rimasti.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StatoTitolo &&
+          runtimeType == other.runtimeType &&
+          tipo == other.tipo &&
+          tmdbId == other.tmdbId &&
+          addonId == other.addonId &&
+          visto == other.visto &&
+          avanzamento == other.avanzamento &&
+          rimasti == other.rimasti;
 }
 
 enum Tipo { film, serie }
@@ -372,15 +518,55 @@ class Video {
           visto == other.visto;
 }
 
-/// Elemento di "Continua a guardare": un video interrotto o l'episodio dopo.
-class VoceContinua {
-  final Titolo titolo;
-  final Video video;
+/// Dove si è arrivati in un'opera.
+class Visione {
+  final RifOpera opera;
+  final PlatformInt64 posizioneMs;
+  final PlatformInt64 durataMs;
+  final bool visto;
 
-  const VoceContinua({required this.titolo, required this.video});
+  /// Secondi dal 1970.
+  final PlatformInt64? guardatoIl;
+
+  const Visione({
+    required this.opera,
+    required this.posizioneMs,
+    required this.durataMs,
+    required this.visto,
+    this.guardatoIl,
+  });
 
   @override
-  int get hashCode => titolo.hashCode ^ video.hashCode;
+  int get hashCode =>
+      opera.hashCode ^
+      posizioneMs.hashCode ^
+      durataMs.hashCode ^
+      visto.hashCode ^
+      guardatoIl.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Visione &&
+          runtimeType == other.runtimeType &&
+          opera == other.opera &&
+          posizioneMs == other.posizioneMs &&
+          durataMs == other.durataMs &&
+          visto == other.visto &&
+          guardatoIl == other.guardatoIl;
+}
+
+/// Elemento di "Continua a guardare": un'opera interrotta o l'episodio dopo.
+/// Senza `video` si guarda in streaming.
+class VoceContinua {
+  final Titolo titolo;
+  final Video? video;
+  final Visione visione;
+
+  const VoceContinua({required this.titolo, this.video, required this.visione});
+
+  @override
+  int get hashCode => titolo.hashCode ^ video.hashCode ^ visione.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -388,5 +574,6 @@ class VoceContinua {
       other is VoceContinua &&
           runtimeType == other.runtimeType &&
           titolo == other.titolo &&
-          video == other.video;
+          video == other.video &&
+          visione == other.visione;
 }

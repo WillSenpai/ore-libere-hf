@@ -10,9 +10,9 @@ import 'package:flutter/widgets.dart';
 import 'opzioni.dart';
 import 'aggiornamenti.dart';
 import 'anteprima.dart';
+import 'attivita.dart';
 import 'controllo.dart';
 import 'conversione.dart';
-import 'cronologia.dart';
 import 'motore_video.dart';
 import 'src/rust/api.dart';
 import 'src/rust/modelli.dart';
@@ -144,6 +144,7 @@ class Stato extends ChangeNotifier {
 
   @override
   void dispose() {
+    _chiuso = true;
     _ritorno.dispose();
     _periodico.cancel();
     anteprima.dispose();
@@ -159,9 +160,75 @@ class Stato extends ChangeNotifier {
 
   late final controllo = Controllo(preferenze.cartella);
 
-  /// Ricorda dove ci si è arrivati nei titoli degli addon, che nel database
-  /// del core non esistono. Vive accanto a controllo.json.
-  late final cronologia = Cronologia(preferenze.cartella);
+  /// Che cosa si è visto e iniziato, per i segni sulle locandine.
+  Segni segni = Segni(const []);
+  bool _chiuso = false;
+
+  /// Ciò che si sta guardando sulla TV.
+  (Contenuto, Registrazione)? _sullaTv;
+
+  void _salvaDallaTv(Contenuto cosa, Duration posizione, Duration durata) {
+    var attuale = _sullaTv;
+    if (attuale == null || !identical(attuale.$1, cosa)) {
+      attuale = _sullaTv = (
+        cosa,
+        Registrazione(studio, video: cosa.video?.id, opera: cosa.opera),
+      );
+    }
+    unawaited(
+      attuale.$2
+          .salva(posizione, durata, guardato: trasmissione.guardato)
+          .whenComplete(attivitaCambiata),
+    );
+  }
+
+  /// L'attività salvata è cambiata: rilegge i segni e ridisegna. Con [completa]
+  /// riconosce prima i titoli aperti da un addon e ne scarica le schede.
+  Future<void> attivitaCambiata({bool completa = false}) async {
+    await _leggiSegni();
+    if (!completa || !pronto || _chiuso) return;
+    try {
+      await studio.completaVisioni();
+    } catch (e) {
+      // Senza rete ci si riprova al prossimo aggiornamento.
+      debugPrint('Titoli non riconosciuti: $e');
+      return;
+    }
+    await _leggiSegni();
+  }
+
+  Future<void> _leggiSegni() async {
+    if (!pronto || _chiuso) return;
+    try {
+      segni = Segni(await studio.stati());
+    } catch (e) {
+      debugPrint('Attività non letta: $e');
+    }
+    if (!_chiuso) notifyListeners();
+  }
+
+  /// Fino alla 1.7.10 gli stream avevano un file a parte: si importa una volta
+  /// e si conserva con un altro nome.
+  Future<void> _importaCronologia() async {
+    final file = File(
+      '${preferenze.cartella}${Platform.pathSeparator}cronologia.json',
+    );
+    try {
+      if (file.existsSync()) {
+        await studio.importaCronologia(json: file.readAsStringSync());
+        file.renameSync('${file.path}.importata');
+      }
+    } catch (e) {
+      debugPrint('Cronologia non importata: $e');
+    }
+    await attivitaCambiata(completa: true);
+  }
+
+  /// Segna a mano film o episodi, anche senza un file.
+  Future<void> segna(List<RifOpera> opere, bool visto) async {
+    await studio.segnaOpere(opere: opere, visto: visto);
+    cambiato();
+  }
 
   late final vpn = Vpn(
     cartella: preferenze.cartella,
@@ -178,18 +245,7 @@ class Stato extends ChangeNotifier {
   );
 
   late final trasmissione = Trasmissione(
-    salva: (video, posizione, durata) => unawaited(
-      studio
-          .salvaVisione(
-            video: video.id,
-            posizioneMs: posizione.inMilliseconds,
-            durataMs: durata.inMilliseconds,
-          )
-          .then(
-            (_) => notifyListeners(),
-            onError: (Object e) => debugPrint('Punto non salvato: $e'),
-          ),
-    ),
+    salva: _salvaDallaTv,
     segnala: (video, fase, posizione, durata) =>
         unawaited(segnala(video, fase, posizione, durata)),
     sveglio: (attivo) => unawaited(MotoreVideo.restaSveglio(attivo)),
@@ -399,6 +455,7 @@ class Stato extends ChangeNotifier {
     _studio = nuovo;
     _avvioVpn ??= _avviaVpn();
     notifyListeners();
+    unawaited(_importaCronologia());
     unawaited(aggiorna());
   }
 
@@ -418,6 +475,7 @@ class Stato extends ChangeNotifier {
       erroreRete ??= esitoLibreria?.errore;
       notifyListeners();
       await s.sincronizza();
+      await _leggiSegni();
     } catch (e) {
       erroreRete = '$e';
     } finally {
@@ -484,7 +542,7 @@ class Stato extends ChangeNotifier {
     if (!pronto || aggiornamento) return;
     try {
       await studio.sincronizza();
-      notifyListeners();
+      await _leggiSegni();
     } catch (e) {
       debugPrint('Sincronizzazione: $e');
     }
@@ -493,6 +551,7 @@ class Stato extends ChangeNotifier {
   /// I dati locali sono cambiati: ridisegna e avvisa Trakt e Simkl.
   void cambiato() {
     notifyListeners();
+    unawaited(_leggiSegni());
     unawaited(_invia());
   }
 

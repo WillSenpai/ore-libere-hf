@@ -193,4 +193,12 @@ void main() {
       isNull,
     );
   });
+
+  test('uno stream caduto a metà non è un film finito', () {
+    const ora = Duration(hours: 1);
+    expect(arrivatoInFondo(const Duration(minutes: 20), ora), isFalse);
+    expect(arrivatoInFondo(Duration.zero, Duration.zero), isFalse);
+    expect(arrivatoInFondo(const Duration(minutes: 59, seconds: 58), ora), isTrue);
+    expect(arrivatoInFondo(ora, ora), isTrue);
+  });
 }

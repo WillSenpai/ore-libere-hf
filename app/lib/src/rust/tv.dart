@@ -20,10 +20,6 @@ class Canale {
   /// Intestazioni richieste da alcuni server.
   final String? agente;
   final String? provenienza;
-  
-  /// Intestazioni HTTP complete (per proxy e server che le richiedono).
-  final Map<String, String>? intestazioni;
-  
   final bool preferito;
 
   /// Inserito a mano: si può togliere singolarmente.
@@ -40,7 +36,6 @@ class Canale {
     required this.indirizzo,
     this.agente,
     this.provenienza,
-    this.intestazioni,
     required this.preferito,
     required this.manuale,
     this.ora,

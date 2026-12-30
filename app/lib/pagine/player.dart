@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart' as mkv;
 
+import '../attivita.dart';
 import '../flusso_rete.dart';
 import '../motore_video.dart';
 import '../opzioni.dart';
@@ -76,7 +77,7 @@ Future<void> guardaIndirizzo(
   String indirizzo,
   String nome, {
   Map<String, String>? intestazioni,
-  String? chiave,
+  RifOpera? opera,
   List<SorgenteStream> alternative = const [],
 }) => Navigator.push(
   context,
@@ -90,7 +91,7 @@ Future<void> guardaIndirizzo(
         alternative: alternative,
       ),
       nome: nome,
-      chiave: chiave,
+      opera: opera,
     ),
   ),
 );
@@ -109,10 +110,10 @@ class PaginaPlayer extends StatefulWidget {
        nome = null,
        canale = null,
        canali = const [],
-       chiave = null;
+       opera = null;
 
   /// Un file qualsiasi, fuori dalla libreria.
-  const PaginaPlayer.file({super.key, required this.opzioni, this.nome, this.chiave})
+  const PaginaPlayer.file({super.key, required this.opzioni, this.nome, this.opera})
     : video = null,
       titolo = null,
       episodi = const [],
@@ -129,7 +130,7 @@ class PaginaPlayer extends StatefulWidget {
        episodi = const [],
        nome = null,
        opzioni = const Opzioni(),
-       chiave = null;
+       opera = null;
 
   final Video? video;
   final Titolo? titolo;
@@ -140,7 +141,9 @@ class PaginaPlayer extends StatefulWidget {
   final String? nome;
   final Canale? canale;
   final List<Canale> canali;
-  final String? chiave;
+
+  /// Di che film o episodio è lo stream: serve a ricordare dove si è arrivati.
+  final RifOpera? opera;
 
   @override
   State<PaginaPlayer> createState() => _PaginaPlayerState();
@@ -209,6 +212,12 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   bool _controlli = true;
   bool _pannello = false;
 
+  /// Conta e salva ciò che si guarda; una per ogni video aperto.
+  Registrazione? _registro;
+
+  /// Il video è finito o sta cambiando: la posizione del player non vale.
+  bool _conclusa = false;
+
   /// Il video è ridotto a un riquadro sopra le altre finestre.
   bool _riquadro = false;
 
@@ -233,7 +242,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     SchedulerBinding.instance.addTimingsCallback(_tempi.addAll);
     _uscita = AppLifecycleListener(
       onExitRequested: () async {
-        _segna();
+        await _segna().timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
         // Senza rete la pausa resta in coda: non si trattiene la chiusura.
         await _segnala(Fase.pausa)
             .timeout(const Duration(seconds: 2), onTimeout: () {});
@@ -277,15 +289,14 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       if (video == null) {
         // Per gli stream degli addon, recupera la posizione salvata.
         _da = da;
-        if (widget.chiave != null) {
-          final pos = _stato.cronologia.posizioneDi(widget.chiave!);
+        if (da == null) {
+          final pos = await _salvata();
+          if (!mounted || _motore != motore) return;
           if (pos != null) {
             _da = pos;
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Riprendo da ${_formaPosizione(pos)}')),
-              );
-            }
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Riprendo da ${_formaPosizione(pos)}')),
+            );
           }
         }
         await _apriIndirizzo(motore);
@@ -428,7 +439,6 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       agente: c.agente,
       provenienza: c.provenienza,
       proxy: proxy,
-      intestazioni: c.intestazioni,
     );
   }
 
@@ -568,9 +578,11 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       }),
       player.stream.playing.listen((attivo) {
         if (!attivo) _segna();
+        _conta(player);
         _mostraControlli();
         _annuncia();
       }),
+      player.stream.buffering.listen((_) => _conta(player)),
       player.stream.duration.listen((_) => _annuncia()),
       player.stream.videoParams.listen((_) {
         // Un altro canale può avere altre proporzioni.
@@ -579,7 +591,14 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       player.stream.completed.listen((finito) {
         if (!finito) return;
         // Una diretta non finisce: si è interrotta.
-        _diretta ? _riconnetti() : unawaited(_finito());
+        if (_diretta) {
+          _riconnetti();
+        } else if (_web(widget.opzioni.sorgente) &&
+            !arrivatoInFondo(player.state.position, player.state.duration)) {
+          unawaited(_interrotto());
+        } else {
+          unawaited(_finito());
+        }
       }),
     ]);
   }
@@ -601,6 +620,15 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       return;
     }
     setState(() => _errore = [motivo, ..._avvisi.take(4)].join('\n'));
+  }
+
+  /// Lo stream ha smesso di arrivare prima della fine.
+  Future<void> _interrotto() async {
+    if (_apertura) return _apriRiserva();
+    final punto = _player?.state.position;
+    await _segna();
+    _da = punto;
+    await _fallito('Lo stream si è interrotto: il server non manda più dati.');
   }
 
   bool _chiede = false;
@@ -666,7 +694,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     });
     _avvisi.clear();
     await _chiudiMotore();
-    await _avvia();
+    // Si riparte da dove si era, anche se la registrazione è in pausa.
+    final da = _da;
+    await _avvia(da: da != null && da > const Duration(seconds: 5) ? da : null);
   }
 
   /// Passa a uno stream alternativo.
@@ -711,36 +741,42 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _elimina(manifesto);
   }
 
-  /// Conserva il punto di visione.
-  void _segna({bool finito = false}) {
+  /// La registrazione di ciò che si guarda, o null se non si può ricordare.
+  Registrazione? get _registra {
     final video = _video;
+    if (video == null && widget.opera == null) return null;
+    return _registro ??= Registrazione(
+      _stato.studio,
+      video: video?.id,
+      opera: video == null ? widget.opera : null,
+    );
+  }
+
+  void _conta(Player player) => _registra?.scorre(
+    player.state.playing && !player.state.buffering && !_conclusa,
+  );
+
+  /// Dove si era arrivati nello stream, se conviene riprendere.
+  Future<Duration?> _salvata() async {
+    final opera = widget.opera;
+    if (opera == null) return null;
+    try {
+      final v = await _stato.studio.visione(opera: opera);
+      final p = Duration(milliseconds: v?.posizioneMs ?? 0);
+      return p > const Duration(seconds: 5) ? p : null;
+    } catch (e) {
+      debugPrint('Punto non letto: $e');
+      return null;
+    }
+  }
+
+  /// Conserva il punto di visione; termina a salvataggio avvenuto.
+  Future<void> _segna({bool finito = false}) async {
     final stato = _player?.state;
-    if (stato == null) return;
+    if (stato == null || _conclusa) return;
     final posizione = finito ? stato.duration : stato.position;
     if (posizione <= Duration.zero || stato.duration <= Duration.zero) return;
-
-    if (video != null) {
-      unawaited(
-        _stato.studio
-            .salvaVisione(
-              video: video.id,
-              posizioneMs: posizione.inMilliseconds,
-              durataMs: stato.duration.inMilliseconds,
-            )
-            .catchError((Object e) => debugPrint('Punto non salvato: $e')),
-      );
-    } else if (widget.chiave != null) {
-      try {
-        _stato.cronologia.salva(
-          chiave: widget.chiave!,
-          posizioneMs: posizione.inMilliseconds,
-          durataMs: stato.duration.inMilliseconds,
-          titolo: widget.nome ?? 'Senza titolo',
-        );
-      } catch (e) {
-        debugPrint('Punto non salvato: $e');
-      }
-    }
+    await _registra?.salva(posizione, stato.duration);
   }
 
   /// Minuti e secondi, o ore quando serve: per gli avvisi di ripresa.
@@ -781,7 +817,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   }
 
   Future<void> _finito() async {
-    _segna(finito: true);
+    unawaited(_segna(finito: true));
+    _conclusa = true;
     unawaited(_segnala(Fase.fine));
     if (_successivo != null) {
       await _passaAlSuccessivo();
@@ -793,10 +830,17 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   Future<void> _passaAlSuccessivo() async {
     final prossimo = _successivo;
     if (prossimo == null) return;
+    unawaited(_segna());
     unawaited(_segnala(Fase.pausa));
+    // Finché non si apre il prossimo, il player ha ancora la vecchia posizione.
+    _conclusa = true;
+    _registro?.scorre(false);
+    _registro = null;
     setState(() => _video = prossimo);
     final motore = _motore;
     if (motore != null) await _apriVideo(motore, prossimo);
+    _conclusa = false;
+    if (mounted && motore != null) _conta(motore.player);
   }
 
   Future<void> _scriviRapporto() async {
@@ -928,6 +972,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
           _nome,
           da: player.state.position,
           intestazioni: _intestazioni,
+          opera: widget.opera,
         );
       }
       await _stato.trasmissione.avvia(dove, cosa);
@@ -1015,7 +1060,16 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   void dispose() {
     _guardia?.cancel();
     _riprova?.cancel();
-    _segna();
+    if (!_diretta) {
+      final stato = _stato;
+      final stream = widget.opera != null;
+      // Le pagine si aggiornano solo a salvataggio avvenuto.
+      unawaited(
+        _segna()
+            .then((_) => _registro?.salvato)
+            .whenComplete(() => stato.attivitaCambiata(completa: stream)),
+      );
+    }
     unawaited(_segnala(Fase.pausa));
     _annuncio?.cancel();
     _uscita.dispose();

@@ -22,13 +22,15 @@ class Contenuto {
     : canale = null,
       via = null,
       indirizzo = null,
-      intestazioni = null;
+      intestazioni = null,
+      opera = null;
   const Contenuto.canale(Canale this.canale, Via Function() this.via)
     : video = null,
       nome = null,
       da = Duration.zero,
       indirizzo = null,
-      intestazioni = null;
+      intestazioni = null,
+      opera = null;
 
   /// Uno stream di rete, per esempio quello che fornisce un addon.
   const Contenuto.indirizzo(
@@ -36,6 +38,7 @@ class Contenuto {
     this.nome, {
     this.da = Duration.zero,
     this.intestazioni,
+    this.opera,
   }) : video = null,
        canale = null,
        via = null;
@@ -49,6 +52,9 @@ class Contenuto {
   /// L'indirizzo di uno stream di rete, con le eventuali intestazioni.
   final String? indirizzo;
   final Map<String, String>? intestazioni;
+
+  /// Di che film o episodio è lo stream.
+  final RifOpera? opera;
 
   String get titolo => nome ?? canale?.nome ?? 'Video';
 }
@@ -86,8 +92,9 @@ class Trasmissione extends ChangeNotifier {
     this.convertitore,
   });
 
-  /// Conserva il punto di visione.
-  final void Function(Video video, Duration posizione, Duration durata) salva;
+  /// Conserva il punto di visione di un file o di uno stream.
+  final void Function(Contenuto cosa, Duration posizione, Duration durata)
+  salva;
 
   /// Avvisa Trakt e Simkl.
   final void Function(Video video, Fase fase, Duration pos, Duration durata)
@@ -158,6 +165,9 @@ class Trasmissione extends ChangeNotifier {
   int _secondi = 0;
   int _riprove = 0;
 
+  /// Quanto si è guardato davvero di questo contenuto.
+  Duration guardato = Duration.zero;
+
   /// Cambia a ogni avvio e chiusura: chi era in attesa capisce di non servire.
   int _turno = 0;
 
@@ -204,6 +214,7 @@ class Trasmissione extends ChangeNotifier {
       sveglio(true);
       ricevitore = dove;
       contenuto = cosa;
+      guardato = Duration.zero;
       durata = Duration.zero;
       _base = cosa.da;
       _scorre = false;
@@ -574,6 +585,7 @@ class Trasmissione extends ChangeNotifier {
 
   void _batti() {
     _secondi++;
+    if (_scorre) guardato += const Duration(seconds: 1);
     // Un minuto regolare: i tentativi tornano da capo.
     if (_secondi % 60 == 0 && _scorre) _riprove = 0;
     if (_secondi % 15 == 0 && _scorre) _segna();
@@ -581,9 +593,11 @@ class Trasmissione extends ChangeNotifier {
   }
 
   void _segna() {
-    final video = contenuto?.video;
-    if (video != null && attiva && durata > Duration.zero) {
-      salva(video, posizione, durata);
+    final cosa = contenuto;
+    if ((cosa?.video != null || cosa?.opera != null) &&
+        attiva &&
+        durata > Duration.zero) {
+      salva(cosa!, posizione, durata);
     }
   }
 

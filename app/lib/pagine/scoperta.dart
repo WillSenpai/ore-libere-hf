@@ -10,6 +10,7 @@ import '../elementi.dart';
 import '../fonti.dart';
 import '../genre.dart';
 import '../src/rust/api.dart';
+import '../src/rust/modelli.dart';
 import '../src/rust/stremio.dart';
 import '../stato.dart';
 import 'addon.dart';
@@ -402,7 +403,14 @@ class _VoceAddonCardState extends State<VoceAddonCard> {
         ),
       ),
     );
+    final segno = Ambito.osserva(context).segni.diAddon(
+      widget.tipo == 'movie' ? Tipo.film : Tipo.serie,
+      widget.voce.voce.id,
+    );
     return Riquadro(
+      avanzamento: segno?.avanzamento,
+      visto: segno?.visto ?? false,
+      rimasti: segno?.rimasti,
       titolo: widget.voce.voce.nome ?? 'Senza titolo',
       immagine: Stack(
         fit: StackFit.expand,

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../attivita.dart';
 import '../elementi.dart';
 import '../fonti.dart';
 import '../src/rust/api.dart';
@@ -33,13 +34,17 @@ class PaginaDettaglio extends StatelessWidget {
     child: Scaffold(
       body: Stack(
         children: [
-          Carica<(Dettaglio, List<Video>, bool)>(
+          Carica<(Dettaglio, List<Video>, bool, List<Visione>)>(
             leggi: (s) async => (
               await s.studio.dettaglio(tipo: titolo.tipo, id: titolo.tmdbId),
               await s.studio.videoDi(tipo: titolo.tipo, id: titolo.tmdbId),
               await s.studio.inLista(tipo: titolo.tipo, id: titolo.tmdbId),
+              await s.studio.visioniDi(
+                tipo: titolo.tipo,
+                tmdbId: titolo.tmdbId,
+              ),
             ),
-            costruisci: (context, d) => _Scheda(d.$1, d.$2, d.$3),
+            costruisci: (context, d) => _Scheda(d.$1, d.$2, d.$3, d.$4),
           ),
           Padding(
             padding: const EdgeInsets.all(12),
@@ -56,11 +61,12 @@ class PaginaDettaglio extends StatelessWidget {
 }
 
 class _Scheda extends StatefulWidget {
-  const _Scheda(this.d, this.video, this.inLista);
+  const _Scheda(this.d, this.video, this.inLista, this.visioni);
 
   final Dettaglio d;
   final List<Video> video;
   final bool inLista;
+  final List<Visione> visioni;
 
   @override
   State<_Scheda> createState() => _SchedaState();
@@ -70,6 +76,41 @@ class _SchedaState extends State<_Scheda> {
   Dettaglio get d => widget.d;
   List<Video> get video => widget.video;
   bool get inLista => widget.inLista;
+
+  /// Il film, o la serie intera quando serve solo a indicare il titolo.
+  RifOpera get _titolo => RifOpera(
+    tipo: d.titolo.tipo,
+    tmdbId: d.titolo.tmdbId,
+    addonId: d.imdbId,
+    episodioId: d.imdbId,
+    stagione: 0,
+    episodio: 0,
+    titolo: d.titolo.titolo,
+  );
+
+  /// Lo stream interrotto più di recente, se non c'è un file da cui riprendere.
+  Visione? get _interrotto {
+    if (video.any((v) => v.posizioneMs > 0)) return null;
+    final interrotti = [
+      for (final v in widget.visioni)
+        if (v.posizioneMs > 0 && v.opera.episodioId != null) v,
+    ]..sort((a, b) => (b.guardatoIl ?? 0).compareTo(a.guardatoIl ?? 0));
+    return interrotti.firstOrNull;
+  }
+
+  Future<void> _dimentica(BuildContext context) async {
+    final stato = Ambito.di(context);
+    final conferma = await confermaCancellazione(
+      context,
+      'Cancellare l\'attività?',
+      'Studio dimentica che cosa hai visto di «${d.titolo.titolo}» e dove eri '
+          'arrivato. Ciò che è su Trakt o Simkl resta lì, e può tornare con '
+          'la sincronizzazione.',
+    );
+    if (!conferma) return;
+    await stato.studio.cancellaAttivita(titolo: _titolo);
+    await stato.attivitaCambiata();
+  }
 
   /// Riproduce un episodio tramite gli addon. L'id di un episodio Stremio
   /// è `imdbId:stagione:episodio` e va bene così per tutte le fonti, quindi
@@ -86,8 +127,10 @@ class _SchedaState extends State<_Scheda> {
       final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
       // Timeout breve: se gli addon sono lenti o restituiscono liste vuote,
       // si ripiega subito sull'id convenzionale invece di far attendere il tap.
-      final episodi = await episodiDaTutti(addons, id: id)
-          .timeout(const Duration(seconds: 8));
+      final episodi = await episodiDaTutti(
+        addons,
+        id: id,
+      ).timeout(const Duration(seconds: 8));
       for (final e in episodi) {
         if (e.stagione == stagione && e.numero == numero) {
           trovato = e;
@@ -100,7 +143,8 @@ class _SchedaState extends State<_Scheda> {
     }
     if (!mounted) return;
     // Se non trovato, usa un ID di fallback
-    final episodioDaUsare = trovato ??
+    final episodioDaUsare =
+        trovato ??
         EpisodioAddon(
           id: '$id:$stagione:$numero',
           titolo: nome,
@@ -110,6 +154,7 @@ class _SchedaState extends State<_Scheda> {
     apriVoceAddon(
       context,
       tipo: 'series',
+      tmdbId: d.titolo.tmdbId,
       voce: VoceCanale(id: id, nome: d.titolo.titolo, generi: const []),
       episodio: episodioDaUsare,
     );
@@ -152,6 +197,8 @@ class _SchedaState extends State<_Scheda> {
     final fondo = tema.colorScheme.surface;
     final prossimo = _prossimo;
     final serie = t.tipo == Tipo.serie;
+    final interrotto = _interrotto;
+    final visto = widget.visioni.any((v) => v.visto);
     return ListView(
       padding: EdgeInsets.zero,
       children: [
@@ -236,9 +283,23 @@ class _SchedaState extends State<_Scheda> {
                           spacing: 12,
                           runSpacing: 12,
                           children: [
-                            if (prossimo != null)
+                            if (interrotto != null)
                               FilledButton.icon(
                                 autofocus: true,
+                                onPressed: () =>
+                                    apriOpera(context, interrotto.opera),
+                                icon: const Icon(Icons.play_arrow),
+                                label: Text(
+                                  [
+                                    'Riprendi',
+                                    ?siglaOpera(interrotto.opera),
+                                    'in streaming',
+                                  ].join(' '),
+                                ),
+                              ),
+                            if (prossimo != null)
+                              FilledButton.icon(
+                                autofocus: interrotto == null,
                                 onPressed: () =>
                                     riproduci(context, prossimo, t),
                                 icon: const Icon(Icons.play_arrow),
@@ -253,11 +314,22 @@ class _SchedaState extends State<_Scheda> {
                                 ),
                               ),
                             OutlinedButton.icon(
-                              autofocus: prossimo == null,
+                              autofocus: prossimo == null && interrotto == null,
                               onPressed: () => _lista(context),
                               icon: Icon(inLista ? Icons.check : Icons.add),
                               label: const Text('Da vedere'),
                             ),
+                            if (!serie)
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    Ambito.di(context).segna([_titolo], !visto),
+                                icon: Icon(
+                                  visto
+                                      ? Icons.check_circle
+                                      : Icons.check_circle_outline,
+                                ),
+                                label: Text(visto ? 'Visto' : 'Segna visto'),
+                              ),
                             if (d.imdbId != null && d.imdbId!.isNotEmpty)
                               OutlinedButton.icon(
                                 key: const Key('addon'),
@@ -266,6 +338,7 @@ class _SchedaState extends State<_Scheda> {
                                   tipo: t.tipo == Tipo.film
                                       ? 'movie'
                                       : 'series',
+                                  tmdbId: t.tmdbId,
                                   voce: VoceCanale(
                                     id: d.imdbId!,
                                     nome: t.titolo,
@@ -292,6 +365,12 @@ class _SchedaState extends State<_Scheda> {
                                 icon: const Icon(Icons.open_in_new),
                                 label: const Text('Dove guardarlo'),
                               ),
+                            if (widget.visioni.isNotEmpty)
+                              IconButton(
+                                tooltip: 'Cancella l\'attività',
+                                onPressed: () => _dimentica(context),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
                           ],
                         ),
                         if (d.streaming.isNotEmpty)
@@ -312,6 +391,7 @@ class _SchedaState extends State<_Scheda> {
           _Episodi(
             d,
             video,
+            widget.visioni,
             suAddon: _addonPerEpisodi ? _guardaEpisodioAddon : null,
           )
         else if (video.isNotEmpty)
@@ -417,10 +497,11 @@ class AzioniVideo extends StatelessWidget {
 }
 
 class _Episodi extends StatefulWidget {
-  const _Episodi(this.d, this.video, {this.suAddon});
+  const _Episodi(this.d, this.video, this.visioni, {this.suAddon});
 
   final Dettaglio d;
   final List<Video> video;
+  final List<Visione> visioni;
 
   /// Se non null, toccare un episodio senza file locale lo fa partire
   /// tramite gli addon.
@@ -436,6 +517,23 @@ class _EpisodiState extends State<_Episodi> {
   /// La stagione che si sta guardando, altrimenti la prima vera.
   int _iniziale() {
     final numeri = widget.d.stagioni.map((s) => s.numero).toList();
+    final guardate = [
+      for (final v in widget.visioni)
+        if (v.guardatoIl != null && numeri.contains(v.opera.stagione)) v,
+    ]..sort((a, b) => b.guardatoIl!.compareTo(a.guardatoIl!));
+    if (guardate.firstOrNull case final ultima?) {
+      final n = ultima.opera.stagione;
+      final totale = widget.d.stagioni.firstWhere((s) => s.numero == n).episodi;
+      final viste = [
+        for (final v in widget.visioni)
+          if (v.opera.stagione == n && v.visto) v.opera.episodio,
+      ];
+      // Tutta vista, o appena finito l'ultimo episodio.
+      final finita =
+          viste.length >= totale ||
+          (ultima.visto && ultima.opera.episodio >= totale);
+      return finita && numeri.contains(n + 1) ? n + 1 : n;
+    }
     for (final v in widget.video) {
       if (!v.visto && numeri.contains(v.stagione)) return v.stagione!;
     }
@@ -484,7 +582,11 @@ class _EpisodiState extends State<_Episodi> {
           costruisci: (context, episodi) => Padding(
             padding: const EdgeInsets.symmetric(horizontal: margine - 16),
             child: Column(
-              children: [for (final e in episodi) _episodio(context, e)],
+              children: [
+                if (_usciti(episodi) case final usciti when usciti.isNotEmpty)
+                  _tutta(context, usciti),
+                for (final e in episodi) _episodio(context, e),
+              ],
             ),
           ),
         ),
@@ -492,8 +594,64 @@ class _EpisodiState extends State<_Episodi> {
     ),
   );
 
+  Visione? _visione(Episodio e) {
+    for (final v in widget.visioni) {
+      if (v.opera.stagione == _stagione && v.opera.episodio == e.numero) {
+        return v;
+      }
+    }
+    return null;
+  }
+
+  RifOpera _opera(Episodio e) {
+    final imdb = widget.d.imdbId;
+    return RifOpera(
+      tipo: Tipo.serie,
+      tmdbId: widget.d.titolo.tmdbId,
+      addonId: imdb,
+      episodioId: imdb == null ? null : '$imdb:$_stagione:${e.numero}',
+      stagione: _stagione,
+      episodio: e.numero,
+      titolo: widget.d.titolo.titolo,
+    );
+  }
+
+  /// Quelli che si possono già aver visto.
+  List<Episodio> _usciti(List<Episodio> episodi) {
+    final oggi = DateTime.now().toIso8601String().substring(0, 10);
+    return [
+      for (final e in episodi)
+        if (_file(e) != null ||
+            (e.data != null && e.data!.compareTo(oggi) <= 0))
+          e,
+    ];
+  }
+
+  Widget _tutta(BuildContext context, List<Episodio> usciti) {
+    final vista = usciti.every((e) => _visione(e)?.visto ?? false);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: TextButton.icon(
+          onPressed: () =>
+              Ambito.di(context)
+                  .segna([for (final e in usciti) _opera(e)], !vista),
+          icon: Icon(vista ? Icons.remove_done : Icons.done_all),
+          label: Text(
+            vista
+                ? 'Segna la stagione come non vista'
+                : 'Segna la stagione come vista',
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _episodio(BuildContext context, Episodio e) {
     final file = _file(e);
+    final visione = _visione(e);
+    final visto = visione?.visto ?? false;
     final viaAddon = file == null && widget.suAddon != null;
     return ListTile(
       enabled: file != null || viaAddon,
@@ -502,7 +660,22 @@ class _EpisodiState extends State<_Episodi> {
         height: 56,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(4),
-          child: ImmagineTmdb(e.immagine, Immagine.fotogramma),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ImmagineTmdb(e.immagine, Immagine.fotogramma),
+              if (visione != null &&
+                  visione.posizioneMs > 0 &&
+                  visione.durataMs > 0)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: LinearProgressIndicator(
+                    value: visione.posizioneMs / visione.durataMs,
+                    minHeight: 4,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
       title: Text('${e.numero}. ${e.nome}'),
@@ -513,14 +686,26 @@ class _EpisodiState extends State<_Episodi> {
           ? () => widget.suAddon!(_stagione, e.numero, e.nome)
           : null,
       trailing: file == null
-          ? (viaAddon
-                ? IconButton(
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: visto ? 'Segna come non visto' : 'Segna come visto',
+                  icon: Icon(
+                    visto ? Icons.check_circle : Icons.check_circle_outline,
+                  ),
+                  onPressed: () =>
+                      Ambito.di(context).segna([_opera(e)], !visto),
+                ),
+                if (viaAddon)
+                  IconButton(
                     tooltip: 'Guarda con un addon',
                     icon: const Icon(Icons.smart_display_outlined),
                     onPressed: () =>
                         widget.suAddon!(_stagione, e.numero, e.nome),
-                  )
-                : null)
+                  ),
+              ],
+            )
           : AzioniVideo(file),
     );
   }

@@ -73,7 +73,7 @@ class Core extends BaseEntrypoint<CoreApi, CoreApiImpl, CoreWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2013582603;
+  int get rustContentHash => -1047552510;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -140,6 +140,11 @@ abstract class CoreApi extends BaseApi {
 
   Future<List<Canale>> crateApiStudioCanali({required Studio that});
 
+  Future<void> crateApiStudioCancellaAttivita({
+    required Studio that,
+    RifOpera? titolo,
+  });
+
   Future<List<String>> crateApiStudioCartelle({required Studio that});
 
   Future<List<Titolo>> crateApiStudioCerca({
@@ -157,6 +162,8 @@ abstract class CoreApi extends BaseApi {
     required Servizio servizio,
     required String clientId,
   });
+
+  Future<void> crateApiStudioCompletaVisioni({required Studio that});
 
   Future<void> crateApiStudioConservaToken({required Studio that});
 
@@ -189,6 +196,11 @@ abstract class CoreApi extends BaseApi {
     required Immagine formato,
   });
 
+  Future<PlatformInt64> crateApiStudioImportaCronologia({
+    required Studio that,
+    required String json,
+  });
+
   Future<void> crateApiStudioImpostaGruppiCanale({
     required Studio that,
     required PlatformInt64 id,
@@ -208,6 +220,11 @@ abstract class CoreApi extends BaseApi {
     required bool dentro,
   });
 
+  Future<void> crateApiStudioImpostaRegistraAttivita({
+    required Studio that,
+    required bool attiva,
+  });
+
   Future<bool> crateApiStudioInLista({
     required Studio that,
     required Tipo tipo,
@@ -222,6 +239,11 @@ abstract class CoreApi extends BaseApi {
 
   Future<List<ListaTv>> crateApiStudioListeTv({required Studio that});
 
+  Future<void> crateApiStudioNascondi({
+    required Studio that,
+    required RifOpera opera,
+  });
+
   Future<List<Video>> crateApiStudioNonAbbinati({required Studio that});
 
   Future<void> crateApiStudioPreferisciCanale({
@@ -229,6 +251,13 @@ abstract class CoreApi extends BaseApi {
     required PlatformInt64 id,
     required bool preferito,
   });
+
+  Future<PlatformInt64?> crateApiStudioRegistra({
+    required Studio that,
+    required Riproduzione riproduzione,
+  });
+
+  Future<bool> crateApiStudioRegistraAttivita({required Studio that});
 
   Future<void> crateApiStudioRimuoviCanale({
     required Studio that,
@@ -247,16 +276,15 @@ abstract class CoreApi extends BaseApi {
 
   Future<PlatformInt64> crateApiStudioRipristinaCanali({required Studio that});
 
-  Future<void> crateApiStudioSalvaVisione({
-    required Studio that,
-    required PlatformInt64 video,
-    required PlatformInt64 posizioneMs,
-    required PlatformInt64 durataMs,
-  });
-
   Future<void> crateApiStudioScollega({
     required Studio that,
     required Servizio servizio,
+  });
+
+  Future<void> crateApiStudioSegnaOpere({
+    required Studio that,
+    required List<RifOpera> opere,
+    required bool visto,
   });
 
   Future<void> crateApiStudioSegnaVisto({
@@ -275,6 +303,8 @@ abstract class CoreApi extends BaseApi {
 
   Future<void> crateApiStudioSincronizza({required Studio that});
 
+  Future<List<StatoTitolo>> crateApiStudioStati({required Studio that});
+
   Future<List<StatoServizio>> crateApiStudioStatoServizi({
     required Studio that,
   });
@@ -283,6 +313,18 @@ abstract class CoreApi extends BaseApi {
     required Studio that,
     required Tipo tipo,
     required PlatformInt64 id,
+  });
+
+  Future<Visione?> crateApiStudioVisione({
+    required Studio that,
+    required RifOpera opera,
+  });
+
+  Future<List<Visione>> crateApiStudioVisioniDi({
+    required Studio that,
+    required Tipo tipo,
+    PlatformInt64? tmdbId,
+    String? addonId,
   });
 
   Future<List<Addon>> crateApiAddonsStremio();
@@ -752,6 +794,44 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       const TaskConstMeta(debugName: "Studio_canali", argNames: ["that"]);
 
   @override
+  Future<void> crateApiStudioCancellaAttivita({
+    required Studio that,
+    RifOpera? titolo,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_opt_box_autoadd_rif_opera(titolo, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioCancellaAttivitaConstMeta,
+        argValues: [that, titolo],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioCancellaAttivitaConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_cancella_attivita",
+        argNames: ["that", "titolo"],
+      );
+
+  @override
   Future<List<String>> crateApiStudioCartelle({required Studio that}) {
     return handler.executeNormal(
       NormalTask(
@@ -764,7 +844,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -799,7 +879,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -836,7 +916,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -875,7 +955,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -896,6 +976,40 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<void> crateApiStudioCompletaVisioni({required Studio that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioCompletaVisioniConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioCompletaVisioniConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_completa_visioni",
+        argNames: ["that"],
+      );
+
+  @override
   Future<void> crateApiStudioConservaToken({required Studio that}) {
     return handler.executeNormal(
       NormalTask(
@@ -908,7 +1022,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 18,
             port: port_,
           );
         },
@@ -944,7 +1058,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 19,
             port: port_,
           );
         },
@@ -984,7 +1098,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 20,
             port: port_,
           );
         },
@@ -1023,7 +1137,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 21,
             port: port_,
           );
         },
@@ -1060,7 +1174,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 22,
             port: port_,
           );
         },
@@ -1094,7 +1208,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1131,7 +1245,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 24,
             port: port_,
           );
         },
@@ -1152,6 +1266,44 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<PlatformInt64> crateApiStudioImportaCronologia({
+    required Studio that,
+    required String json,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_String(json, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioImportaCronologiaConstMeta,
+        argValues: [that, json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioImportaCronologiaConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_importa_cronologia",
+        argNames: ["that", "json"],
+      );
+
+  @override
   Future<void> crateApiStudioImpostaGruppiCanale({
     required Studio that,
     required PlatformInt64 id,
@@ -1170,7 +1322,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1210,7 +1362,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1252,7 +1404,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1273,6 +1425,44 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<void> crateApiStudioImpostaRegistraAttivita({
+    required Studio that,
+    required bool attiva,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_bool(attiva, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioImpostaRegistraAttivitaConstMeta,
+        argValues: [that, attiva],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioImpostaRegistraAttivitaConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_imposta_registra_attivita",
+        argNames: ["that", "attiva"],
+      );
+
+  @override
   Future<bool> crateApiStudioInLista({
     required Studio that,
     required Tipo tipo,
@@ -1291,7 +1481,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1324,7 +1514,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1358,7 +1548,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1389,7 +1579,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1420,7 +1610,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1439,6 +1629,43 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       const TaskConstMeta(debugName: "Studio_liste_tv", argNames: ["that"]);
 
   @override
+  Future<void> crateApiStudioNascondi({
+    required Studio that,
+    required RifOpera opera,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_rif_opera(opera, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioNascondiConstMeta,
+        argValues: [that, opera],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioNascondiConstMeta => const TaskConstMeta(
+    debugName: "Studio_nascondi",
+    argNames: ["that", "opera"],
+  );
+
+  @override
   Future<List<Video>> crateApiStudioNonAbbinati({required Studio that}) {
     return handler.executeNormal(
       NormalTask(
@@ -1451,7 +1678,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1488,7 +1715,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1510,6 +1737,77 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       );
 
   @override
+  Future<PlatformInt64?> crateApiStudioRegistra({
+    required Studio that,
+    required Riproduzione riproduzione,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_riproduzione(riproduzione, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_i_64,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioRegistraConstMeta,
+        argValues: [that, riproduzione],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioRegistraConstMeta => const TaskConstMeta(
+    debugName: "Studio_registra",
+    argNames: ["that", "riproduzione"],
+  );
+
+  @override
+  Future<bool> crateApiStudioRegistraAttivita({required Studio that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioRegistraAttivitaConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioRegistraAttivitaConstMeta =>
+      const TaskConstMeta(
+        debugName: "Studio_registra_attivita",
+        argNames: ["that"],
+      );
+
+  @override
   Future<void> crateApiStudioRimuoviCanale({
     required Studio that,
     required PlatformInt64 id,
@@ -1526,7 +1824,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1564,7 +1862,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 41,
             port: port_,
           );
         },
@@ -1602,7 +1900,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1636,7 +1934,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 43,
             port: port_,
           );
         },
@@ -1658,47 +1956,6 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       );
 
   @override
-  Future<void> crateApiStudioSalvaVisione({
-    required Studio that,
-    required PlatformInt64 video,
-    required PlatformInt64 posizioneMs,
-    required PlatformInt64 durataMs,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
-            that,
-            serializer,
-          );
-          sse_encode_i_64(video, serializer);
-          sse_encode_i_64(posizioneMs, serializer);
-          sse_encode_i_64(durataMs, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 37,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_String,
-        ),
-        constMeta: kCrateApiStudioSalvaVisioneConstMeta,
-        argValues: [that, video, posizioneMs, durataMs],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiStudioSalvaVisioneConstMeta => const TaskConstMeta(
-    debugName: "Studio_salva_visione",
-    argNames: ["that", "video", "posizioneMs", "durataMs"],
-  );
-
-  @override
   Future<void> crateApiStudioScollega({
     required Studio that,
     required Servizio servizio,
@@ -1715,7 +1972,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 44,
             port: port_,
           );
         },
@@ -1733,6 +1990,45 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   TaskConstMeta get kCrateApiStudioScollegaConstMeta => const TaskConstMeta(
     debugName: "Studio_scollega",
     argNames: ["that", "servizio"],
+  );
+
+  @override
+  Future<void> crateApiStudioSegnaOpere({
+    required Studio that,
+    required List<RifOpera> opere,
+    required bool visto,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_list_rif_opera(opere, serializer);
+          sse_encode_bool(visto, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 45,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioSegnaOpereConstMeta,
+        argValues: [that, opere, visto],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioSegnaOpereConstMeta => const TaskConstMeta(
+    debugName: "Studio_segna_opere",
+    argNames: ["that", "opere", "visto"],
   );
 
   @override
@@ -1754,7 +2050,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 46,
             port: port_,
           );
         },
@@ -1797,7 +2093,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 47,
             port: port_,
           );
         },
@@ -1830,7 +2126,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1849,6 +2145,37 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       const TaskConstMeta(debugName: "Studio_sincronizza", argNames: ["that"]);
 
   @override
+  Future<List<StatoTitolo>> crateApiStudioStati({required Studio that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 49,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_stato_titolo,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioStatiConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioStatiConstMeta =>
+      const TaskConstMeta(debugName: "Studio_stati", argNames: ["that"]);
+
+  @override
   Future<List<StatoServizio>> crateApiStudioStatoServizi({
     required Studio that,
   }) {
@@ -1863,7 +2190,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 50,
             port: port_,
           );
         },
@@ -1902,7 +2229,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 51,
             port: port_,
           );
         },
@@ -1923,6 +2250,84 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<Visione?> crateApiStudioVisione({
+    required Studio that,
+    required RifOpera opera,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_box_autoadd_rif_opera(opera, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 52,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_visione,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioVisioneConstMeta,
+        argValues: [that, opera],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioVisioneConstMeta => const TaskConstMeta(
+    debugName: "Studio_visione",
+    argNames: ["that", "opera"],
+  );
+
+  @override
+  Future<List<Visione>> crateApiStudioVisioniDi({
+    required Studio that,
+    required Tipo tipo,
+    PlatformInt64? tmdbId,
+    String? addonId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+            that,
+            serializer,
+          );
+          sse_encode_tipo(tipo, serializer);
+          sse_encode_opt_box_autoadd_i_64(tmdbId, serializer);
+          sse_encode_opt_String(addonId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 53,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_visione,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiStudioVisioniDiConstMeta,
+        argValues: [that, tipo, tmdbId, addonId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudioVisioniDiConstMeta => const TaskConstMeta(
+    debugName: "Studio_visioni_di",
+    argNames: ["that", "tipo", "tmdbId", "addonId"],
+  );
+
+  @override
   Future<List<Addon>> crateApiAddonsStremio() {
     return handler.executeNormal(
       NormalTask(
@@ -1931,7 +2336,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 54,
             port: port_,
           );
         },
@@ -1967,7 +2372,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 55,
             port: port_,
           );
         },
@@ -2001,7 +2406,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 56,
             port: port_,
           );
         },
@@ -2035,7 +2440,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 57,
             port: port_,
           );
         },
@@ -2069,7 +2474,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 58,
             port: port_,
           );
         },
@@ -2105,7 +2510,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 59,
             port: port_,
           );
         },
@@ -2134,7 +2539,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 60,
             port: port_,
           );
         },
@@ -2162,7 +2567,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 61,
             port: port_,
           );
         },
@@ -2192,7 +2597,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 52,
+            funcId: 62,
             port: port_,
           );
         },
@@ -2222,7 +2627,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 53,
+            funcId: 63,
             port: port_,
           );
         },
@@ -2335,9 +2740,33 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  RifOpera dco_decode_box_autoadd_rif_opera(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_rif_opera(raw);
+  }
+
+  @protected
+  Riproduzione dco_decode_box_autoadd_riproduzione(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_riproduzione(raw);
+  }
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  Video dco_decode_box_autoadd_video(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_video(raw);
+  }
+
+  @protected
+  Visione dco_decode_box_autoadd_visione(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_visione(raw);
   }
 
   @protected
@@ -2557,6 +2986,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  List<RifOpera> dco_decode_list_rif_opera(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_rif_opera).toList();
+  }
+
+  @protected
   List<Riga> dco_decode_list_riga(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_riga).toList();
@@ -2581,6 +3016,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  List<StatoTitolo> dco_decode_list_stato_titolo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_stato_titolo).toList();
+  }
+
+  @protected
   List<Titolo> dco_decode_list_titolo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_titolo).toList();
@@ -2590,6 +3031,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   List<Video> dco_decode_list_video(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_video).toList();
+  }
+
+  @protected
+  List<Visione> dco_decode_list_visione(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_visione).toList();
   }
 
   @protected
@@ -2653,9 +3100,27 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  RifOpera? dco_decode_opt_box_autoadd_rif_opera(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_rif_opera(raw);
+  }
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  Video? dco_decode_opt_box_autoadd_video(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_video(raw);
+  }
+
+  @protected
+  Visione? dco_decode_opt_box_autoadd_visione(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_visione(raw);
   }
 
   @protected
@@ -2689,6 +3154,24 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  RifOpera dco_decode_rif_opera(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return RifOpera(
+      tipo: dco_decode_tipo(arr[0]),
+      tmdbId: dco_decode_opt_box_autoadd_i_64(arr[1]),
+      addonId: dco_decode_opt_String(arr[2]),
+      episodioId: dco_decode_opt_String(arr[3]),
+      stagione: dco_decode_i_64(arr[4]),
+      episodio: dco_decode_i_64(arr[5]),
+      titolo: dco_decode_String(arr[6]),
+      immagine: dco_decode_opt_String(arr[7]),
+    );
+  }
+
+  @protected
   Riga dco_decode_riga(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2698,6 +3181,22 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       id: dco_decode_i_64(arr[0]),
       nome: dco_decode_String(arr[1]),
       titoli: dco_decode_list_titolo(arr[2]),
+    );
+  }
+
+  @protected
+  Riproduzione dco_decode_riproduzione(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return Riproduzione(
+      video: dco_decode_opt_box_autoadd_i_64(arr[0]),
+      opera: dco_decode_opt_box_autoadd_rif_opera(arr[1]),
+      posizioneMs: dco_decode_i_64(arr[2]),
+      durataMs: dco_decode_i_64(arr[3]),
+      guardatiMs: dco_decode_i_64(arr[4]),
+      sessione: dco_decode_opt_box_autoadd_i_64(arr[5]),
     );
   }
 
@@ -2751,6 +3250,22 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       sincronizzatoIl: dco_decode_opt_box_autoadd_i_64(arr[3]),
       errore: dco_decode_opt_String(arr[4]),
       inCoda: dco_decode_i_64(arr[5]),
+    );
+  }
+
+  @protected
+  StatoTitolo dco_decode_stato_titolo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return StatoTitolo(
+      tipo: dco_decode_tipo(arr[0]),
+      tmdbId: dco_decode_opt_box_autoadd_i_64(arr[1]),
+      addonId: dco_decode_list_String(arr[2]),
+      visto: dco_decode_bool(arr[3]),
+      avanzamento: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      rimasti: dco_decode_opt_box_autoadd_i_64(arr[5]),
     );
   }
 
@@ -2827,6 +3342,21 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  Visione dco_decode_visione(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return Visione(
+      opera: dco_decode_rif_opera(arr[0]),
+      posizioneMs: dco_decode_i_64(arr[1]),
+      durataMs: dco_decode_i_64(arr[2]),
+      visto: dco_decode_bool(arr[3]),
+      guardatoIl: dco_decode_opt_box_autoadd_i_64(arr[4]),
+    );
+  }
+
+  @protected
   VoceCanale dco_decode_voce_canale(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2846,11 +3376,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   VoceContinua dco_decode_voce_continua(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return VoceContinua(
       titolo: dco_decode_titolo(arr[0]),
-      video: dco_decode_video(arr[1]),
+      video: dco_decode_opt_box_autoadd_video(arr[1]),
+      visione: dco_decode_visione(arr[2]),
     );
   }
 
@@ -2947,9 +3478,35 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  RifOpera sse_decode_box_autoadd_rif_opera(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_rif_opera(deserializer));
+  }
+
+  @protected
+  Riproduzione sse_decode_box_autoadd_riproduzione(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_riproduzione(deserializer));
+  }
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  Video sse_decode_box_autoadd_video(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_video(deserializer));
+  }
+
+  @protected
+  Visione sse_decode_box_autoadd_visione(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_visione(deserializer));
   }
 
   @protected
@@ -3250,6 +3807,18 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  List<RifOpera> sse_decode_list_rif_opera(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RifOpera>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_rif_opera(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<Riga> sse_decode_list_riga(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3302,6 +3871,18 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  List<StatoTitolo> sse_decode_list_stato_titolo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <StatoTitolo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_stato_titolo(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<Titolo> sse_decode_list_titolo(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3321,6 +3902,18 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     var ans_ = <Video>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_video(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<Visione> sse_decode_list_visione(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Visione>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_visione(deserializer));
     }
     return ans_;
   }
@@ -3434,11 +4027,44 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  RifOpera? sse_decode_opt_box_autoadd_rif_opera(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_rif_opera(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Video? sse_decode_opt_box_autoadd_video(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_video(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Visione? sse_decode_opt_box_autoadd_visione(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_visione(deserializer));
     } else {
       return null;
     }
@@ -3481,12 +4107,54 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  RifOpera sse_decode_rif_opera(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tipo = sse_decode_tipo(deserializer);
+    var var_tmdbId = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_addonId = sse_decode_opt_String(deserializer);
+    var var_episodioId = sse_decode_opt_String(deserializer);
+    var var_stagione = sse_decode_i_64(deserializer);
+    var var_episodio = sse_decode_i_64(deserializer);
+    var var_titolo = sse_decode_String(deserializer);
+    var var_immagine = sse_decode_opt_String(deserializer);
+    return RifOpera(
+      tipo: var_tipo,
+      tmdbId: var_tmdbId,
+      addonId: var_addonId,
+      episodioId: var_episodioId,
+      stagione: var_stagione,
+      episodio: var_episodio,
+      titolo: var_titolo,
+      immagine: var_immagine,
+    );
+  }
+
+  @protected
   Riga sse_decode_riga(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_i_64(deserializer);
     var var_nome = sse_decode_String(deserializer);
     var var_titoli = sse_decode_list_titolo(deserializer);
     return Riga(id: var_id, nome: var_nome, titoli: var_titoli);
+  }
+
+  @protected
+  Riproduzione sse_decode_riproduzione(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_video = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_opera = sse_decode_opt_box_autoadd_rif_opera(deserializer);
+    var var_posizioneMs = sse_decode_i_64(deserializer);
+    var var_durataMs = sse_decode_i_64(deserializer);
+    var var_guardatiMs = sse_decode_i_64(deserializer);
+    var var_sessione = sse_decode_opt_box_autoadd_i_64(deserializer);
+    return Riproduzione(
+      video: var_video,
+      opera: var_opera,
+      posizioneMs: var_posizioneMs,
+      durataMs: var_durataMs,
+      guardatiMs: var_guardatiMs,
+      sessione: var_sessione,
+    );
   }
 
   @protected
@@ -3548,6 +4216,25 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       sincronizzatoIl: var_sincronizzatoIl,
       errore: var_errore,
       inCoda: var_inCoda,
+    );
+  }
+
+  @protected
+  StatoTitolo sse_decode_stato_titolo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tipo = sse_decode_tipo(deserializer);
+    var var_tmdbId = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_addonId = sse_decode_list_String(deserializer);
+    var var_visto = sse_decode_bool(deserializer);
+    var var_avanzamento = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_rimasti = sse_decode_opt_box_autoadd_i_64(deserializer);
+    return StatoTitolo(
+      tipo: var_tipo,
+      tmdbId: var_tmdbId,
+      addonId: var_addonId,
+      visto: var_visto,
+      avanzamento: var_avanzamento,
+      rimasti: var_rimasti,
     );
   }
 
@@ -3640,6 +4327,23 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  Visione sse_decode_visione(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_opera = sse_decode_rif_opera(deserializer);
+    var var_posizioneMs = sse_decode_i_64(deserializer);
+    var var_durataMs = sse_decode_i_64(deserializer);
+    var var_visto = sse_decode_bool(deserializer);
+    var var_guardatoIl = sse_decode_opt_box_autoadd_i_64(deserializer);
+    return Visione(
+      opera: var_opera,
+      posizioneMs: var_posizioneMs,
+      durataMs: var_durataMs,
+      visto: var_visto,
+      guardatoIl: var_guardatoIl,
+    );
+  }
+
+  @protected
   VoceCanale sse_decode_voce_canale(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
@@ -3662,8 +4366,13 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   VoceContinua sse_decode_voce_continua(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_titolo = sse_decode_titolo(deserializer);
-    var var_video = sse_decode_video(deserializer);
-    return VoceContinua(titolo: var_titolo, video: var_video);
+    var var_video = sse_decode_opt_box_autoadd_video(deserializer);
+    var var_visione = sse_decode_visione(deserializer);
+    return VoceContinua(
+      titolo: var_titolo,
+      video: var_video,
+      visione: var_visione,
+    );
   }
 
   @protected
@@ -3769,9 +4478,39 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_rif_opera(
+    RifOpera self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rif_opera(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_riproduzione(
+    Riproduzione self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_riproduzione(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_video(Video self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_video(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_visione(Visione self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_visione(self, serializer);
   }
 
   @protected
@@ -3994,6 +4733,18 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_list_rif_opera(
+    List<RifOpera> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_rif_opera(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_riga(List<Riga> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -4036,6 +4787,18 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_list_stato_titolo(
+    List<StatoTitolo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_stato_titolo(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_titolo(List<Titolo> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -4050,6 +4813,15 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_video(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_visione(List<Visione> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_visione(item, serializer);
     }
   }
 
@@ -4150,12 +4922,48 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_rif_opera(
+    RifOpera? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_rif_opera(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_video(Video? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_video(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_visione(
+    Visione? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_visione(self, serializer);
     }
   }
 
@@ -4192,11 +5000,35 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_rif_opera(RifOpera self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tipo(self.tipo, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.tmdbId, serializer);
+    sse_encode_opt_String(self.addonId, serializer);
+    sse_encode_opt_String(self.episodioId, serializer);
+    sse_encode_i_64(self.stagione, serializer);
+    sse_encode_i_64(self.episodio, serializer);
+    sse_encode_String(self.titolo, serializer);
+    sse_encode_opt_String(self.immagine, serializer);
+  }
+
+  @protected
   void sse_encode_riga(Riga self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self.id, serializer);
     sse_encode_String(self.nome, serializer);
     sse_encode_list_titolo(self.titoli, serializer);
+  }
+
+  @protected
+  void sse_encode_riproduzione(Riproduzione self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_i_64(self.video, serializer);
+    sse_encode_opt_box_autoadd_rif_opera(self.opera, serializer);
+    sse_encode_i_64(self.posizioneMs, serializer);
+    sse_encode_i_64(self.durataMs, serializer);
+    sse_encode_i_64(self.guardatiMs, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.sessione, serializer);
   }
 
   @protected
@@ -4238,6 +5070,17 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     sse_encode_opt_box_autoadd_i_64(self.sincronizzatoIl, serializer);
     sse_encode_opt_String(self.errore, serializer);
     sse_encode_i_64(self.inCoda, serializer);
+  }
+
+  @protected
+  void sse_encode_stato_titolo(StatoTitolo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tipo(self.tipo, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.tmdbId, serializer);
+    sse_encode_list_String(self.addonId, serializer);
+    sse_encode_bool(self.visto, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.avanzamento, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.rimasti, serializer);
   }
 
   @protected
@@ -4302,6 +5145,16 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  void sse_encode_visione(Visione self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_rif_opera(self.opera, serializer);
+    sse_encode_i_64(self.posizioneMs, serializer);
+    sse_encode_i_64(self.durataMs, serializer);
+    sse_encode_bool(self.visto, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.guardatoIl, serializer);
+  }
+
+  @protected
   void sse_encode_voce_canale(VoceCanale self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
@@ -4316,7 +5169,8 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   void sse_encode_voce_continua(VoceContinua self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_titolo(self.titolo, serializer);
-    sse_encode_video(self.video, serializer);
+    sse_encode_opt_box_autoadd_video(self.video, serializer);
+    sse_encode_visione(self.visione, serializer);
   }
 }
 
@@ -4396,6 +5250,10 @@ class StudioImpl extends RustOpaque implements Studio {
   Future<List<Canale>> canali() =>
       Core.instance.api.crateApiStudioCanali(that: this);
 
+  /// Dimentica l'attività di un titolo, o tutta.
+  Future<void> cancellaAttivita({RifOpera? titolo}) => Core.instance.api
+      .crateApiStudioCancellaAttivita(that: this, titolo: titolo);
+
   Future<List<String>> cartelle() =>
       Core.instance.api.crateApiStudioCartelle(that: this);
 
@@ -4417,6 +5275,10 @@ class StudioImpl extends RustOpaque implements Studio {
     servizio: servizio,
     clientId: clientId,
   );
+
+  /// Riconosce i titoli aperti dagli addon e ne scarica le schede.
+  Future<void> completaVisioni() =>
+      Core.instance.api.crateApiStudioCompletaVisioni(that: this);
 
   /// Verifica il token con TMDB e, se va bene, lo conserva.
   Future<void> conservaToken() =>
@@ -4458,6 +5320,10 @@ class StudioImpl extends RustOpaque implements Studio {
     formato: formato,
   );
 
+  /// Importa il vecchio `cronologia.json`; dice quante voci.
+  Future<PlatformInt64> importaCronologia({required String json}) =>
+      Core.instance.api.crateApiStudioImportaCronologia(that: this, json: json);
+
   /// Vuoto per tornare alle categorie della lista.
   Future<void> impostaGruppiCanale({
     required PlatformInt64 id,
@@ -4486,6 +5352,11 @@ class StudioImpl extends RustOpaque implements Studio {
     dentro: dentro,
   );
 
+  Future<void> impostaRegistraAttivita({required bool attiva}) => Core
+      .instance
+      .api
+      .crateApiStudioImpostaRegistraAttivita(that: this, attiva: attiva);
+
   Future<bool> inLista({required Tipo tipo, required PlatformInt64 id}) =>
       Core.instance.api.crateApiStudioInLista(that: this, tipo: tipo, id: id);
 
@@ -4501,6 +5372,10 @@ class StudioImpl extends RustOpaque implements Studio {
   Future<List<ListaTv>> listeTv() =>
       Core.instance.api.crateApiStudioListeTv(that: this);
 
+  /// Toglie il titolo da "Continua a guardare" finché non si riprende.
+  Future<void> nascondi({required RifOpera opera}) =>
+      Core.instance.api.crateApiStudioNascondi(that: this, opera: opera);
+
   Future<List<Video>> nonAbbinati() =>
       Core.instance.api.crateApiStudioNonAbbinati(that: this);
 
@@ -4512,6 +5387,17 @@ class StudioImpl extends RustOpaque implements Studio {
     id: id,
     preferito: preferito,
   );
+
+  /// Salva il punto di un file o di uno stream. Restituisce la sessione da
+  /// ripassare al salvataggio successivo.
+  Future<PlatformInt64?> registra({required Riproduzione riproduzione}) => Core
+      .instance
+      .api
+      .crateApiStudioRegistra(that: this, riproduzione: riproduzione);
+
+  /// Falso se la registrazione dell'attività è in pausa.
+  Future<bool> registraAttivita() =>
+      Core.instance.api.crateApiStudioRegistraAttivita(that: this);
 
   Future<void> rimuoviCanale({required PlatformInt64 id}) =>
       Core.instance.api.crateApiStudioRimuoviCanale(that: this, id: id);
@@ -4525,19 +5411,18 @@ class StudioImpl extends RustOpaque implements Studio {
   Future<PlatformInt64> ripristinaCanali() =>
       Core.instance.api.crateApiStudioRipristinaCanali(that: this);
 
-  Future<void> salvaVisione({
-    required PlatformInt64 video,
-    required PlatformInt64 posizioneMs,
-    required PlatformInt64 durataMs,
-  }) => Core.instance.api.crateApiStudioSalvaVisione(
-    that: this,
-    video: video,
-    posizioneMs: posizioneMs,
-    durataMs: durataMs,
-  );
-
   Future<void> scollega({required Servizio servizio}) =>
       Core.instance.api.crateApiStudioScollega(that: this, servizio: servizio);
+
+  /// Segna a mano film o episodi, anche senza un file.
+  Future<void> segnaOpere({
+    required List<RifOpera> opere,
+    required bool visto,
+  }) => Core.instance.api.crateApiStudioSegnaOpere(
+    that: this,
+    opere: opere,
+    visto: visto,
+  );
 
   Future<void> segnaVisto({
     required PlatformInt64 video,
@@ -4565,6 +5450,10 @@ class StudioImpl extends RustOpaque implements Studio {
   Future<void> sincronizza() =>
       Core.instance.api.crateApiStudioSincronizza(that: this);
 
+  /// Lo stato di ogni titolo con attività, per i segni sulle locandine.
+  Future<List<StatoTitolo>> stati() =>
+      Core.instance.api.crateApiStudioStati(that: this);
+
   Future<List<StatoServizio>> statoServizi() =>
       Core.instance.api.crateApiStudioStatoServizi(that: this);
 
@@ -4572,4 +5461,18 @@ class StudioImpl extends RustOpaque implements Studio {
     required Tipo tipo,
     required PlatformInt64 id,
   }) => Core.instance.api.crateApiStudioVideoDi(that: this, tipo: tipo, id: id);
+
+  Future<Visione?> visione({required RifOpera opera}) =>
+      Core.instance.api.crateApiStudioVisione(that: this, opera: opera);
+
+  Future<List<Visione>> visioniDi({
+    required Tipo tipo,
+    PlatformInt64? tmdbId,
+    String? addonId,
+  }) => Core.instance.api.crateApiStudioVisioniDi(
+    that: this,
+    tipo: tipo,
+    tmdbId: tmdbId,
+    addonId: addonId,
+  );
 }

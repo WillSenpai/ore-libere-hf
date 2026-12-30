@@ -73,7 +73,19 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Programma dco_decode_box_autoadd_programma(dynamic raw);
 
   @protected
+  RifOpera dco_decode_box_autoadd_rif_opera(dynamic raw);
+
+  @protected
+  Riproduzione dco_decode_box_autoadd_riproduzione(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  Video dco_decode_box_autoadd_video(dynamic raw);
+
+  @protected
+  Visione dco_decode_box_autoadd_visione(dynamic raw);
 
   @protected
   Canale dco_decode_canale(dynamic raw);
@@ -145,6 +157,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
+  List<RifOpera> dco_decode_list_rif_opera(dynamic raw);
+
+  @protected
   List<Riga> dco_decode_list_riga(dynamic raw);
 
   @protected
@@ -157,10 +172,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   List<StatoServizio> dco_decode_list_stato_servizio(dynamic raw);
 
   @protected
+  List<StatoTitolo> dco_decode_list_stato_titolo(dynamic raw);
+
+  @protected
   List<Titolo> dco_decode_list_titolo(dynamic raw);
 
   @protected
   List<Video> dco_decode_list_video(dynamic raw);
+
+  @protected
+  List<Visione> dco_decode_list_visione(dynamic raw);
 
   @protected
   List<VoceCanale> dco_decode_list_voce_canale(dynamic raw);
@@ -187,7 +208,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Programma? dco_decode_opt_box_autoadd_programma(dynamic raw);
 
   @protected
+  RifOpera? dco_decode_opt_box_autoadd_rif_opera(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  Video? dco_decode_opt_box_autoadd_video(dynamic raw);
+
+  @protected
+  Visione? dco_decode_opt_box_autoadd_visione(dynamic raw);
 
   @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
@@ -199,7 +229,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   (String, String) dco_decode_record_string_string(dynamic raw);
 
   @protected
+  RifOpera dco_decode_rif_opera(dynamic raw);
+
+  @protected
   Riga dco_decode_riga(dynamic raw);
+
+  @protected
+  Riproduzione dco_decode_riproduzione(dynamic raw);
 
   @protected
   Servizio dco_decode_servizio(dynamic raw);
@@ -212,6 +248,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   StatoServizio dco_decode_stato_servizio(dynamic raw);
+
+  @protected
+  StatoTitolo dco_decode_stato_titolo(dynamic raw);
 
   @protected
   Tipo dco_decode_tipo(dynamic raw);
@@ -233,6 +272,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Video dco_decode_video(dynamic raw);
+
+  @protected
+  Visione dco_decode_visione(dynamic raw);
 
   @protected
   VoceCanale dco_decode_voce_canale(dynamic raw);
@@ -285,7 +327,21 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Programma sse_decode_box_autoadd_programma(SseDeserializer deserializer);
 
   @protected
+  RifOpera sse_decode_box_autoadd_rif_opera(SseDeserializer deserializer);
+
+  @protected
+  Riproduzione sse_decode_box_autoadd_riproduzione(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  Video sse_decode_box_autoadd_video(SseDeserializer deserializer);
+
+  @protected
+  Visione sse_decode_box_autoadd_visione(SseDeserializer deserializer);
 
   @protected
   Canale sse_decode_canale(SseDeserializer deserializer);
@@ -363,6 +419,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  List<RifOpera> sse_decode_list_rif_opera(SseDeserializer deserializer);
+
+  @protected
   List<Riga> sse_decode_list_riga(SseDeserializer deserializer);
 
   @protected
@@ -379,10 +438,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  List<StatoTitolo> sse_decode_list_stato_titolo(SseDeserializer deserializer);
+
+  @protected
   List<Titolo> sse_decode_list_titolo(SseDeserializer deserializer);
 
   @protected
   List<Video> sse_decode_list_video(SseDeserializer deserializer);
+
+  @protected
+  List<Visione> sse_decode_list_visione(SseDeserializer deserializer);
 
   @protected
   List<VoceCanale> sse_decode_list_voce_canale(SseDeserializer deserializer);
@@ -413,7 +478,16 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Programma? sse_decode_opt_box_autoadd_programma(SseDeserializer deserializer);
 
   @protected
+  RifOpera? sse_decode_opt_box_autoadd_rif_opera(SseDeserializer deserializer);
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  Video? sse_decode_opt_box_autoadd_video(SseDeserializer deserializer);
+
+  @protected
+  Visione? sse_decode_opt_box_autoadd_visione(SseDeserializer deserializer);
 
   @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
@@ -427,7 +501,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  RifOpera sse_decode_rif_opera(SseDeserializer deserializer);
+
+  @protected
   Riga sse_decode_riga(SseDeserializer deserializer);
+
+  @protected
+  Riproduzione sse_decode_riproduzione(SseDeserializer deserializer);
 
   @protected
   Servizio sse_decode_servizio(SseDeserializer deserializer);
@@ -440,6 +520,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   StatoServizio sse_decode_stato_servizio(SseDeserializer deserializer);
+
+  @protected
+  StatoTitolo sse_decode_stato_titolo(SseDeserializer deserializer);
 
   @protected
   Tipo sse_decode_tipo(SseDeserializer deserializer);
@@ -461,6 +544,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Video sse_decode_video(SseDeserializer deserializer);
+
+  @protected
+  Visione sse_decode_visione(SseDeserializer deserializer);
 
   @protected
   VoceCanale sse_decode_voce_canale(SseDeserializer deserializer);
@@ -523,7 +609,25 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_rif_opera(
+    RifOpera self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_riproduzione(
+    Riproduzione self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_video(Video self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_visione(Visione self, SseSerializer serializer);
 
   @protected
   void sse_encode_canale(Canale self, SseSerializer serializer);
@@ -610,6 +714,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_list_rif_opera(List<RifOpera> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_riga(List<Riga> self, SseSerializer serializer);
 
   @protected
@@ -628,10 +735,19 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_list_stato_titolo(
+    List<StatoTitolo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_titolo(List<Titolo> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_video(List<Video> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_visione(List<Visione> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_voce_canale(
@@ -673,7 +789,22 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_rif_opera(
+    RifOpera? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_video(Video? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_visione(
+    Visione? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
@@ -688,7 +819,13 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   );
 
   @protected
+  void sse_encode_rif_opera(RifOpera self, SseSerializer serializer);
+
+  @protected
   void sse_encode_riga(Riga self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_riproduzione(Riproduzione self, SseSerializer serializer);
 
   @protected
   void sse_encode_servizio(Servizio self, SseSerializer serializer);
@@ -704,6 +841,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   void sse_encode_stato_servizio(StatoServizio self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stato_titolo(StatoTitolo self, SseSerializer serializer);
 
   @protected
   void sse_encode_tipo(Tipo self, SseSerializer serializer);
@@ -725,6 +865,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   void sse_encode_video(Video self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_visione(Visione self, SseSerializer serializer);
 
   @protected
   void sse_encode_voce_canale(VoceCanale self, SseSerializer serializer);

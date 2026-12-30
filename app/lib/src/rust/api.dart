@@ -124,6 +124,9 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<List<Canale>> canali();
 
+  /// Dimentica l'attività di un titolo, o tutta.
+  Future<void> cancellaAttivita({RifOpera? titolo});
+
   Future<List<String>> cartelle();
 
   Future<List<Titolo>> cerca({required String testoCercato});
@@ -134,6 +137,9 @@ abstract class Studio implements RustOpaqueInterface {
     required Servizio servizio,
     required String clientId,
   });
+
+  /// Riconosce i titoli aperti dagli addon e ne scarica le schede.
+  Future<void> completaVisioni();
 
   /// Verifica il token con TMDB e, se va bene, lo conserva.
   Future<void> conservaToken();
@@ -158,6 +164,9 @@ abstract class Studio implements RustOpaqueInterface {
     required Immagine formato,
   });
 
+  /// Importa il vecchio `cronologia.json`; dice quante voci.
+  Future<PlatformInt64> importaCronologia({required String json});
+
   /// Vuoto per tornare alle categorie della lista.
   Future<void> impostaGruppiCanale({
     required PlatformInt64 id,
@@ -172,6 +181,8 @@ abstract class Studio implements RustOpaqueInterface {
     required bool dentro,
   });
 
+  Future<void> impostaRegistraAttivita({required bool attiva});
+
   Future<bool> inLista({required Tipo tipo, required PlatformInt64 id});
 
   Future<void> inviaModifiche();
@@ -182,12 +193,22 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<List<ListaTv>> listeTv();
 
+  /// Toglie il titolo da "Continua a guardare" finché non si riprende.
+  Future<void> nascondi({required RifOpera opera});
+
   Future<List<Video>> nonAbbinati();
 
   Future<void> preferisciCanale({
     required PlatformInt64 id,
     required bool preferito,
   });
+
+  /// Salva il punto di un file o di uno stream. Restituisce la sessione da
+  /// ripassare al salvataggio successivo.
+  Future<PlatformInt64?> registra({required Riproduzione riproduzione});
+
+  /// Falso se la registrazione dell'attività è in pausa.
+  Future<bool> registraAttivita();
 
   Future<void> rimuoviCanale({required PlatformInt64 id});
 
@@ -197,13 +218,10 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<PlatformInt64> ripristinaCanali();
 
-  Future<void> salvaVisione({
-    required PlatformInt64 video,
-    required PlatformInt64 posizioneMs,
-    required PlatformInt64 durataMs,
-  });
-
   Future<void> scollega({required Servizio servizio});
+
+  /// Segna a mano film o episodi, anche senza un file.
+  Future<void> segnaOpere({required List<RifOpera> opere, required bool visto});
 
   Future<void> segnaVisto({required PlatformInt64 video, required bool visto});
 
@@ -217,9 +235,20 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<void> sincronizza();
 
+  /// Lo stato di ogni titolo con attività, per i segni sulle locandine.
+  Future<List<StatoTitolo>> stati();
+
   Future<List<StatoServizio>> statoServizi();
 
   Future<List<Video>> videoDi({required Tipo tipo, required PlatformInt64 id});
+
+  Future<Visione?> visione({required RifOpera opera});
+
+  Future<List<Visione>> visioniDi({
+    required Tipo tipo,
+    PlatformInt64? tmdbId,
+    String? addonId,
+  });
 }
 
 class Riga {

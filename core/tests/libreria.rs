@@ -140,7 +140,8 @@ async fn file_e_cartelle_mancanti() {
     // Se il file ritorna, ritorna anche il punto di visione.
     fs::write(&file, "").unwrap();
     b.catalogo.aggiorna_libreria().await.unwrap();
-    assert_eq!(b.catalogo.continua().unwrap()[0].video.posizione_ms, 50_000);
+    let voce = b.catalogo.continua().unwrap().remove(0);
+    assert_eq!(voce.video.unwrap().posizione_ms, 50_000);
 
     // Disco scollegato: non è una cartella vuota.
     let altrove = b.cartella.with_extension("scollegata");
@@ -169,7 +170,8 @@ async fn continua_propone_l_episodio_dopo() {
     let continua = || -> Vec<_> {
         let c = b.catalogo.continua().unwrap();
         c.into_iter()
-            .map(|c| (c.titolo.titolo, c.video.stagione, c.video.episodio))
+            .map(|c| (c.titolo.titolo, c.video.unwrap()))
+            .map(|(t, v)| (t, v.stagione, v.episodio))
             .collect()
     };
 

@@ -81,7 +81,8 @@ impl Catalogo {
         posizione_ms: i64,
         durata_ms: i64,
     ) -> Risultato<()> {
-        if durata_ms <= 0 {
+        // In pausa non si racconta nulla nemmeno a Trakt e Simkl.
+        if durata_ms <= 0 || !self.registra_attivita()? {
             return Ok(());
         }
         let ora = self.ora();
@@ -700,6 +701,14 @@ impl Archivio {
                    AND x.stagione = ?3 AND x.episodio = ?4)"
             ))?
             .execute(params![tipo.nome(), id, stagione, episodio])?;
+            tx.prepare_cached(
+                "UPDATE visioni SET visto = 0, visto_il = NULL, posizione_ms = 0
+                 WHERE visto AND tipo = ?1 AND tmdb_id = ?2 AND stagione = ?3 AND episodio = ?4
+                   AND NOT EXISTS (
+                     SELECT 1 FROM visti_remoti x WHERE x.tipo = ?1 AND x.tmdb_id = ?2
+                     AND x.stagione = ?3 AND x.episodio = ?4)",
+            )?
+            .execute(params![tipo.nome(), id, stagione, episodio])?;
         }
         let prima_lista: BTreeSet<_> = prima.lista.iter().map(|k| (k.1, k.2)).collect();
         let dopo_lista: BTreeSet<_> = nuova.lista.iter().map(|k| (k.1, k.2)).collect();
@@ -729,7 +738,7 @@ impl Archivio {
 
     /// Segna visti i file che risultano visti altrove, compresi quelli
     /// aggiunti dopo. Una visione locale più recente ha la precedenza.
-    pub(crate) fn applica_visti(&self) -> Risultato<()> {
+    pub(crate) fn applica_visti(&mut self) -> Risultato<()> {
         self.db.execute(
             &format!(
                 "UPDATE video SET visto = 1, posizione_ms = 0, guardato_il = r.il
@@ -740,7 +749,7 @@ impl Archivio {
             ),
             [],
         )?;
-        Ok(())
+        self.allinea_visioni()
     }
 
     /// Al primo collegamento: ciò che c'è qui e non sul servizio.

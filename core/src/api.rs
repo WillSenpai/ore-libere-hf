@@ -7,8 +7,8 @@ use flutter_rust_bridge::frb;
 use crate::{
     Catalogo, Errore, Tmdb,
     modelli::{
-        Dettaglio, Episodio, EsitoLibreria, Immagine, StatoServizio, Tipo, Titolo, Video,
-        VoceContinua,
+        Dettaglio, Episodio, EsitoLibreria, Immagine, RifOpera, Riproduzione, StatoServizio,
+        StatoTitolo, Tipo, Titolo, Video, Visione, VoceContinua,
     },
     segreti,
     servizi::{CodiceAccesso, Fase, Servizio},
@@ -153,9 +153,65 @@ impl Studio {
         self.catalogo.abbina(video, tipo, id).await.map_err(testo)
     }
 
-    pub fn salva_visione(&self, video: i64, posizione_ms: i64, durata_ms: i64) -> Esito<()> {
-        let esito = self.catalogo.salva_visione(video, posizione_ms, durata_ms);
+    /// Salva il punto di un file o di uno stream. Restituisce la sessione da
+    /// ripassare al salvataggio successivo.
+    pub fn registra(&self, riproduzione: Riproduzione) -> Esito<Option<i64>> {
+        self.catalogo.registra(&riproduzione).map_err(testo)
+    }
+
+    /// Falso se la registrazione dell'attività è in pausa.
+    pub fn registra_attivita(&self) -> Esito<bool> {
+        self.catalogo.registra_attivita().map_err(testo)
+    }
+
+    pub fn imposta_registra_attivita(&self, attiva: bool) -> Esito<()> {
+        let esito = self.catalogo.imposta_registra_attivita(attiva);
         esito.map_err(testo)
+    }
+
+    /// Segna a mano film o episodi, anche senza un file.
+    pub fn segna_opere(&self, opere: Vec<RifOpera>, visto: bool) -> Esito<()> {
+        self.catalogo.segna_opere(&opere, visto).map_err(testo)
+    }
+
+    /// Toglie il titolo da "Continua a guardare" finché non si riprende.
+    pub fn nascondi(&self, opera: RifOpera) -> Esito<()> {
+        self.catalogo.nascondi(&opera).map_err(testo)
+    }
+
+    /// Dimentica l'attività di un titolo, o tutta.
+    pub fn cancella_attivita(&self, titolo: Option<RifOpera>) -> Esito<()> {
+        let esito = self.catalogo.cancella_attivita(titolo.as_ref());
+        esito.map_err(testo)
+    }
+
+    pub fn visioni_di(
+        &self,
+        tipo: Tipo,
+        tmdb_id: Option<i64>,
+        addon_id: Option<String>,
+    ) -> Esito<Vec<Visione>> {
+        let visioni = self.catalogo.visioni_di(tipo, tmdb_id, addon_id.as_deref());
+        visioni.map_err(testo)
+    }
+
+    pub fn visione(&self, opera: RifOpera) -> Esito<Option<Visione>> {
+        self.catalogo.visione(&opera).map_err(testo)
+    }
+
+    /// Lo stato di ogni titolo con attività, per i segni sulle locandine.
+    pub fn stati(&self) -> Esito<Vec<StatoTitolo>> {
+        self.catalogo.stati().map_err(testo)
+    }
+
+    /// Importa il vecchio `cronologia.json`; dice quante voci.
+    pub fn importa_cronologia(&self, json: String) -> Esito<i64> {
+        self.catalogo.importa_cronologia(&json).map_err(testo)
+    }
+
+    /// Riconosce i titoli aperti dagli addon e ne scarica le schede.
+    pub async fn completa_visioni(&self) -> Esito<()> {
+        self.catalogo.completa_visioni().await.map_err(testo)
     }
 
     pub fn segna_visto(&self, video: i64, visto: bool) -> Esito<()> {

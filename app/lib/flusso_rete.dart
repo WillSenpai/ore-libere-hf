@@ -208,3 +208,10 @@ Future<T> _richiesta<T>(
     http.close(force: true);
   }
 }
+
+/// Vero se il video è arrivato in fondo. Quando un server smette di mandare i
+/// pezzi, mpv dichiara la fine anche a metà: non è un film visto.
+bool arrivatoInFondo(Duration posizione, Duration durata) =>
+    durata > Duration.zero &&
+    (durata - posizione <= const Duration(seconds: 10) ||
+        posizione.inMilliseconds >= durata.inMilliseconds * 0.97);

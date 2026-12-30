@@ -140,6 +140,8 @@ class PaginaImpostazioni extends StatelessWidget {
             riavvia(['--motore=${motore.name}']);
           },
         ),
+        sezione('Attività'),
+        const SezioneAttivita(),
         sezione('Catalogo'),
         ListTile(
           title: const Text('Lingua di titoli e trame'),
@@ -187,6 +189,57 @@ class PaginaImpostazioni extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Registrazione di ciò che si guarda.
+class SezioneAttivita extends StatelessWidget {
+  const SezioneAttivita({super.key});
+
+  Future<void> _cancella(BuildContext context) async {
+    final stato = Ambito.di(context);
+    final conferma = await confermaCancellazione(
+      context,
+      'Cancellare tutta l\'attività?',
+      'Studio dimentica film ed episodi visti, punti di ripresa e storico. '
+          'Non si può annullare. Ciò che è su Trakt o Simkl resta lì, e può '
+          'tornare con la sincronizzazione.',
+    );
+    if (!conferma) return;
+    await stato.studio.cancellaAttivita();
+    await stato.attivitaCambiata();
+    if (context.mounted) avvisa(context, 'Attività cancellata.');
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Carica<bool>(
+        compatto: true,
+        leggi: (s) => s.studio.registraAttivita(),
+        costruisci: (context, attiva) => SwitchListTile(
+          title: const Text('Ricorda ciò che guardo'),
+          subtitle: const Text(
+            'Film ed episodi, da file e da stream: resta tutto su questo PC. '
+            'In pausa non si salvano nemmeno i punti di ripresa, e Trakt e '
+            'Simkl non ricevono ciò che si riproduce.',
+          ),
+          value: attiva,
+          onChanged: (v) async {
+            final stato = Ambito.di(context);
+            await stato.studio.impostaRegistraAttivita(attiva: v);
+            stato.ridisegna();
+          },
+        ),
+      ),
+      ListTile(
+        title: const Text('Cancella tutta l\'attività'),
+        trailing: TextButton(
+          onPressed: () => _cancella(context),
+          child: const Text('Cancella'),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Mostra la versione instalata, leggibile dal pacchetto compilato.

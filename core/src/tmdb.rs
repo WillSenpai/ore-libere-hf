@@ -129,6 +129,23 @@ impl Tmdb {
             .await
     }
 
+    /// L'id TMDB di un titolo noto per quello IMDb.
+    pub(crate) async fn trova_imdb(&self, tipo: Tipo, imdb: &str) -> Risultato<Option<i64>> {
+        // Arriva da un addon: nel percorso solo ciò che è davvero un id.
+        let cifre = imdb.strip_prefix("tt").unwrap_or_default();
+        if cifre.is_empty() || !cifre.bytes().all(|b| b.is_ascii_digit()) {
+            return Ok(None);
+        }
+        let v = self
+            .leggi(&format!("/find/{imdb}"), &[("external_source", "imdb_id")])
+            .await;
+        match v {
+            Ok(v) => Ok(v[format!("{}_results", tipo.tmdb())][0]["id"].as_i64()),
+            Err(Errore::NonTrovato) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
     /// Scheda, cast, identificativi e video in una sola richiesta.
     pub(crate) async fn dettaglio(&self, tipo: Tipo, id: i64) -> Risultato<Value> {
         // Molti trailer esistono solo in inglese o senza lingua.

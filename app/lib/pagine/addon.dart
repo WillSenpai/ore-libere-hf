@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../attivita.dart';
 import '../elementi.dart';
 import '../flusso_rete.dart';
 import '../fonti.dart';
@@ -159,6 +160,7 @@ Future<void> apriVoceAddon(
   BuildContext context, {
   required String tipo,
   required VoceCanale voce,
+  int? tmdbId,
   EpisodioAddon? episodio,
 }) async {
   final ambito = Ambito.di(context);
@@ -166,7 +168,20 @@ Future<void> apriVoceAddon(
   if (!context.mounted) return;
   final titolo = voce.nome ?? 'Senza titolo';
   if (tipo != 'series') {
-    await _guardaVoce(context, addons, tipo, voce.id, titolo);
+    await _guardaVoce(
+      context,
+      addons,
+      RifOpera(
+        tipo: Tipo.film,
+        tmdbId: tmdbId,
+        addonId: voce.id,
+        episodioId: voce.id,
+        stagione: 0,
+        episodio: 0,
+        titolo: titolo,
+        immagine: voce.immagine,
+      ),
+    );
     return;
   }
   // Se l'episodio è già stato scelto (es. toccato dalla pagina dettaglio)
@@ -182,26 +197,27 @@ Future<void> apriVoceAddon(
   await _guardaVoce(
     context,
     addons,
-    tipo,
-    scelto.id,
-    '$titolo · S${scelto.stagione} E${scelto.numero}',
+    RifOpera(
+      tipo: Tipo.serie,
+      tmdbId: tmdbId,
+      addonId: voce.id,
+      episodioId: scelto.id,
+      stagione: scelto.stagione,
+      episodio: scelto.numero,
+      titolo: titolo,
+      immagine: voce.immagine,
+    ),
   );
 }
 
-/// Toccando una voce della sezione "in corso" della Home (salvata dalla
-/// cronologia) si riapre la scelta dello stream per quel titolo: l'URL
-/// salvato è scaduto, quindi si riscade da capo e la posizione viene
-/// ripresa dal player, che legge la cronologia con la stessa chiave.
-Future<void> apriTitoloAddon(
-  BuildContext context, {
-  required String tipo,
-  required String id,
-  required String titolo,
-}) async {
+/// Riprende un film o un episodio già iniziato: l'indirizzo di allora è
+/// scaduto, quindi si sceglie di nuovo lo stream. Il player riparte dal punto
+/// salvato.
+Future<void> apriOpera(BuildContext context, RifOpera opera) async {
   final ambito = Ambito.di(context);
   final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
-  if (!context.mounted) return;
-  await _guardaVoce(context, addons, tipo, id, titolo);
+  if (!context.mounted || opera.episodioId == null) return;
+  await _guardaVoce(context, addons, opera);
 }
 
 /// Toccando una voce dei cataloghi degli addon dalle pagine Home, Cerca o
@@ -314,17 +330,22 @@ Future<int?> _trovaIdImdb(String token, String externalId) async {
 Future<void> _guardaVoce(
   BuildContext context,
   List<Addon> addons,
-  String tipo,
-  String id,
-  String titolo,
+  RifOpera opera,
 ) async {
+  final tipo = opera.tipo == Tipo.film ? 'movie' : 'series';
+  final titolo = nomeOpera(opera);
   // La finestra di scelta restituisce sia lo stream toccato sia l'elenco
   // ordinato completo: serve al player per offrire alternative quando
   // quello scelto non parte.
   final esito = await showDialog<_EsitoScelta>(
     context: context,
     builder: (_) =>
-        _SceltaStream(addons: addons, tipo: tipo, id: id, titolo: titolo),
+        _SceltaStream(
+          addons: addons,
+          tipo: tipo,
+          id: opera.episodioId!,
+          titolo: titolo,
+        ),
   );
   if (esito == null || !context.mounted) return;
   final scelto = esito.scelto;
@@ -352,7 +373,7 @@ Future<void> _guardaVoce(
     flusso.indirizzo,
     titolo,
     intestazioni: flusso.intestazioni.isEmpty ? null : flusso.intestazioni,
-    chiave: 'addon:$id',
+    opera: opera,
     alternative: alternative,
   );
 }

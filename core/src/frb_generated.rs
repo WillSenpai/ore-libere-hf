@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2013582603;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1047552510;
 
 // Section: executor
 
@@ -654,6 +654,57 @@ fn wire__crate__api__Studio_canali_impl(
         },
     )
 }
+fn wire__crate__api__Studio_cancella_attivita_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_cancella_attivita",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_titolo = <Option<crate::modelli::RifOpera>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        crate::api::Studio::cancella_attivita(&*api_that_guard, api_titolo)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__Studio_cartelle_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -865,6 +916,62 @@ fn wire__crate__api__Studio_collega_impl(
                             api_client_id,
                         )
                         .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__Studio_completa_visioni_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_completa_visioni",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok =
+                            crate::api::Studio::completa_visioni(&*api_that_guard).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -1258,6 +1365,57 @@ fn wire__crate__api__Studio_immagine_impl(
         },
     )
 }
+fn wire__crate__api__Studio_importa_cronologia_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_importa_cronologia",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_json = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        crate::api::Studio::importa_cronologia(&*api_that_guard, api_json)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__Studio_imposta_gruppi_canale_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1425,6 +1583,59 @@ fn wire__crate__api__Studio_imposta_lista_impl(
                         api_tipo,
                         api_id,
                         api_dentro,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__Studio_imposta_registra_attivita_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_imposta_registra_attivita",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_attiva = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::Studio::imposta_registra_attivita(
+                        &*api_that_guard,
+                        api_attiva,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -1687,6 +1898,56 @@ fn wire__crate__api__Studio_liste_tv_impl(
         },
     )
 }
+fn wire__crate__api__Studio_nascondi_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_nascondi",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_opera = <crate::modelli::RifOpera>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::Studio::nascondi(&*api_that_guard, api_opera)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__Studio_non_abbinati_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1785,6 +2046,106 @@ fn wire__crate__api__Studio_preferisci_canale_impl(
                         api_id,
                         api_preferito,
                     )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__Studio_registra_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_registra",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_riproduzione = <crate::modelli::Riproduzione>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        crate::api::Studio::registra(&*api_that_guard, api_riproduzione)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__Studio_registra_attivita_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_registra_attivita",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::Studio::registra_attivita(&*api_that_guard)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1991,63 +2352,6 @@ fn wire__crate__api__Studio_ripristina_canali_impl(
         },
     )
 }
-fn wire__crate__api__Studio_salva_visione_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "Studio_salva_visione",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
-            >>::sse_decode(&mut deserializer);
-            let api_video = <i64>::sse_decode(&mut deserializer);
-            let api_posizione_ms = <i64>::sse_decode(&mut deserializer);
-            let api_durata_ms = <i64>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, String>((move || {
-                    let mut api_that_guard = None;
-                    let decode_indices_ =
-                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                                &api_that, 0, false,
-                            ),
-                        ]);
-                    for i in decode_indices_ {
-                        match i {
-                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                            _ => unreachable!(),
-                        }
-                    }
-                    let api_that_guard = api_that_guard.unwrap();
-                    let output_ok = crate::api::Studio::salva_visione(
-                        &*api_that_guard,
-                        api_video,
-                        api_posizione_ms,
-                        api_durata_ms,
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
-}
 fn wire__crate__api__Studio_scollega_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2101,6 +2405,58 @@ fn wire__crate__api__Studio_scollega_impl(
                     })()
                     .await,
                 )
+            }
+        },
+    )
+}
+fn wire__crate__api__Studio_segna_opere_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_segna_opere",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_opere = <Vec<crate::modelli::RifOpera>>::sse_decode(&mut deserializer);
+            let api_visto = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        crate::api::Studio::segna_opere(&*api_that_guard, api_opere, api_visto)?;
+                    std::result::Result::Ok(output_ok)
+                })())
             }
         },
     )
@@ -2271,6 +2627,55 @@ fn wire__crate__api__Studio_sincronizza_impl(
         },
     )
 }
+fn wire__crate__api__Studio_stati_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_stati",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::Studio::stati(&*api_that_guard)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__Studio_stato_servizi_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2366,6 +2771,113 @@ fn wire__crate__api__Studio_video_di_impl(
                     let api_that_guard = api_that_guard.unwrap();
                     let output_ok =
                         crate::api::Studio::video_di(&*api_that_guard, api_tipo, api_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__Studio_visione_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_visione",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_opera = <crate::modelli::RifOpera>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::Studio::visione(&*api_that_guard, api_opera)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__Studio_visioni_di_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_visioni_di",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_tipo = <crate::modelli::Tipo>::sse_decode(&mut deserializer);
+            let api_tmdb_id = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_addon_id = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok = crate::api::Studio::visioni_di(
+                        &*api_that_guard,
+                        api_tipo,
+                        api_tmdb_id,
+                        api_addon_id,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -3124,6 +3636,18 @@ impl SseDecode for Vec<(String, String)> {
     }
 }
 
+impl SseDecode for Vec<crate::modelli::RifOpera> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::modelli::RifOpera>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::Riga> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3172,6 +3696,18 @@ impl SseDecode for Vec<crate::modelli::StatoServizio> {
     }
 }
 
+impl SseDecode for Vec<crate::modelli::StatoTitolo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::modelli::StatoTitolo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::modelli::Titolo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3191,6 +3727,18 @@ impl SseDecode for Vec<crate::modelli::Video> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::modelli::Video>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::modelli::Visione> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::modelli::Visione>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -3301,11 +3849,44 @@ impl SseDecode for Option<crate::tv::Programma> {
     }
 }
 
+impl SseDecode for Option<crate::modelli::RifOpera> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::modelli::RifOpera>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<u32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::modelli::Video> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::modelli::Video>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::modelli::Visione> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::modelli::Visione>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -3348,6 +3929,30 @@ impl SseDecode for (String, String) {
     }
 }
 
+impl SseDecode for crate::modelli::RifOpera {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_tipo = <crate::modelli::Tipo>::sse_decode(deserializer);
+        let mut var_tmdbId = <Option<i64>>::sse_decode(deserializer);
+        let mut var_addonId = <Option<String>>::sse_decode(deserializer);
+        let mut var_episodioId = <Option<String>>::sse_decode(deserializer);
+        let mut var_stagione = <i64>::sse_decode(deserializer);
+        let mut var_episodio = <i64>::sse_decode(deserializer);
+        let mut var_titolo = <String>::sse_decode(deserializer);
+        let mut var_immagine = <Option<String>>::sse_decode(deserializer);
+        return crate::modelli::RifOpera {
+            tipo: var_tipo,
+            tmdb_id: var_tmdbId,
+            addon_id: var_addonId,
+            episodio_id: var_episodioId,
+            stagione: var_stagione,
+            episodio: var_episodio,
+            titolo: var_titolo,
+            immagine: var_immagine,
+        };
+    }
+}
+
 impl SseDecode for crate::api::Riga {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3358,6 +3963,26 @@ impl SseDecode for crate::api::Riga {
             id: var_id,
             nome: var_nome,
             titoli: var_titoli,
+        };
+    }
+}
+
+impl SseDecode for crate::modelli::Riproduzione {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_video = <Option<i64>>::sse_decode(deserializer);
+        let mut var_opera = <Option<crate::modelli::RifOpera>>::sse_decode(deserializer);
+        let mut var_posizioneMs = <i64>::sse_decode(deserializer);
+        let mut var_durataMs = <i64>::sse_decode(deserializer);
+        let mut var_guardatiMs = <i64>::sse_decode(deserializer);
+        let mut var_sessione = <Option<i64>>::sse_decode(deserializer);
+        return crate::modelli::Riproduzione {
+            video: var_video,
+            opera: var_opera,
+            posizione_ms: var_posizioneMs,
+            durata_ms: var_durataMs,
+            guardati_ms: var_guardatiMs,
+            sessione: var_sessione,
         };
     }
 }
@@ -3429,6 +4054,26 @@ impl SseDecode for crate::modelli::StatoServizio {
             sincronizzato_il: var_sincronizzatoIl,
             errore: var_errore,
             in_coda: var_inCoda,
+        };
+    }
+}
+
+impl SseDecode for crate::modelli::StatoTitolo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_tipo = <crate::modelli::Tipo>::sse_decode(deserializer);
+        let mut var_tmdbId = <Option<i64>>::sse_decode(deserializer);
+        let mut var_addonId = <Vec<String>>::sse_decode(deserializer);
+        let mut var_visto = <bool>::sse_decode(deserializer);
+        let mut var_avanzamento = <Option<f64>>::sse_decode(deserializer);
+        let mut var_rimasti = <Option<i64>>::sse_decode(deserializer);
+        return crate::modelli::StatoTitolo {
+            tipo: var_tipo,
+            tmdb_id: var_tmdbId,
+            addon_id: var_addonId,
+            visto: var_visto,
+            avanzamento: var_avanzamento,
+            rimasti: var_rimasti,
         };
     }
 }
@@ -3531,6 +4176,24 @@ impl SseDecode for crate::modelli::Video {
     }
 }
 
+impl SseDecode for crate::modelli::Visione {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_opera = <crate::modelli::RifOpera>::sse_decode(deserializer);
+        let mut var_posizioneMs = <i64>::sse_decode(deserializer);
+        let mut var_durataMs = <i64>::sse_decode(deserializer);
+        let mut var_visto = <bool>::sse_decode(deserializer);
+        let mut var_guardatoIl = <Option<i64>>::sse_decode(deserializer);
+        return crate::modelli::Visione {
+            opera: var_opera,
+            posizione_ms: var_posizioneMs,
+            durata_ms: var_durataMs,
+            visto: var_visto,
+            guardato_il: var_guardatoIl,
+        };
+    }
+}
+
 impl SseDecode for crate::stremio::VoceCanale {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3555,10 +4218,12 @@ impl SseDecode for crate::modelli::VoceContinua {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_titolo = <crate::modelli::Titolo>::sse_decode(deserializer);
-        let mut var_video = <crate::modelli::Video>::sse_decode(deserializer);
+        let mut var_video = <Option<crate::modelli::Video>>::sse_decode(deserializer);
+        let mut var_visione = <crate::modelli::Visione>::sse_decode(deserializer);
         return crate::modelli::VoceContinua {
             titolo: var_titolo,
             video: var_video,
+            visione: var_visione,
         };
     }
 }
@@ -3583,50 +4248,65 @@ fn pde_ffi_dispatcher_primary_impl(
         9 => wire__crate__api__Studio_apri_impl(port, ptr, rust_vec_len, data_len),
         10 => wire__crate__api__Studio_attendi_accesso_impl(port, ptr, rust_vec_len, data_len),
         11 => wire__crate__api__Studio_canali_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__Studio_cartelle_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__Studio_cerca_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__Studio_cerca_locale_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__Studio_collega_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__Studio_conserva_token_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__Studio_continua_a_guardare_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__Studio_dettaglio_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__Studio_episodi_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__Studio_esporta_canali_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__Studio_home_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__Studio_immagine_impl(port, ptr, rust_vec_len, data_len),
-        23 => {
+        12 => wire__crate__api__Studio_cancella_attivita_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__Studio_cartelle_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__Studio_cerca_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__Studio_cerca_locale_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__Studio_collega_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__Studio_completa_visioni_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__Studio_conserva_token_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__Studio_continua_a_guardare_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__Studio_dettaglio_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__Studio_episodi_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__Studio_esporta_canali_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__Studio_home_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__Studio_immagine_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__Studio_importa_cronologia_impl(port, ptr, rust_vec_len, data_len),
+        26 => {
             wire__crate__api__Studio_imposta_gruppi_canale_impl(port, ptr, rust_vec_len, data_len)
         }
-        24 => wire__crate__api__Studio_imposta_guida_tv_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__Studio_imposta_lista_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__Studio_in_lista_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__Studio_invia_modifiche_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__Studio_libreria_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__Studio_lista_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__Studio_liste_tv_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__Studio_non_abbinati_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__Studio_preferisci_canale_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__Studio_rimuovi_canale_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__Studio_rimuovi_cartella_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__Studio_rimuovi_lista_tv_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__Studio_ripristina_canali_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__Studio_salva_visione_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__Studio_scollega_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__Studio_segna_visto_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__Studio_segnala_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__Studio_sincronizza_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__Studio_stato_servizi_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__Studio_video_di_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__addons_stremio_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__canali_stremio_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__cataloghi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__conserva_vpn_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__episodi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__flussi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__inizializza_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__leggi_addon_stremio_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__token_salvato_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__vpn_salvata_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__Studio_imposta_guida_tv_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__Studio_imposta_lista_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__Studio_imposta_registra_attivita_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        30 => wire__crate__api__Studio_in_lista_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__Studio_invia_modifiche_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__Studio_libreria_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__Studio_lista_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__Studio_liste_tv_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__Studio_nascondi_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__Studio_non_abbinati_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__Studio_preferisci_canale_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__Studio_registra_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__Studio_registra_attivita_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__Studio_rimuovi_canale_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__Studio_rimuovi_cartella_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__Studio_rimuovi_lista_tv_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__Studio_ripristina_canali_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__Studio_scollega_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__Studio_segna_opere_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__Studio_segna_visto_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__Studio_segnala_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__Studio_sincronizza_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__Studio_stati_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__Studio_stato_servizi_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__Studio_video_di_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__Studio_visione_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__Studio_visioni_di_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__addons_stremio_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__canali_stremio_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__cataloghi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__conserva_vpn_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__episodi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__flussi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__inizializza_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__leggi_addon_stremio_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__token_salvato_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__vpn_salvata_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3921,6 +4601,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::tv::Programma> for crate::tv::Prog
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::modelli::RifOpera {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.tipo.into_into_dart().into_dart(),
+            self.tmdb_id.into_into_dart().into_dart(),
+            self.addon_id.into_into_dart().into_dart(),
+            self.episodio_id.into_into_dart().into_dart(),
+            self.stagione.into_into_dart().into_dart(),
+            self.episodio.into_into_dart().into_dart(),
+            self.titolo.into_into_dart().into_dart(),
+            self.immagine.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::modelli::RifOpera {}
+impl flutter_rust_bridge::IntoIntoDart<crate::modelli::RifOpera> for crate::modelli::RifOpera {
+    fn into_into_dart(self) -> crate::modelli::RifOpera {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::Riga {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3934,6 +4636,28 @@ impl flutter_rust_bridge::IntoDart for crate::api::Riga {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::Riga {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::Riga> for crate::api::Riga {
     fn into_into_dart(self) -> crate::api::Riga {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::modelli::Riproduzione {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.video.into_into_dart().into_dart(),
+            self.opera.into_into_dart().into_dart(),
+            self.posizione_ms.into_into_dart().into_dart(),
+            self.durata_ms.into_into_dart().into_dart(),
+            self.guardati_ms.into_into_dart().into_dart(),
+            self.sessione.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::modelli::Riproduzione {}
+impl flutter_rust_bridge::IntoIntoDart<crate::modelli::Riproduzione>
+    for crate::modelli::Riproduzione
+{
+    fn into_into_dart(self) -> crate::modelli::Riproduzione {
         self
     }
 }
@@ -4020,6 +4744,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::modelli::StatoServizio>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::modelli::StatoTitolo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.tipo.into_into_dart().into_dart(),
+            self.tmdb_id.into_into_dart().into_dart(),
+            self.addon_id.into_into_dart().into_dart(),
+            self.visto.into_into_dart().into_dart(),
+            self.avanzamento.into_into_dart().into_dart(),
+            self.rimasti.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::modelli::StatoTitolo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::modelli::StatoTitolo>
+    for crate::modelli::StatoTitolo
+{
+    fn into_into_dart(self) -> crate::modelli::StatoTitolo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::modelli::Tipo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -4086,6 +4832,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::modelli::Video> for crate::modelli
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::modelli::Visione {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.opera.into_into_dart().into_dart(),
+            self.posizione_ms.into_into_dart().into_dart(),
+            self.durata_ms.into_into_dart().into_dart(),
+            self.visto.into_into_dart().into_dart(),
+            self.guardato_il.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::modelli::Visione {}
+impl flutter_rust_bridge::IntoIntoDart<crate::modelli::Visione> for crate::modelli::Visione {
+    fn into_into_dart(self) -> crate::modelli::Visione {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::stremio::VoceCanale {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4111,6 +4876,7 @@ impl flutter_rust_bridge::IntoDart for crate::modelli::VoceContinua {
         [
             self.titolo.into_into_dart().into_dart(),
             self.video.into_into_dart().into_dart(),
+            self.visione.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4422,6 +5188,16 @@ impl SseEncode for Vec<(String, String)> {
     }
 }
 
+impl SseEncode for Vec<crate::modelli::RifOpera> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::modelli::RifOpera>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::Riga> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4462,6 +5238,16 @@ impl SseEncode for Vec<crate::modelli::StatoServizio> {
     }
 }
 
+impl SseEncode for Vec<crate::modelli::StatoTitolo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::modelli::StatoTitolo>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::modelli::Titolo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4478,6 +5264,16 @@ impl SseEncode for Vec<crate::modelli::Video> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::modelli::Video>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::modelli::Visione> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::modelli::Visione>::sse_encode(item, serializer);
         }
     }
 }
@@ -4566,12 +5362,42 @@ impl SseEncode for Option<crate::tv::Programma> {
     }
 }
 
+impl SseEncode for Option<crate::modelli::RifOpera> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::modelli::RifOpera>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <u32>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::modelli::Video> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::modelli::Video>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::modelli::Visione> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::modelli::Visione>::sse_encode(value, serializer);
         }
     }
 }
@@ -4604,12 +5430,38 @@ impl SseEncode for (String, String) {
     }
 }
 
+impl SseEncode for crate::modelli::RifOpera {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::modelli::Tipo>::sse_encode(self.tipo, serializer);
+        <Option<i64>>::sse_encode(self.tmdb_id, serializer);
+        <Option<String>>::sse_encode(self.addon_id, serializer);
+        <Option<String>>::sse_encode(self.episodio_id, serializer);
+        <i64>::sse_encode(self.stagione, serializer);
+        <i64>::sse_encode(self.episodio, serializer);
+        <String>::sse_encode(self.titolo, serializer);
+        <Option<String>>::sse_encode(self.immagine, serializer);
+    }
+}
+
 impl SseEncode for crate::api::Riga {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i64>::sse_encode(self.id, serializer);
         <String>::sse_encode(self.nome, serializer);
         <Vec<crate::modelli::Titolo>>::sse_encode(self.titoli, serializer);
+    }
+}
+
+impl SseEncode for crate::modelli::Riproduzione {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<i64>>::sse_encode(self.video, serializer);
+        <Option<crate::modelli::RifOpera>>::sse_encode(self.opera, serializer);
+        <i64>::sse_encode(self.posizione_ms, serializer);
+        <i64>::sse_encode(self.durata_ms, serializer);
+        <i64>::sse_encode(self.guardati_ms, serializer);
+        <Option<i64>>::sse_encode(self.sessione, serializer);
     }
 }
 
@@ -4664,6 +5516,18 @@ impl SseEncode for crate::modelli::StatoServizio {
         <Option<i64>>::sse_encode(self.sincronizzato_il, serializer);
         <Option<String>>::sse_encode(self.errore, serializer);
         <i64>::sse_encode(self.in_coda, serializer);
+    }
+}
+
+impl SseEncode for crate::modelli::StatoTitolo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::modelli::Tipo>::sse_encode(self.tipo, serializer);
+        <Option<i64>>::sse_encode(self.tmdb_id, serializer);
+        <Vec<String>>::sse_encode(self.addon_id, serializer);
+        <bool>::sse_encode(self.visto, serializer);
+        <Option<f64>>::sse_encode(self.avanzamento, serializer);
+        <Option<i64>>::sse_encode(self.rimasti, serializer);
     }
 }
 
@@ -4746,6 +5610,17 @@ impl SseEncode for crate::modelli::Video {
     }
 }
 
+impl SseEncode for crate::modelli::Visione {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::modelli::RifOpera>::sse_encode(self.opera, serializer);
+        <i64>::sse_encode(self.posizione_ms, serializer);
+        <i64>::sse_encode(self.durata_ms, serializer);
+        <bool>::sse_encode(self.visto, serializer);
+        <Option<i64>>::sse_encode(self.guardato_il, serializer);
+    }
+}
+
 impl SseEncode for crate::stremio::VoceCanale {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4762,7 +5637,8 @@ impl SseEncode for crate::modelli::VoceContinua {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::modelli::Titolo>::sse_encode(self.titolo, serializer);
-        <crate::modelli::Video>::sse_encode(self.video, serializer);
+        <Option<crate::modelli::Video>>::sse_encode(self.video, serializer);
+        <crate::modelli::Visione>::sse_encode(self.visione, serializer);
     }
 }
 

@@ -183,6 +183,8 @@ class Riquadro extends StatefulWidget {
     required this.titolo,
     this.sottotitolo,
     this.avanzamento,
+    this.visto = false,
+    this.rimasti,
     required this.onTap,
     this.suPresenza,
   });
@@ -191,6 +193,10 @@ class Riquadro extends StatefulWidget {
   final String titolo;
   final String? sottotitolo;
   final double? avanzamento;
+  final bool visto;
+
+  /// Episodi usciti e non ancora visti.
+  final int? rimasti;
   final VoidCallback onTap;
 
   /// Il mouse o la tastiera arrivano sul riquadro, o se ne vanno.
@@ -203,12 +209,19 @@ class Riquadro extends StatefulWidget {
 class _RiquadroState extends State<Riquadro> {
   bool _attivo = false;
 
+  int? get _mancano =>
+      !widget.visto && (widget.rimasti ?? 0) > 0 ? widget.rimasti : null;
+
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     return Semantics(
       button: true,
-      label: widget.titolo,
+      label: [
+        widget.titolo,
+        if (widget.visto) 'visto',
+        if (_mancano case final n?) '$n da vedere',
+      ].join(', '),
       child: InkWell(
         onTap: widget.onTap,
         onHover: widget.suPresenza,
@@ -241,6 +254,11 @@ class _RiquadroState extends State<Riquadro> {
                   fit: StackFit.expand,
                   children: [
                     widget.immagine,
+                    if (widget.visto || _mancano != null)
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: _Segno(widget.visto ? null : _mancano),
+                      ),
                     if (widget.avanzamento != null)
                       Align(
                         alignment: Alignment.bottomCenter,
@@ -273,6 +291,38 @@ class _RiquadroState extends State<Riquadro> {
   }
 }
 
+/// Spunta per ciò che si è visto, o quanti episodi mancano.
+class _Segno extends StatelessWidget {
+  const _Segno(this.mancano);
+
+  final int? mancano;
+
+  @override
+  Widget build(BuildContext context) {
+    final colori = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.all(6),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+      decoration: BoxDecoration(
+        color: colori.primary,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: mancano == null
+          ? Icon(Icons.check, size: 16, color: colori.onPrimary)
+          : Text(
+              '$mancano',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: colori.onPrimary,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+    );
+  }
+}
+
 class Locandina extends StatelessWidget {
   const Locandina(this.titolo, {super.key, this.onTap});
 
@@ -283,16 +333,24 @@ class Locandina extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Riquadro(
-    immagine: ImmagineTmdb(
-      titolo.poster,
-      Immagine.poster,
-      icona: Icons.movie_outlined,
-    ),
-    titolo: titolo.titolo,
-    sottotitolo: descrizioneBreve(titolo),
-    onTap: onTap ?? () => apriDettaglio(context, titolo),
-  );
+  Widget build(BuildContext context) {
+    final segno = Ambito.osserva(
+      context,
+    ).segni.diTmdb(titolo.tipo, titolo.tmdbId);
+    return Riquadro(
+      immagine: ImmagineTmdb(
+        titolo.poster,
+        Immagine.poster,
+        icona: Icons.movie_outlined,
+      ),
+      titolo: titolo.titolo,
+      sottotitolo: descrizioneBreve(titolo),
+      avanzamento: segno?.avanzamento,
+      visto: segno?.visto ?? false,
+      rimasti: segno?.rimasti,
+      onTap: onTap ?? () => apriDettaglio(context, titolo),
+    );
+  }
 }
 
 String descrizioneBreve(Titolo t) => [
@@ -421,3 +479,28 @@ class _RigaScorrevoleState extends State<RigaScorrevole> {
 void avvisa(BuildContext context, String testo) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(testo)));
+
+/// Chiede conferma prima di dimenticare qualcosa.
+Future<bool> confermaCancellazione(
+  BuildContext context,
+  String domanda,
+  String spiegazione,
+) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(domanda),
+        content: Text(spiegazione),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annulla'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cancella'),
+          ),
+        ],
+      ),
+    ) ??
+    false;
