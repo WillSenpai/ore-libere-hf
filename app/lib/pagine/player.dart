@@ -14,6 +14,7 @@ import '../opzioni.dart';
 import '../proxy_stream.dart';
 import '../src/rust/modelli.dart';
 import '../src/rust/servizi.dart';
+import '../src/rust/stremio.dart';
 import '../src/rust/tv.dart';
 import '../stato.dart';
 import '../trasmissione.dart';
@@ -75,13 +76,18 @@ Future<void> guardaIndirizzo(
   String nome, {
   Map<String, String>? intestazioni,
   String? chiave,
+  List<SorgenteStream> alternative = const [],
 }) => Navigator.push(
   context,
   PageRouteBuilder<void>(
     transitionDuration: Duration.zero,
     reverseTransitionDuration: Duration.zero,
     pageBuilder: (_, _, _) => PaginaPlayer.file(
-      opzioni: Opzioni(sorgente: indirizzo, intestazioni: intestazioni),
+      opzioni: Opzioni(
+        sorgente: indirizzo,
+        intestazioni: intestazioni,
+        alternative: alternative,
+      ),
       nome: nome,
       chiave: chiave,
     ),
@@ -480,7 +486,87 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       }
       return;
     }
+
+    // Se ci sono stream alternativi, offri all'utente di provarne uno.
+    final alternative = widget.opzioni.alternative;
+    if (alternative.isNotEmpty && mounted) {
+      final scelto = await showDialog<SorgenteStream>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Stream non disponibile'),
+          content: Text(
+            '$motivo\n\nVuoi provare uno degli stream alternativi?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('No'),
+            ),
+            TextButton(
+              onPressed: () async {
+                final nuovoSorgente = await showDialog<SorgenteStream>(
+                  context: ctx,
+                  builder: (ctx2) => _SceltaAlternativa(alternative: alternative),
+                );
+                if (nuovoSorgente != null && mounted) {
+                  Navigator.pop(ctx);
+                  await _riprovaCon(nuovoSorgente);
+                }
+              },
+              child: const Text('Sì, prova un altro'),
+            ),
+          ],
+        ),
+      );
+      if (scelto == null) {
+        // L'utente ha rifiutato, mostra l'errore.
+        if (mounted) {
+          setState(() => _errore = [motivo, ..._avvisi.take(4)].join('\n'));
+        }
+      }
+      return;
+    }
+
     setState(() => _errore = [motivo, ..._avvisi.take(4)].join('\n'));
+  }
+
+  /// Riprova con uno stream alternativo.
+  Future<void> _riprovaCon(SorgenteStream s) async {
+    await _chiudiMotore();
+    if (!mounted) return;
+
+    // Risolvi la pagina se necessario.
+    String? indirizzo;
+    if (s.url != null) {
+      indirizzo = _web(s.url) ? s.url : s.externalUrl;
+    } else {
+      indirizzo = s.externalUrl;
+    }
+
+    if (indirizzo == null) {
+      if (mounted) {
+        setState(() => _errore = 'Stream alternativo non valido.');
+      }
+      return;
+    }
+
+    // Tenta di aprire il nuovo stream.
+    _controllo = Timer(const Duration(seconds: 15), () async {
+      if (await _motore?.uscitaVideoAttiva() == true || !mounted) return;
+      await _nonParte('Anche questo stream non si apre.');
+    });
+
+    await _motore?.apri(
+      indirizzo,
+      intestazioni: s.intestazioni,
+    );
+    _mostraControlli();
+  }
+
+  bool _web(String? indirizzo) {
+    if (indirizzo == null) return false;
+    final l = indirizzo.toLowerCase();
+    return l.startsWith('http://') || l.startsWith('https://');
   }
 
   Future<void> _chiudiMotore() async {
@@ -1367,4 +1453,46 @@ class _PannelloMetriche extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Dialog per scegliere uno stream alternativo quando quello originale non funziona.
+class _SceltaAlternativa extends StatelessWidget {
+  const _SceltaAlternativa({required this.alternative});
+
+  final List<SorgenteStream> alternative;
+
+  @override
+  Widget build(BuildContext context) {
+    if (alternative.isEmpty) {
+      return const AlertDialog(
+        content: Text('Nessuno stream alternativo disponibile.'),
+      );
+    }
+
+    return AlertDialog(
+      title: const Text('Scegli un\'alternativa'),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: alternative.length,
+          itemBuilder: (context, i) {
+            final s = alternative[i];
+            final titolo = s.nome ?? s.url ?? s.externalUrl ?? 'Sorgente ${i + 1}';
+            return ListTile(
+              title: Text(titolo),
+              subtitle: Text(s.addon),
+              onTap: () => Navigator.pop(context, s),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annulla'),
+        ),
+      ],
+    );
+  }
 }

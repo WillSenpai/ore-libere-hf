@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../cronologia.dart';
 import '../elementi.dart';
 import '../src/rust/api.dart';
+import 'addon.dart';
 import 'scoperta.dart';
 import '../src/rust/modelli.dart';
 import '../src/rust/tv.dart';
@@ -15,7 +17,15 @@ class PaginaHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final errore = Ambito.osserva(context).erroreRete;
-    return Carica<(List<VoceContinua>, List<Canale>, List<Titolo>, List<Riga>)>(
+    return Carica<
+      (
+        List<VoceContinua>,
+        List<Canale>,
+        List<Titolo>,
+        List<Riga>,
+        List<Punto>,
+      )
+    >(
       leggi: (s) async => (
         await s.studio.continuaAGuardare(),
         [
@@ -24,15 +34,17 @@ class PaginaHome extends StatelessWidget {
         ],
         await s.studio.lista(),
         await s.studio.home(),
+        s.cronologia.inCorso(),
       ),
       ricaricaAutomatica: false,
       costruisci: (context, dati) {
-        final (continua, canali, lista, righe) = dati;
+        final (continua, canali, lista, righe, inCorso) = dati;
         final piene = righe.where((r) => r.titoli.isNotEmpty).toList();
         if (continua.isEmpty &&
             canali.isEmpty &&
             lista.isEmpty &&
-            piene.isEmpty) {
+            piene.isEmpty &&
+            inCorso.isEmpty) {
           return errore == null
               ? const Center(child: CircularProgressIndicator())
               : Messaggio(
@@ -44,10 +56,7 @@ class PaginaHome extends StatelessWidget {
                   ),
                 );
         }
-        return ListView(
-          padding: const EdgeInsets.only(top: 24, bottom: 24),
-          children: [
-            const _ListeAddon(),
+        final sezioni = [
             if (errore != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(margine, 0, margine, 16),
@@ -64,6 +73,14 @@ class PaginaHome extends StatelessWidget {
                 altezza: 206,
                 elemento: (i) => _Continua(continua[i]),
               ),
+            if (inCorso.isNotEmpty)
+              RigaScorrevole(
+                nome: 'In corso (dai cataloghi)',
+                numero: inCorso.length,
+                larghezza: 280,
+                altezza: 206,
+                elemento: (i) => _InCorsoAddon(inCorso[i]),
+              ),
             if (canali.isNotEmpty)
               RigaScorrevole(
                 nome: 'Canali preferiti',
@@ -74,6 +91,22 @@ class PaginaHome extends StatelessWidget {
               ),
             if (lista.isNotEmpty) _riga('Da vedere', lista),
             for (final r in piene) _riga(r.nome, r.titoli),
+        ];
+        return CustomScrollView(
+          slivers: [
+            const SliverPadding(padding: EdgeInsets.only(top: 24)),
+            const GrigliaVoci(
+              tipo: 'movie',
+              titolo: _TitoloSezione('Film dai cataloghi'),
+              righeIniziali: 2,
+            ),
+            const GrigliaVoci(
+              tipo: 'series',
+              titolo: _TitoloSezione('Serie dai cataloghi'),
+              righeIniziali: 2,
+            ),
+            SliverList.list(children: sezioni),
+            const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
           ],
         );
       },
@@ -88,78 +121,50 @@ class PaginaHome extends StatelessWidget {
   );
 }
 
-/// Le liste dei cataloghi degli addon (film e serie), con i filtri per
-/// genere, anno e piattaforma e l'ordinamento: si caricano in silenzio e
-/// spariscono se le fonti non rispondono.
-class _ListeAddon extends StatefulWidget {
-  const _ListeAddon();
-
-  @override
-  State<_ListeAddon> createState() => _ListeAddonState();
+/// `ms` in hh:mm:ss, per i sottotitoli delle voci in corso.
+String _hhmmss(int ms) {
+  final d = Duration(milliseconds: ms);
+  final h = d.inHours;
+  final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+  final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return h > 0 ? '$h:$m:$s' : '$m:$s';
 }
 
-class _ListeAddonState extends State<_ListeAddon> {
-  List<VoceFonte> _film = const [];
-  List<VoceFonte> _serie = const [];
+/// Una voce della sezione "in corso": i titoli degli addon a cui si è
+/// arrivati ma non finiti. Toccandola si riapre la scelta dello stream:
+/// l'URL salvato è scaduto, ma la posizione viene ripresa dal player.
+class _InCorsoAddon extends StatelessWidget {
+  const _InCorsoAddon(this.punto);
 
-  /// Il genere scelto dal menu: passa all'addon come extra `genre=`, cosi
-  /// il catalogo risponde con i titoli di quel genere e non solo i primi 100.
-  String _genere = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _carica();
-  }
-
-  Future<void> _carica() async {
-    try {
-      final risultati = await Future.wait([
-        vociDiOgniAddon(context, 'movie', genere: _genere),
-        vociDiOgniAddon(context, 'series', genere: _genere),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _film = risultati[0];
-        _serie = risultati[1];
-      });
-    } catch (_) {
-      // Le liste degli addon sono facoltative: in errore restano nascoste.
-    }
-  }
-
-  /// Il menu del genere e dentro [GrigliaVoci]: quando cambia, la pagina
-  /// ricarica i cataloghi dagli addon con il nuovo genere.
-  void _cambiaGenere(String genere) {
-    setState(() => _genere = genere);
-    _carica();
-  }
+  final Punto punto;
 
   @override
   Widget build(BuildContext context) {
-    if (_film.isEmpty && _serie.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_film.isNotEmpty) ...[
-          const _TitoloSezione('Film dai cataloghi'),
-          GrigliaVoci(
-            voci: _film,
-            tipo: 'movie',
-            righeIniziali: 2,
-            alCambiarGenere: _cambiaGenere,
-          ),
-        ],
-        if (_serie.isNotEmpty) ...[
-          const _TitoloSezione('Serie dai cataloghi'),
-          GrigliaVoci(
-            voci: _serie,
-            tipo: 'series',
-            righeIniziali: 2,
-            alCambiarGenere: _cambiaGenere,
-          ),
-        ],
-      ],
+    // La chiave è "addon:<id>": l'id Stremio di un film è "tt1375666",
+    // quello di un episodio "tt1375666:2:5" (due due punti dopo l'id).
+    final id = punto.chiave.startsWith('addon:')
+        ? punto.chiave.substring('addon:'.length)
+        : punto.chiave;
+    final serie = ':'.allMatches(id).length >= 2;
+    return Riquadro(
+      immagine: ImmagineTmdb(
+        id,
+        Immagine.sfondo,
+        icona: Icons.play_circle_outline,
+      ),
+      titolo: punto.titolo,
+      sottotitolo: punto.posizioneMs > 0 && punto.durataMs > 0
+          ? 'Riprendi · ${_hhmmss(punto.posizioneMs)} su ${_hhmmss(punto.durataMs)}'
+          : 'Iniziato a guardare',
+      avanzamento: punto.posizioneMs > 0 && punto.durataMs > 0
+          ? punto.posizioneMs / punto.durataMs
+          : null,
+      onTap: () => apriTitoloAddon(
+        context,
+        tipo: serie ? 'series' : 'movie',
+        id: id,
+        titolo: punto.titolo,
+      ),
     );
   }
 }

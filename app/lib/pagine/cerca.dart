@@ -23,14 +23,6 @@ class _PaginaCercaState extends State<PaginaCerca> {
   int _richiesta = 0;
   List<Titolo> _titoli = const [];
 
-  /// I film e le serie dei cataloghi degli addon, già caricati una
-  /// sola volta: il filtro per il testo di ricerca è immediato.
-  List<VoceFonte> _film = const [];
-  List<VoceFonte> _serie = const [];
-
-  /// Il genere scelto dal menu: passa all'addon come extra `genre=`, cosi
-  /// il catalogo risponde con i titoli di quel genere e non solo i primi 100.
-  String _genere = '';
   bool _inCorso = false;
   String? _errore;
 
@@ -41,7 +33,6 @@ class _PaginaCercaState extends State<PaginaCerca> {
       _focus.requestFocus();
       _cerca('');
     });
-    _caricaVociAddon();
   }
 
   @override
@@ -50,29 +41,6 @@ class _PaginaCercaState extends State<PaginaCerca> {
     _testo.dispose();
     _focus.dispose();
     super.dispose();
-  }
-
-  Future<void> _caricaVociAddon() async {
-    try {
-      final risultati = await Future.wait([
-        vociDiOgniAddon(context, 'movie', genere: _genere),
-        vociDiOgniAddon(context, 'series', genere: _genere),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _film = risultati[0];
-        _serie = risultati[1];
-      });
-    } catch (_) {
-      // Senza cataloghi degli addon la ricerca locale resta funzionante.
-    }
-  }
-
-  /// Il menu del genere e dentro [GrigliaVoci]: quando cambia, la pagina
-  /// ricarica i cataloghi dagli addon con il nuovo genere.
-  void _cambiaGenere(String genere) {
-    setState(() => _genere = genere);
-    _caricaVociAddon();
   }
 
   /// Ogni lettera premiata riavvia la ricerca con un quarto di secondo
@@ -111,12 +79,7 @@ class _PaginaCercaState extends State<PaginaCerca> {
   @override
   Widget build(BuildContext context) {
     final testoVuoto = _testo.text.trim().isNotEmpty;
-    final tuttoVuoto =
-        testoVuoto &&
-        !_inCorso &&
-        _titoli.isEmpty &&
-        _film.isEmpty &&
-        _serie.isEmpty;
+    final tuttoVuoto = testoVuoto && !_inCorso && _titoli.isEmpty;
     return Column(
       children: [
         Padding(
@@ -147,82 +110,60 @@ class _PaginaCercaState extends State<PaginaCerca> {
             ),
           ),
         Expanded(
-          child: tuttoVuoto
-              ? const Messaggio(
-                  icona: Icons.search_off,
-                  testo: 'Nessun risultato.',
-                )
-              : CustomScrollView(
-                  slivers: [
-                    if (_titoli.isNotEmpty)
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(
-                          margine,
-                          8,
-                          margine,
-                          8,
-                        ),
-                        sliver: SliverGrid(
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: Locandina.larghezza + 20,
-                                mainAxisExtent: Locandina.altezza,
-                                crossAxisSpacing: 16,
-                                mainAxisSpacing: 20,
-                              ),
-                          delegate: SliverChildBuilderDelegate(
-                            (context, i) => Locandina(_titoli[i]),
-                            childCount: _titoli.length,
-                          ),
-                        ),
-                      ),
-                    SliverToBoxAdapter(child: _sezioneAddon()),
-                  ],
+          child: CustomScrollView(
+            slivers: [
+              if (tuttoVuoto)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(margine),
+                    child: Messaggio(
+                      icona: Icons.search_off,
+                      testo: 'Nessun risultato.',
+                    ),
+                  ),
                 ),
+              if (_titoli.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(margine, 8, margine, 8),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: Locandina.larghezza + 20,
+                          mainAxisExtent: Locandina.altezza,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 20,
+                        ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, i) => Locandina(_titoli[i]),
+                      childCount: _titoli.length,
+                    ),
+                  ),
+                ),
+              _addon('movie', 'Film'),
+              _addon('series', 'Serie'),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _sezioneAddon() {
-    if (_film.isEmpty && _serie.isEmpty) return const SizedBox.shrink();
-    final vuota = _titoli.isEmpty;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_film.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(margine, 16, margine, 4),
-            child: Text(
-              vuota ? 'Film dagli addon' : 'In più film dagli addon',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          GrigliaVoci(
-            voci: _film,
-            tipo: 'movie',
-            righeIniziali: 2,
-            alCambiarGenere: _cambiaGenere,
-          ),
-        ],
-        if (_serie.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(margine, 16, margine, 4),
-            child: Text(
-              vuota ? 'Serie dagli addon' : 'In più serie dagli addon',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          GrigliaVoci(
-            voci: _serie,
-            tipo: 'series',
-            righeIniziali: 2,
-            alCambiarGenere: _cambiaGenere,
-          ),
-        ],
-      ],
-    );
-  }
+  /// La chiave tiene ferma la griglia, con i suoi filtri, quando sopra
+  /// compaiono o spariscono i risultati della ricerca.
+  Widget _addon(String tipo, String nome) => GrigliaVoci(
+    key: ValueKey(tipo),
+    tipo: tipo,
+    righeIniziali: 2,
+    titolo: Padding(
+      padding: const EdgeInsets.fromLTRB(margine, 16, margine, 4),
+      child: Text(
+        _titoli.isEmpty
+            ? '$nome dagli addon'
+            : 'In più ${nome.toLowerCase()} dagli addon',
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+    ),
+  );
 }
 
 /// Campo di ricerca: prima i risultati già su disco, poi quelli di TMDB.

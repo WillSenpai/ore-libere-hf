@@ -32,9 +32,9 @@ class _Finta implements CoreApi {
   Future<List<CatalogoAddon>> crateApiCataloghiStremio({
     required Addon addon,
     required String tipo,
-  }) async => const [
-    CatalogoAddon(id: 'top', nome: 'Popolari'),
-    CatalogoAddon(id: 'nuovi', nome: 'Novità'),
+  }) async => [
+    CatalogoAddon(id: 'top', nome: 'Popolari', generi: generi),
+    CatalogoAddon(id: 'nuovi', nome: 'Novità', generi: generi),
   ];
 
   @override

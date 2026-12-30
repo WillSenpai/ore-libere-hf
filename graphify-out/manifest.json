@@ -6,10 +6,10 @@
     "semantic_hash": "11d73c9353a1f3166c1497f7011b10f0"
   },
   ".github/workflows/studio-windows.yml": {
-    "mtime": 1798062015.787086,
-    "seen": 1798495087.5795228,
-    "ast_hash": "591681c94f4475466040186f7065af57",
-    "semantic_hash": "591681c94f4475466040186f7065af57"
+    "mtime": 1798499537.2613726,
+    "seen": 1798655729.4734557,
+    "ast_hash": "631023990668d2202c20f5dd513e2e78",
+    "semantic_hash": ""
   },
   "app/analysis_options.yaml": {
     "mtime": 1798050275.7105122,
@@ -55,20 +55,20 @@
     "semantic_hash": "3366d17757bf04b42db3824755570971"
   },
   "app/lib/estrattore.dart": {
-    "mtime": 1798324112.9713323,
-    "seen": 1798495087.5808635,
-    "ast_hash": "2f03a71331e0cfc73db8fb7787f096b1",
-    "semantic_hash": "2f03a71331e0cfc73db8fb7787f096b1"
+    "mtime": 1798616528.3622773,
+    "seen": 1798655729.473541,
+    "ast_hash": "f5d7a4d2b72d4e31d5437dea3c4048ba",
+    "semantic_hash": ""
   },
   "app/lib/fonti.dart": {
-    "mtime": 1798324112.973333,
-    "seen": 1798495087.5810905,
+    "mtime": 1798575271.913387,
+    "seen": 1798655729.473543,
     "ast_hash": "3371f010e9fe92f7e4c10bd5d009cebe",
     "semantic_hash": "3371f010e9fe92f7e4c10bd5d009cebe"
   },
   "app/lib/main.dart": {
-    "mtime": 1798445649.4064245,
-    "seen": 1798495087.581335,
+    "mtime": 1798558468.196736,
+    "seen": 1798655729.4735458,
     "ast_hash": "9894675fcb2c7e5ad3004e4f46b17049",
     "semantic_hash": "9894675fcb2c7e5ad3004e4f46b17049"
   },
@@ -79,16 +79,16 @@
     "semantic_hash": "de9bb216b32c4fea031cf7b792072249"
   },
   "app/lib/opzioni.dart": {
-    "mtime": 1798196428.0502357,
-    "seen": 1798495087.5818057,
-    "ast_hash": "a8e8549bbebda3d31b9dd27356656090",
-    "semantic_hash": "a8e8549bbebda3d31b9dd27356656090"
+    "mtime": 1798626552.4430754,
+    "seen": 1798655729.4735487,
+    "ast_hash": "bbbeeea345edeccc65f85f8c55e7a28c",
+    "semantic_hash": ""
   },
   "app/lib/pagine/addon.dart": {
-    "mtime": 1798486643.3224437,
-    "seen": 1798495087.5820475,
-    "ast_hash": "4622ba5987a00c7a75f5b45e4249d5eb",
-    "semantic_hash": "4622ba5987a00c7a75f5b45e4249d5eb"
+    "mtime": 1798654932.1656685,
+    "seen": 1798655729.4735503,
+    "ast_hash": "5b7bf2884e9867819d899239f18f9dd0",
+    "semantic_hash": ""
   },
   "app/lib/pagine/benvenuto.dart": {
     "mtime": 1798050275.7697668,
@@ -97,10 +97,10 @@
     "semantic_hash": "d6a254ebf7ae13fd711ddeb94045ba6f"
   },
   "app/lib/pagine/cerca.dart": {
-    "mtime": 1798486615.954451,
-    "seen": 1798495087.5824778,
-    "ast_hash": "5d6d83579756e0e5489b96bdcaaee618",
-    "semantic_hash": "5d6d83579756e0e5489b96bdcaaee618"
+    "mtime": 1798654933.2622595,
+    "seen": 1798655729.4735534,
+    "ast_hash": "69b5b01ad74c659f9141c57b94bef8e0",
+    "semantic_hash": ""
   },
   "app/lib/pagine/dettaglio.dart": {
     "mtime": 1798376144.0388937,
@@ -115,10 +115,10 @@
     "semantic_hash": "b553dd9e64c1b9be3373766d78862e55"
   },
   "app/lib/pagine/home.dart": {
-    "mtime": 1798486568.7686234,
-    "seen": 1798495087.58309,
-    "ast_hash": "3ce6a7bf4b42c3a9a3d83af8d2c884b5",
-    "semantic_hash": "3ce6a7bf4b42c3a9a3d83af8d2c884b5"
+    "mtime": 1798654932.1666691,
+    "seen": 1798655729.473558,
+    "ast_hash": "7cffdf4f0e1ef18a914913074b1dce7a",
+    "semantic_hash": ""
   },
   "app/lib/pagine/impostazioni.dart": {
     "mtime": 1798472374.270686,
@@ -133,16 +133,16 @@
     "semantic_hash": "c3279ddc81b59dd95454b4d085d2ed4c"
   },
   "app/lib/pagine/player.dart": {
-    "mtime": 1798445649.4049125,
-    "seen": 1798495087.583551,
-    "ast_hash": "f57ec6006c3baabc723ea8d2bac2812f",
-    "semantic_hash": "f57ec6006c3baabc723ea8d2bac2812f"
+    "mtime": 1798626780.2298102,
+    "seen": 1798655729.4735632,
+    "ast_hash": "56fb54c53107389901b0a8a69d1c3ee8",
+    "semantic_hash": ""
   },
   "app/lib/pagine/scoperta.dart": {
-    "mtime": 1798487798.7676218,
-    "seen": 1798495087.5837085,
-    "ast_hash": "60c59a3ff8eaedfde6b0ffdc89a44e25",
-    "semantic_hash": "60c59a3ff8eaedfde6b0ffdc89a44e25"
+    "mtime": 1798654933.2812595,
+    "seen": 1798655729.4735644,
+    "ast_hash": "2379123a69e33509a7b3b57a14df5316",
+    "semantic_hash": ""
   },
   "app/lib/pagine/serie_tv.dart": {
     "mtime": 1798089416.0797486,
@@ -157,10 +157,10 @@
     "semantic_hash": "3d807ac62a1a27880b063cdfb9f3e95e"
   },
   "app/lib/pagine/trasmetti.dart": {
-    "mtime": 1798446187.426983,
-    "seen": 1798495087.5841568,
-    "ast_hash": "439bb7247f103f051e623fb246ffb29f",
-    "semantic_hash": "439bb7247f103f051e623fb246ffb29f"
+    "mtime": 1798499471.0376565,
+    "seen": 1798655729.4735687,
+    "ast_hash": "00aba1cec392db665daf3dd6acd7d1fd",
+    "semantic_hash": ""
   },
   "app/lib/pagine/tv.dart": {
     "mtime": 1798072212.2671907,
@@ -181,70 +181,70 @@
     "semantic_hash": "2ee45eb60baf1b692715a22e3fd9c07d"
   },
   "app/lib/ripetitore.dart": {
-    "mtime": 1798445649.4044075,
-    "seen": 1798495087.584771,
-    "ast_hash": "9cabfdef88701558a672de32a589aabd",
-    "semantic_hash": "9cabfdef88701558a672de32a589aabd"
+    "mtime": 1798499884.6357293,
+    "seen": 1798655729.4735756,
+    "ast_hash": "e6902271472dacffb6aff0b7950950e2",
+    "semantic_hash": ""
   },
   "app/lib/src/rust/api.dart": {
-    "mtime": 1798485492.3616054,
-    "seen": 1798495087.58493,
+    "mtime": 1798654801.5106425,
+    "seen": 1798655729.4735773,
     "ast_hash": "5562d3a90affdf39200893a035e55beb",
     "semantic_hash": "5562d3a90affdf39200893a035e55beb"
   },
   "app/lib/src/rust/frb_generated.dart": {
-    "mtime": 1798485492.4091156,
-    "seen": 1798495087.5850837,
-    "ast_hash": "05cab3fb261312aa6b58e16bd8ab5d16",
-    "semantic_hash": "05cab3fb261312aa6b58e16bd8ab5d16"
+    "mtime": 1798654801.5723526,
+    "seen": 1798655729.4735792,
+    "ast_hash": "d1d16916f788f1f85550f59ba77114e8",
+    "semantic_hash": ""
   },
   "app/lib/src/rust/frb_generated.io.dart": {
-    "mtime": 1798485492.4131224,
-    "seen": 1798495087.585234,
-    "ast_hash": "0681b527d2fdab248099278a1ba73628",
-    "semantic_hash": "0681b527d2fdab248099278a1ba73628"
+    "mtime": 1798654801.576863,
+    "seen": 1798655729.4735806,
+    "ast_hash": "481661c6e6fcfbe9298632346d06ef14",
+    "semantic_hash": ""
   },
   "app/lib/src/rust/frb_generated.web.dart": {
-    "mtime": 1798485492.4171207,
-    "seen": 1798495087.5853941,
-    "ast_hash": "89c8d2acf18741424a2dd7e0886e5168",
-    "semantic_hash": "89c8d2acf18741424a2dd7e0886e5168"
+    "mtime": 1798654801.5834043,
+    "seen": 1798655729.473582,
+    "ast_hash": "9a94915909dcc87cbaa550e388e789c1",
+    "semantic_hash": ""
   },
   "app/lib/src/rust/modelli.dart": {
-    "mtime": 1798485492.420122,
-    "seen": 1798495087.585551,
+    "mtime": 1798654801.5874047,
+    "seen": 1798655729.4735835,
     "ast_hash": "65c1bee464fa76a5577976e85a05a32c",
     "semantic_hash": "65c1bee464fa76a5577976e85a05a32c"
   },
   "app/lib/src/rust/servizi.dart": {
-    "mtime": 1798485492.4211226,
-    "seen": 1798495087.5856998,
+    "mtime": 1798654801.5884032,
+    "seen": 1798655729.4735847,
     "ast_hash": "e2b7a43ed95ffdbd178d74ae32d73cb8",
     "semantic_hash": "e2b7a43ed95ffdbd178d74ae32d73cb8"
   },
   "app/lib/src/rust/stremio.dart": {
-    "mtime": 1798485492.4221218,
-    "seen": 1798495087.5858493,
-    "ast_hash": "854eeb5c5037b592e733881731b62cb4",
-    "semantic_hash": "854eeb5c5037b592e733881731b62cb4"
+    "mtime": 1798654801.5907643,
+    "seen": 1798655729.4735856,
+    "ast_hash": "8bbec92c9ecea84c0762c58c8e475db1",
+    "semantic_hash": ""
   },
   "app/lib/src/rust/tv.dart": {
-    "mtime": 1798485492.4231215,
-    "seen": 1798495087.5859993,
-    "ast_hash": "0fbd12ad66795bd5213e0d5c02464f95",
-    "semantic_hash": "0fbd12ad66795bd5213e0d5c02464f95"
+    "mtime": 1798655009.063645,
+    "seen": 1798655729.4735873,
+    "ast_hash": "349eb39986c7ef85e370dd29175e4a6c",
+    "semantic_hash": ""
   },
   "app/lib/stato.dart": {
-    "mtime": 1798445649.4049125,
-    "seen": 1798495087.586149,
-    "ast_hash": "50206572b360443576d4d9107fee6907",
-    "semantic_hash": "50206572b360443576d4d9107fee6907"
+    "mtime": 1798572108.833089,
+    "seen": 1798655729.4735882,
+    "ast_hash": "1af4e43e6c208a0bcc7c1ce19b3fd4d7",
+    "semantic_hash": ""
   },
   "app/lib/trasmissione.dart": {
-    "mtime": 1798446045.7422242,
-    "seen": 1798495087.5862968,
-    "ast_hash": "6a21064f98de93e3a57cd6b85a77a6e0",
-    "semantic_hash": "6a21064f98de93e3a57cd6b85a77a6e0"
+    "mtime": 1798499537.259373,
+    "seen": 1798655729.4735897,
+    "ast_hash": "3b963f9c6afdd5dc9edc2ea3c11ed163",
+    "semantic_hash": ""
   },
   "app/lib/vpn.dart": {
     "mtime": 1798073164.3002787,
@@ -283,16 +283,16 @@
     "semantic_hash": "326a85d68857137fdfe8698a0c071baf"
   },
   "app/pubspec.yaml": {
-    "mtime": 1798472362.9987452,
-    "seen": 1798495087.5873914,
-    "ast_hash": "6bf50400ffe3ba58ef26ecae916a89ee",
-    "semantic_hash": "6bf50400ffe3ba58ef26ecae916a89ee"
+    "mtime": 1798551173.9530077,
+    "seen": 1798655729.4735994,
+    "ast_hash": "dcf515e547bf03ea3970f42b8addd701",
+    "semantic_hash": ""
   },
   "app/strumenti/prova_installer.ps1": {
-    "mtime": 1798062015.7860868,
-    "seen": 1798495087.5875394,
-    "ast_hash": "8d0f31c8e05d52190b74934ed52dc828",
-    "semantic_hash": "8d0f31c8e05d52190b74934ed52dc828"
+    "mtime": 1798499537.2603717,
+    "seen": 1798655729.473605,
+    "ast_hash": "8eb795dc23ce0810522fb03e97b0b713",
+    "semantic_hash": ""
   },
   "app/strumenti/prova_windows.ps1": {
     "mtime": 1798050275.9259462,
@@ -307,10 +307,10 @@
     "semantic_hash": "99833ab5c36f72cd27185ff0261c9750"
   },
   "app/test/addon_test.dart": {
-    "mtime": 1798489267.2984812,
-    "seen": 1798495087.5879838,
-    "ast_hash": "6b1224cd11a621ae4d0cd5bf32716d84",
-    "semantic_hash": "6b1224cd11a621ae4d0cd5bf32716d84"
+    "mtime": 1798655009.1564243,
+    "seen": 1798655729.473609,
+    "ast_hash": "ecd4abae4fa8bd9809e46b5f1ff50a84",
+    "semantic_hash": ""
   },
   "app/test/aggiornamenti_test.dart": {
     "mtime": 1798054220.989787,
@@ -325,10 +325,10 @@
     "semantic_hash": "445696a1732dadac448259e24a9fc60a"
   },
   "app/test/cast_test.dart": {
-    "mtime": 1798446117.866563,
-    "seen": 1798495087.588428,
-    "ast_hash": "c7d07b758c5539b6d47e78fb3bb81221",
-    "semantic_hash": "c7d07b758c5539b6d47e78fb3bb81221"
+    "mtime": 1798500155.048473,
+    "seen": 1798655729.4736135,
+    "ast_hash": "f3ea346a904894c1973d3dbb354ad93b",
+    "semantic_hash": ""
   },
   "app/test/controllo_test.dart": {
     "mtime": 1798063429.1065674,
@@ -343,10 +343,10 @@
     "semantic_hash": "6136d9924566e8a4e1e7dc1fe1a9f3f5"
   },
   "app/test/trasmetti_test.dart": {
-    "mtime": 1798446186.087553,
-    "seen": 1798495087.5888824,
-    "ast_hash": "19d417b671e2004da845f1ef3eb2f79c",
-    "semantic_hash": "19d417b671e2004da845f1ef3eb2f79c"
+    "mtime": 1798499470.0760667,
+    "seen": 1798655729.4736197,
+    "ast_hash": "1cb7def51adb517c0038284b2efff135",
+    "semantic_hash": ""
   },
   "app/test/tv_test.dart": {
     "mtime": 1798072212.3202507,
@@ -499,10 +499,10 @@
     "semantic_hash": "d160c4f4720ac90e103326e1148cf3f4"
   },
   "core/src/frb_generated.rs": {
-    "mtime": 1798485492.8687556,
-    "seen": 1798495087.592843,
-    "ast_hash": "26d35e2aff1b1181afd2f8019fbd6939",
-    "semantic_hash": "26d35e2aff1b1181afd2f8019fbd6939"
+    "mtime": 1798654802.415564,
+    "seen": 1798655729.4736564,
+    "ast_hash": "bf74ce316e8b18e35c9485c77d6918ab",
+    "semantic_hash": ""
   },
   "core/src/lib.rs": {
     "mtime": 1798089420.5891836,
@@ -559,10 +559,10 @@
     "semantic_hash": "348f9a0e1f51812f42b0f962649c0f35"
   },
   "core/src/stremio/mod.rs": {
-    "mtime": 1798485191.742038,
-    "seen": 1798495087.5945718,
-    "ast_hash": "b0006a9b89a53eab3438bf1c481404ce",
-    "semantic_hash": "b0006a9b89a53eab3438bf1c481404ce"
+    "mtime": 1798654779.6889107,
+    "seen": 1798655729.4736695,
+    "ast_hash": "7dbd7229295108f722b849a1858a6ae6",
+    "semantic_hash": ""
   },
   "core/src/tmdb.rs": {
     "mtime": 1798050276.1630337,
@@ -607,10 +607,10 @@
     "semantic_hash": "777ced710bd52844e8d811dc45d9fff1"
   },
   "core/tests/stremio.rs": {
-    "mtime": 1798379780.182725,
-    "seen": 1798495087.5960276,
-    "ast_hash": "f262a5421e82d72a323beee758a8534f",
-    "semantic_hash": "f262a5421e82d72a323beee758a8534f"
+    "mtime": 1798654779.533912,
+    "seen": 1798655729.4736795,
+    "ast_hash": "ea5b697432819854c6515147157796ae",
+    "semantic_hash": ""
   },
   "core/tests/tv.rs": {
     "mtime": 1798051482.186072,
@@ -791,5 +791,2351 @@
     "seen": 1798495087.6010377,
     "ast_hash": "b074e611eae8db208613331e3e02987c",
     "semantic_hash": "b074e611eae8db208613331e3e02987c"
+  },
+  "_test_gx.py": {
+    "mtime": 1798577558.1455657,
+    "seen": 1798655729.4734592,
+    "ast_hash": "c24400ecd6a37c14031a12549339fb3e",
+    "semantic_hash": ""
+  },
+  "_test_gx2.py": {
+    "mtime": 1798577608.1854897,
+    "seen": 1798655729.4734614,
+    "ast_hash": "c708b2b3a7ceb615b620edad9285d008",
+    "semantic_hash": ""
+  },
+  "_test_paths.py": {
+    "mtime": 1798577955.015756,
+    "seen": 1798655729.4734635,
+    "ast_hash": "cb41a597406598c9c42f6a52a292ace0",
+    "semantic_hash": ""
+  },
+  "_test_url.py": {
+    "mtime": 1798577706.7904186,
+    "seen": 1798655729.4734652,
+    "ast_hash": "43dde4b3739c0af2a904ee33df1dc2b7",
+    "semantic_hash": ""
+  },
+  "_test_url2.py": {
+    "mtime": 1798577807.8358238,
+    "seen": 1798655729.4734666,
+    "ast_hash": "1307222a9bcd990259ab0d068edff5e4",
+    "semantic_hash": ""
+  },
+  "_unpacked.js": {
+    "mtime": 1798577618.438543,
+    "seen": 1798655729.4734678,
+    "ast_hash": "8761990eb30256a49edd61c8fcd4dc6c",
+    "semantic_hash": ""
+  },
+  "app/.smoke/a.json": {
+    "mtime": 1798616594.5850294,
+    "seen": 1798655729.4734697,
+    "ast_hash": "793264da0f30c2efb0cafa68b7e033fc",
+    "semantic_hash": ""
+  },
+  "app/.smoke/api.json": {
+    "mtime": 1798616441.1157405,
+    "seen": 1798655729.473471,
+    "ast_hash": "b7fc1d06b1eba419f3d989e46bfd149b",
+    "semantic_hash": ""
+  },
+  "app/.smoke/gx_dbg.py": {
+    "mtime": 1798619854.205667,
+    "seen": 1798655729.4734726,
+    "ast_hash": "2f1a9d061bbcbf99f6041a84c581e552",
+    "semantic_hash": ""
+  },
+  "app/.smoke/gx_dbg2.py": {
+    "mtime": 1798619876.723704,
+    "seen": 1798655729.4734738,
+    "ast_hash": "c6c207ec0559f0b83aee10bb0346225c",
+    "semantic_hash": ""
+  },
+  "app/.smoke/gx_debug.dart": {
+    "mtime": 1798618913.5698254,
+    "seen": 1798655729.473475,
+    "ast_hash": "5caf586ca1f7bc10d55b8b59236d3f37",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0111161.json": {
+    "mtime": 1798619358.6574926,
+    "seen": 1798655729.4734762,
+    "ast_hash": "d79bb042afdf57b6bee1e6f14427167a",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0112471.json": {
+    "mtime": 1798619386.387724,
+    "seen": 1798655729.4734778,
+    "ast_hash": "651dbdd29e5df21f2fe178c7d7e6f3e8",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0365938.json": {
+    "mtime": 1798619408.0892384,
+    "seen": 1798655729.4734797,
+    "ast_hash": "39971103a7c679bdeec8f5c1999c0f61",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0371746.json": {
+    "mtime": 1798619374.7496283,
+    "seen": 1798655729.4734807,
+    "ast_hash": "c9d5322ef6d25629f4c635879b751677",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0468569.json": {
+    "mtime": 1798619363.5768087,
+    "seen": 1798655729.4734817,
+    "ast_hash": "a3cc7eaf5760e5f7a891947d973cd5fd",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0816692.json": {
+    "mtime": 1798619366.17523,
+    "seen": 1798655729.4734833,
+    "ast_hash": "cd7cf596bfc7351c1b3ced902b328891",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0830515.json": {
+    "mtime": 1798619389.0439332,
+    "seen": 1798655729.4734843,
+    "ast_hash": "424b59f1bee09104c158c72021a55e0a",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0903624.json": {
+    "mtime": 1798619380.136621,
+    "seen": 1798655729.4734852,
+    "ast_hash": "c45d29e6cf743b83245193a8c2e047b4",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt0944947.json": {
+    "mtime": 1798619371.9620738,
+    "seen": 1798655729.4734867,
+    "ast_hash": "031db7eded4b2e65569835b78f5baaf6",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt1285016.json": {
+    "mtime": 1798619377.2918386,
+    "seen": 1798655729.473488,
+    "ast_hash": "f0af9895c4ca4641bf6513073faff832",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt1375666.json": {
+    "mtime": 1798619354.0187685,
+    "seen": 1798655729.4734895,
+    "ast_hash": "4ed4b4a0d8b854a565f1d6e2545047ae",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt1431045.json": {
+    "mtime": 1798619412.0989041,
+    "seen": 1798655729.4734907,
+    "ast_hash": "e265ae208bd7facde905238b11ba48be",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt1520211.json": {
+    "mtime": 1798619383.1697125,
+    "seen": 1798655729.473492,
+    "ast_hash": "c15ab2e6fcd2b6a8fc43a643296fbe05",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt2084970.json": {
+    "mtime": 1798619391.9242172,
+    "seen": 1798655729.4734933,
+    "ast_hash": "a8b10735a250e30fcf4c439e7452da7f",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt2386490.json": {
+    "mtime": 1798619394.7036622,
+    "seen": 1798655729.4734943,
+    "ast_hash": "c9c973efdb84d295f6d257d27e9cbbcb",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt2911666.json": {
+    "mtime": 1798619415.7096653,
+    "seen": 1798655729.4734957,
+    "ast_hash": "454232badb259145c644d7cd590db66a",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt3896198.json": {
+    "mtime": 1798619425.9439802,
+    "seen": 1798655729.4734972,
+    "ast_hash": "7bc8b60e638a4988ceca9e4212b5b8ba",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt5580390.json": {
+    "mtime": 1798619419.548334,
+    "seen": 1798655729.4734983,
+    "ast_hash": "ee1cd4009f556f764e030d5e106e7326",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt6264654.json": {
+    "mtime": 1798619397.5799913,
+    "seen": 1798655729.4734993,
+    "ast_hash": "b064396de74afda83b9a6e7de487599e",
+    "semantic_hash": ""
+  },
+  "app/.smoke/sm_tt7562128.json": {
+    "mtime": 1798619368.5650995,
+    "seen": 1798655729.4735007,
+    "ast_hash": "39971103a7c679bdeec8f5c1999c0f61",
+    "semantic_hash": ""
+  },
+  "app/.smoke/test_all.dart": {
+    "mtime": 1798618831.239662,
+    "seen": 1798655729.4735017,
+    "ast_hash": "b48013b418c003747225e96cf293ed47",
+    "semantic_hash": ""
+  },
+  "app/.smoke/test_e2e.dart": {
+    "mtime": 1798619229.1677914,
+    "seen": 1798655729.4735029,
+    "ast_hash": "3dd96bc018d07f90f44467db1b602d71",
+    "semantic_hash": ""
+  },
+  "app/.smoke/test_e2e_all.dart": {
+    "mtime": 1798619177.7737348,
+    "seen": 1798655729.473504,
+    "ast_hash": "a093f046daab75df36c7d86661075be5",
+    "semantic_hash": ""
+  },
+  "app/.smoke/test_ironman.dart": {
+    "mtime": 1798621889.7839046,
+    "seen": 1798655729.473505,
+    "ast_hash": "07ff1f121d2e76d138fe124364572c82",
+    "semantic_hash": ""
+  },
+  "app/.smoke/test_missioncross2.dart": {
+    "mtime": 1798621482.4524448,
+    "seen": 1798655729.4735062,
+    "ast_hash": "81db6bb5313d6c417e5556880aceeedc",
+    "semantic_hash": ""
+  },
+  "app/.smoke/test_multi_provider.dart": {
+    "mtime": 1798619492.1056283,
+    "seen": 1798655729.4735072,
+    "ast_hash": "d6ef57e5fa19c77d793346b8c8245987",
+    "semantic_hash": ""
+  },
+  "app/.smoke/urls_provider.json": {
+    "mtime": 1798619476.025841,
+    "seen": 1798655729.4735081,
+    "ast_hash": "f238ce695010fcb339979596fffb7e27",
+    "semantic_hash": ""
+  },
+  "app/_extractor_payload.js": {
+    "mtime": 1798573250.8049765,
+    "seen": 1798655729.473509,
+    "ast_hash": "3244749ebb6f5674e9d927f1deaa229e",
+    "semantic_hash": ""
+  },
+  "app/extractor_gx_decoded.js": {
+    "mtime": 1798585366.6180825,
+    "seen": 1798655729.473517,
+    "ast_hash": "3244749ebb6f5674e9d927f1deaa229e",
+    "semantic_hash": ""
+  },
+  "app/lib/cataloghi.dart": {
+    "mtime": 1798655067.6726778,
+    "seen": 1798655729.4735308,
+    "ast_hash": "b01f6941ccdbbe97de35f89353fefd78",
+    "semantic_hash": ""
+  },
+  "app/lib/conversione.dart": {
+    "mtime": 1798500163.3611813,
+    "seen": 1798655729.4735363,
+    "ast_hash": "b9315eadf984f17fc6bfdae220a135fc",
+    "semantic_hash": ""
+  },
+  "app/lib/cronologia.dart": {
+    "mtime": 1798566176.1976764,
+    "seen": 1798655729.4735374,
+    "ast_hash": "47d17c61be4fb4307edcd50835811d7b",
+    "semantic_hash": ""
+  },
+  "app/lib/genre.dart": {
+    "mtime": 1798654932.0590918,
+    "seen": 1798655729.4735441,
+    "ast_hash": "f007bbebc05202403c039af51124b68e",
+    "semantic_hash": ""
+  },
+  "app/lib/proxy_stream.dart": {
+    "mtime": 1798553488.054576,
+    "seen": 1798655729.4735744,
+    "ast_hash": "828cbb7bcc8a2defd50713df94abe9f9",
+    "semantic_hash": ""
+  },
+  "app/streams_inception.json": {
+    "mtime": 1798574463.0529995,
+    "seen": 1798655729.4736006,
+    "ast_hash": "b09979fa42837f23da35ef40bb86ac7f",
+    "semantic_hash": ""
+  },
+  "app/streams_series.json": {
+    "mtime": 1798574487.0286665,
+    "seen": 1798655729.4736018,
+    "ast_hash": "39971103a7c679bdeec8f5c1999c0f61",
+    "semantic_hash": ""
+  },
+  "app/strumenti/ffmpeg.ps1": {
+    "mtime": 1798499537.2874207,
+    "seen": 1798655729.4736028,
+    "ast_hash": "6d2a79fc25eb482cb63ef3197527838c",
+    "semantic_hash": ""
+  },
+  "app/test/conversione_test.dart": {
+    "mtime": 1798499345.7587552,
+    "seen": 1798655729.473616,
+    "ast_hash": "6d721b48293c0b0136f3bb02112c5e6c",
+    "semantic_hash": ""
+  },
+  "app/test/scoperta_test.dart": {
+    "mtime": 1798655372.449162,
+    "seen": 1798655729.4736187,
+    "ast_hash": "3dce55f105a44a08f0170f4ece0153e7",
+    "semantic_hash": ""
+  },
+  "crea_vault_obsidian.py": {
+    "mtime": 1798495339.1496248,
+    "seen": 1798655729.4736822,
+    "ast_hash": "e18b92e9a59c24bbecb1b3e7e905a85c",
+    "semantic_hash": ""
+  },
+  "decoded_script.js": {
+    "mtime": 1798581386.2824037,
+    "seen": 1798655729.4736834,
+    "ast_hash": "3244749ebb6f5674e9d927f1deaa229e",
+    "semantic_hash": ""
+  },
+  "extractor_decoded.js": {
+    "mtime": 1798575979.3540273,
+    "seen": 1798655729.4736848,
+    "ast_hash": "3244749ebb6f5674e9d927f1deaa229e",
+    "semantic_hash": ""
+  },
+  "extractor_decoded_gx.js": {
+    "mtime": 1798526918.2027247,
+    "seen": 1798655729.473686,
+    "ast_hash": "3244749ebb6f5674e9d927f1deaa229e",
+    "semantic_hash": ""
+  },
+  "logic_gx.js": {
+    "mtime": 1798526858.5483649,
+    "seen": 1798655729.473695,
+    "ast_hash": "d8cc7fd78b797869831df5cabc2414c6",
+    "semantic_hash": ""
+  },
+  "scratch/api.json": {
+    "mtime": 1798545254.9975266,
+    "seen": 1798655729.473734,
+    "ast_hash": "ed27f2bd9b614c6936d12cd3ae1ff25c",
+    "semantic_hash": ""
+  },
+  "scratch/stream.json": {
+    "mtime": 1798545436.6103735,
+    "seen": 1798655729.4737356,
+    "ast_hash": "0e1fd8d23599bf059afa281c00d1ea03",
+    "semantic_hash": ""
+  },
+  "scratch/test_player_diretti.py": {
+    "mtime": 1798547027.1664855,
+    "seen": 1798655729.473737,
+    "ast_hash": "717d76c6471362f9ea1ed4f5978aa1d8",
+    "semantic_hash": ""
+  },
+  "scratch/test_realtime.py": {
+    "mtime": 1798622989.6236606,
+    "seen": 1798655729.473738,
+    "ast_hash": "2c8962620e44e074ced594437419f42b",
+    "semantic_hash": ""
+  },
+  "test_embed.dart": {
+    "mtime": 1798562268.169142,
+    "seen": 1798655729.473739,
+    "ast_hash": "0a7a6cde321340b949ece26c06d9dfcc",
+    "semantic_hash": ""
+  },
+  "test_extractor.dart": {
+    "mtime": 1798562087.519624,
+    "seen": 1798655729.4737403,
+    "ast_hash": "1c33f7798e859bc087dedfffd08c5089",
+    "semantic_hash": ""
+  },
+  "test_flux.dart": {
+    "mtime": 1798562171.816658,
+    "seen": 1798655729.4737413,
+    "ast_hash": "cd1c01893271bb39ac46f112f345a2c4",
+    "semantic_hash": ""
+  },
+  "test_proxy.dart": {
+    "mtime": 1798561997.3956485,
+    "seen": 1798655729.4737422,
+    "ast_hash": "fafee9cbe8c4c62248d3e7635e18c66a",
+    "semantic_hash": ""
+  },
+  "test_proxy_vps.dart": {
+    "mtime": 1798562335.8532388,
+    "seen": 1798655729.4737437,
+    "ast_hash": "16e40ce70c02b4033d8cbeb83d2f93fd",
+    "semantic_hash": ""
+  },
+  "test_risolvi_completo.dart": {
+    "mtime": 1798562244.8253534,
+    "seen": 1798655729.4737449,
+    "ast_hash": "50b90317591701a6e756fd794c4644e0",
+    "semantic_hash": ""
+  },
+  "test_stream.dart": {
+    "mtime": 1798561834.0540879,
+    "seen": 1798655729.473746,
+    "ast_hash": "4ce07e4f14201ebe0d28ac3eb19533b8",
+    "semantic_hash": ""
+  },
+  "test_stream2.dart": {
+    "mtime": 1798561889.7532935,
+    "seen": 1798655729.4737473,
+    "ast_hash": "2e372a378874b639326447b3bba6f94a",
+    "semantic_hash": ""
+  },
+  "test_vixsrc_completo.dart": {
+    "mtime": 1798562394.6886766,
+    "seen": 1798655729.4737482,
+    "ast_hash": "343e467abeadc22e0d97f26b24130288",
+    "semantic_hash": ""
+  },
+  "app/.smoke/e.html": {
+    "mtime": 1798616594.9122257,
+    "seen": 1798655729.4737492,
+    "ast_hash": "8c10e89facf6c8519ac109db3c1fe021",
+    "semantic_hash": ""
+  },
+  "app/.smoke/e3.html": {
+    "mtime": 1798616441.46843,
+    "seen": 1798655729.4737506,
+    "ast_hash": "cf32fdd0d327a4a4f21de4a6d5cebe93",
+    "semantic_hash": ""
+  },
+  "app/.smoke/gx_page.html": {
+    "mtime": 1798619855.0637424,
+    "seen": 1798655729.4737515,
+    "ast_hash": "d59d7045c95f88a124352e7b498ddf80",
+    "semantic_hash": ""
+  },
+  "app/.smoke/h.txt": {
+    "mtime": 1798616441.462423,
+    "seen": 1798655729.4737527,
+    "ast_hash": "cd2c2be6c4dbca54adc365c84a808b06",
+    "semantic_hash": ""
+  },
+  "app/README.md": {
+    "mtime": 1798499884.6367288,
+    "seen": 1798655729.4737542,
+    "ast_hash": "1b5e2f5efb5687478f0c4594a4df1bb9",
+    "semantic_hash": ""
+  },
+  "app/_extractor.html": {
+    "mtime": 1798573208.9099782,
+    "seen": 1798655729.4737554,
+    "ast_hash": "278d0f810d7d498862fa677f5371bdc1",
+    "semantic_hash": ""
+  },
+  "app/embed_vixsrc.html": {
+    "mtime": 1798574308.807899,
+    "seen": 1798655729.4737568,
+    "ast_hash": "44fc3a2acdf3c41de3039f4847d09890",
+    "semantic_hash": ""
+  },
+  "app/extractor_gx_page.html": {
+    "mtime": 1798584736.905687,
+    "seen": 1798655729.4737577,
+    "ast_hash": "c3aaf72e50d6c6a6dcb6c8265f8005d4",
+    "semantic_hash": ""
+  },
+  "app/extractor_page.html": {
+    "mtime": 1798574725.8557134,
+    "seen": 1798655729.473759,
+    "ast_hash": "588c0155e4688256df7b2b898562a2f9",
+    "semantic_hash": ""
+  },
+  "app/linux/CMakeLists.txt": {
+    "mtime": 1798050275.8527396,
+    "seen": 1798655729.4737606,
+    "ast_hash": "515f2d5cfc5209e986557ff95ce88b66",
+    "semantic_hash": ""
+  },
+  "app/linux/flutter/CMakeLists.txt": {
+    "mtime": 1798050275.8617394,
+    "seen": 1798655729.4737616,
+    "ast_hash": "46690fb8ffaf7d227d8bc4713f31140d",
+    "semantic_hash": ""
+  },
+  "app/linux/runner/CMakeLists.txt": {
+    "mtime": 1798050275.894045,
+    "seen": 1798655729.4737628,
+    "ast_hash": "6d75431dc21756981b53a7494c836311",
+    "semantic_hash": ""
+  },
+  "app/windows/CMakeLists.txt": {
+    "mtime": 1798050275.9479465,
+    "seen": 1798655729.473764,
+    "ast_hash": "5bf9c7cc4c7defd116d3ce2b8d5d9753",
+    "semantic_hash": ""
+  },
+  "app/windows/flutter/CMakeLists.txt": {
+    "mtime": 1798050275.9569466,
+    "seen": 1798655729.473765,
+    "ast_hash": "0c500410e3259a9a053797dc1c28070e",
+    "semantic_hash": ""
+  },
+  "app/windows/runner/CMakeLists.txt": {
+    "mtime": 1798050275.9797242,
+    "seen": 1798655729.4737663,
+    "ast_hash": "9a90ae89af28388dc79d9ebe41019efd",
+    "semantic_hash": ""
+  },
+  "core/README.md": {
+    "mtime": 1798050276.0876093,
+    "seen": 1798655729.4737678,
+    "ast_hash": "7944acde34d1463e8f18267ac9d0fa63",
+    "semantic_hash": ""
+  },
+  "ext_css.html": {
+    "mtime": 1798526824.4119034,
+    "seen": 1798655729.4737687,
+    "ast_hash": "c1eb710a54200639ea29c69cc62730e2",
+    "semantic_hash": ""
+  },
+  "ext_dd.html": {
+    "mtime": 1798526825.443836,
+    "seen": 1798655729.4737697,
+    "ast_hash": "d63e934a6145e1cdb7e8cbcae4d28ca9",
+    "semantic_hash": ""
+  },
+  "ext_gx.html": {
+    "mtime": 1798526824.691281,
+    "seen": 1798655729.473771,
+    "ast_hash": "dbc8bb567cd049cf6f9c507c1986fb94",
+    "semantic_hash": ""
+  },
+  "ext_v12.html": {
+    "mtime": 1798526825.1445465,
+    "seen": 1798655729.4737718,
+    "ast_hash": "2642959f9b00a4b6a24e6e7ef54f054d",
+    "semantic_hash": ""
+  },
+  "gx_page.html": {
+    "mtime": 1798576946.7167327,
+    "seen": 1798655729.473773,
+    "ast_hash": "0f24b6e1e11ef21ca23a208d5852d081",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-add-unit-test/SKILL.md": {
+    "mtime": 1798394783.8001852,
+    "seen": 1798655729.4737747,
+    "ast_hash": "05926de55ae8f2ff869e3051286ae718",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-build-cli-app/SKILL.md": {
+    "mtime": 1798394783.8011851,
+    "seen": 1798655729.4737756,
+    "ast_hash": "926d1fb928bbeb765b627703e4969490",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-build-cli-app/references/aot_sdk_discovery.md": {
+    "mtime": 1798394783.8033514,
+    "seen": 1798655729.4737766,
+    "ast_hash": "23169164a3404f5da04d7a910325c7a6",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-build-cli-app/references/signals_and_terminal.md": {
+    "mtime": 1798394783.8033514,
+    "seen": 1798655729.473778,
+    "ast_hash": "2c647aee95b76969987a44b4b0115563",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-collect-coverage/SKILL.md": {
+    "mtime": 1798394783.804357,
+    "seen": 1798655729.4737787,
+    "ast_hash": "59005b1ee4dd7f0ed534df04224a554c",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-fix-runtime-errors/SKILL.md": {
+    "mtime": 1798394783.8053482,
+    "seen": 1798655729.4737797,
+    "ast_hash": "07fad7ba9101d7dd53b5816322187786",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-generate-test-mocks/SKILL.md": {
+    "mtime": 1798394783.806353,
+    "seen": 1798655729.473781,
+    "ast_hash": "3fa23db9e8bb46dd7cfd211021f58476",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-migrate-to-checks-package/SKILL.md": {
+    "mtime": 1798394783.8073547,
+    "seen": 1798655729.473782,
+    "ast_hash": "64a66b41926ad2c076727af92e13214b",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-resolve-package-conflicts/SKILL.md": {
+    "mtime": 1798394783.8073547,
+    "seen": 1798655729.473783,
+    "ast_hash": "e279368d7a6530be60ab443ab165cbc2",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-run-static-analysis/SKILL.md": {
+    "mtime": 1798394783.8083541,
+    "seen": 1798655729.473784,
+    "ast_hash": "a4dfc4c4e2ecdb84a92599bdd16096e0",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-setup-ffi-assets/SKILL.md": {
+    "mtime": 1798394783.8093526,
+    "seen": 1798655729.4737854,
+    "ast_hash": "0450e6aabfbbb018b32a2e2e81e2296e",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-use-doc-examples/SKILL.md": {
+    "mtime": 1798394783.810353,
+    "seen": 1798655729.473786,
+    "ast_hash": "8be920f876fba67b52a6c5b1be75dad8",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-use-ffigen/SKILL.md": {
+    "mtime": 1798394783.8113525,
+    "seen": 1798655729.4737873,
+    "ast_hash": "da29a6d43f48b3ee2364785ca45cd505",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-use-path-package/SKILL.md": {
+    "mtime": 1798394783.8113525,
+    "seen": 1798655729.4737885,
+    "ast_hash": "9822522e23f216d4b60e19608d876e0e",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-use-pattern-matching/SKILL.md": {
+    "mtime": 1798394783.8133543,
+    "seen": 1798655729.4737895,
+    "ast_hash": "a3849c60ef749a30df566a9c98d31436",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-use-primary-constructors/SKILL.md": {
+    "mtime": 1798394783.8153532,
+    "seen": 1798655729.473791,
+    "ast_hash": "c9c69b023c954768792a437de0ff463a",
+    "semantic_hash": ""
+  },
+  "hermes/skills/dart-write-documentation/SKILL.md": {
+    "mtime": 1798394783.816353,
+    "seen": 1798655729.473792,
+    "ast_hash": "e47dd4d605ea2a559dbad6c9b4ca9287",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-add-integration-test/SKILL.md": {
+    "mtime": 1798394783.8173523,
+    "seen": 1798655729.473793,
+    "ast_hash": "76405f8e92a901657205df52c18a27b2",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-add-widget-preview/SKILL.md": {
+    "mtime": 1798394783.8173523,
+    "seen": 1798655729.4737945,
+    "ast_hash": "6a5d4b477eed2ca0c8e25e945480a960",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-add-widget-test/SKILL.md": {
+    "mtime": 1798394783.8183525,
+    "seen": 1798655729.4737957,
+    "ast_hash": "2ebc5dfee3e4f05449cdc57e7e615b48",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-apply-architecture-best-practices/SKILL.md": {
+    "mtime": 1798394783.8193529,
+    "seen": 1798655729.4737968,
+    "ast_hash": "c475304b95d37c3f58d411ba603e5034",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-build-responsive-layout/SKILL.md": {
+    "mtime": 1798394783.8203533,
+    "seen": 1798655729.4737978,
+    "ast_hash": "0422ac82f8330ddcba5baf783587b0f1",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-fix-layout-issues/SKILL.md": {
+    "mtime": 1798394783.8213532,
+    "seen": 1798655729.473799,
+    "ast_hash": "c7e786747a5dc7cd564798147a5b4a32",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-implement-json-serialization/SKILL.md": {
+    "mtime": 1798394783.822355,
+    "seen": 1798655729.4738002,
+    "ast_hash": "ad23384ac06d048d63ed1833e72dcb9a",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-setup-declarative-routing/SKILL.md": {
+    "mtime": 1798394783.85345,
+    "seen": 1798655729.4738011,
+    "ast_hash": "d138b180c3b2338fc50e76079cb384bb",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-setup-localization/SKILL.md": {
+    "mtime": 1798394783.85445,
+    "seen": 1798655729.4738023,
+    "ast_hash": "cc0dfb2be4e580c037d99ec3fdc5d8dc",
+    "semantic_hash": ""
+  },
+  "hermes/skills/flutter-use-http-package/SKILL.md": {
+    "mtime": 1798394783.8554497,
+    "seen": 1798655729.4738035,
+    "ast_hash": "2bb5410722ba6dc402b33ba4f0cf8ad8",
+    "semantic_hash": ""
+  },
+  "md_embed.html": {
+    "mtime": 1798576584.757326,
+    "seen": 1798655729.4738045,
+    "ast_hash": "ca15b27ceab05ca31bac17aa9d223967",
+    "semantic_hash": ""
+  },
+  "md_m1xdrop.net.html": {
+    "mtime": 1798576502.6428907,
+    "seen": 1798655729.473806,
+    "ast_hash": "825dc10bc0381d633be25312c60edab6",
+    "semantic_hash": ""
+  },
+  "md_page.html": {
+    "mtime": 1798577061.1866903,
+    "seen": 1798655729.4738073,
+    "ast_hash": "db57d73aec68658c1736a96119b769e4",
+    "semantic_hash": ""
+  },
+  "prototipi/player_desktop/README.md": {
+    "mtime": 1798050276.2684803,
+    "seen": 1798655729.4738083,
+    "ast_hash": "454c979c008eae22c37b28077b3aa520",
+    "semantic_hash": ""
+  },
+  "prototipi/player_desktop/linux/CMakeLists.txt": {
+    "mtime": 1798050276.3095062,
+    "seen": 1798655729.4738097,
+    "ast_hash": "e80cfa45423de59aa301d29442071fbe",
+    "semantic_hash": ""
+  },
+  "prototipi/player_desktop/linux/flutter/CMakeLists.txt": {
+    "mtime": 1798050276.3205101,
+    "seen": 1798655729.4738107,
+    "ast_hash": "46690fb8ffaf7d227d8bc4713f31140d",
+    "semantic_hash": ""
+  },
+  "prototipi/player_desktop/linux/runner/CMakeLists.txt": {
+    "mtime": 1798050276.3485062,
+    "seen": 1798655729.4738116,
+    "ast_hash": "6d75431dc21756981b53a7494c836311",
+    "semantic_hash": ""
+  },
+  "prototipi/player_desktop/windows/CMakeLists.txt": {
+    "mtime": 1798050276.3941147,
+    "seen": 1798655729.473813,
+    "ast_hash": "9947ee4b594a58ab4d202462fcb0f20c",
+    "semantic_hash": ""
+  },
+  "prototipi/player_desktop/windows/flutter/CMakeLists.txt": {
+    "mtime": 1798050276.4041145,
+    "seen": 1798655729.4738142,
+    "ast_hash": "0c500410e3259a9a053797dc1c28070e",
+    "semantic_hash": ""
+  },
+  "prototipi/player_desktop/windows/runner/CMakeLists.txt": {
+    "mtime": 1798050276.4276223,
+    "seen": 1798655729.4738152,
+    "ast_hash": "9a90ae89af28388dc79d9ebe41019efd",
+    "semantic_hash": ""
+  },
+  "revisione_claude_code.txt": {
+    "mtime": 1798654056.207278,
+    "seen": 1798655729.4738166,
+    "ast_hash": "f89273c65b4cc4dda50df5b36c4089da",
+    "semantic_hash": ""
+  },
+  "scratch/embed2.html": {
+    "mtime": 1798545255.7185585,
+    "seen": 1798655729.4738176,
+    "ast_hash": "41dfe16f68b86d47eb053d361e4ea166",
+    "semantic_hash": ""
+  },
+  "scratch/extractor_realtime.html": {
+    "mtime": 1798622962.921176,
+    "seen": 1798655729.4738188,
+    "ast_hash": "a7c0b2dcca1ba96fe94cbc8ff88267df",
+    "semantic_hash": ""
+  },
+  "scratch/jar.txt": {
+    "mtime": 1798545255.719559,
+    "seen": 1798655729.4738202,
+    "ast_hash": "fc31b34eb1f36e5ff23be7f4621aa04e",
+    "semantic_hash": ""
+  },
+  "scratch/report_player_diretti.md": {
+    "mtime": 1798547126.4043887,
+    "seen": 1798655729.4738216,
+    "ast_hash": "cf0a30c1bbb7a6157883b6b5f405c731",
+    "semantic_hash": ""
+  },
+  "scratch/urls.txt": {
+    "mtime": 1798545520.5830436,
+    "seen": 1798655729.473823,
+    "ast_hash": "4909ccf56f4053a6b7b2325232e53402",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/HOME.md": {
+    "mtime": 1798495351.6866739,
+    "seen": 1798655729.473824,
+    "ast_hash": "052122d784a6097238f7074d2420dbeb",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/Report del grafo.md": {
+    "mtime": 1798495351.6856742,
+    "seen": 1798655729.4738252,
+    "ast_hash": "eb3d9cc4f47b68f8c68541016b50e397",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/Simboli centrali.md": {
+    "mtime": 1798495351.6826746,
+    "seen": 1798655729.4738264,
+    "ast_hash": "89919a757d3437713aecbc243f6f9568",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/.github/workflows/player-desktop-windows.md": {
+    "mtime": 1798495351.49492,
+    "seen": 1798655729.4738274,
+    "ast_hash": "296553b04388db84211b12539b45b8a7",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/.github/workflows/studio-windows.md": {
+    "mtime": 1798495351.495917,
+    "seen": 1798655729.473829,
+    "ast_hash": "6100848b0ad159ad9c4731dcbff41e0b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/analysis_options.md": {
+    "mtime": 1798495351.4969187,
+    "seen": 1798655729.47383,
+    "ast_hash": "117e2806d45ea513d54135d2c151dcf9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/aggiornamenti.md": {
+    "mtime": 1798495351.4979186,
+    "seen": 1798655729.4738312,
+    "ast_hash": "f594530a400eb4b78bb02fa277a0bcfd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/anteprima.md": {
+    "mtime": 1798495351.4979186,
+    "seen": 1798655729.4738321,
+    "ast_hash": "70435f03733fa12f3766f67a7c55af2f",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/cast.md": {
+    "mtime": 1798495351.498917,
+    "seen": 1798655729.4738333,
+    "ast_hash": "88c319fb2ac8cf2c2c148421ff4297f3",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/controllo.md": {
+    "mtime": 1798495351.5004196,
+    "seen": 1798655729.4738345,
+    "ast_hash": "5807f70656d69aec23e9f77244ba506b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/elementi.md": {
+    "mtime": 1798495351.5004196,
+    "seen": 1798655729.4738355,
+    "ast_hash": "0aa9cd6b906fdc0e1f9e67521ca3cf3c",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/estrattore.md": {
+    "mtime": 1798495351.501425,
+    "seen": 1798655729.4738374,
+    "ast_hash": "c1a775e2d6f57ebbe2fd1298dcd35067",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/fonti.md": {
+    "mtime": 1798495351.5024252,
+    "seen": 1798655729.4738388,
+    "ast_hash": "2f0fadc452b088643f5e5147418bbec3",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/main.md": {
+    "mtime": 1798495351.5024252,
+    "seen": 1798655729.4738402,
+    "ast_hash": "d3415ec3be6759c088e7ea1304af3e31",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/motore_video.md": {
+    "mtime": 1798495351.5039306,
+    "seen": 1798655729.4738412,
+    "ast_hash": "c94ddb0b6d1eddc60de849c2dba077e3",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/opzioni.md": {
+    "mtime": 1798495351.5039306,
+    "seen": 1798655729.4738426,
+    "ast_hash": "23e63cdfd253c0312d946d6555c8f077",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/addon.md": {
+    "mtime": 1798495351.5049353,
+    "seen": 1798655729.4738438,
+    "ast_hash": "d417f1cf5605a68b5bd37822fdab47f7",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/benvenuto.md": {
+    "mtime": 1798495351.5059352,
+    "seen": 1798655729.4738448,
+    "ast_hash": "3ac4a313ee57739368c4610e4e7fa90b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/cerca.md": {
+    "mtime": 1798495351.5069363,
+    "seen": 1798655729.4738457,
+    "ast_hash": "6619018f3678cfe0d12cf2f6819bb7ff",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/dettaglio.md": {
+    "mtime": 1798495351.5069363,
+    "seen": 1798655729.4738472,
+    "ast_hash": "50e6521dcaad237c1945a8fe137ef0bc",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/film.md": {
+    "mtime": 1798495351.5079346,
+    "seen": 1798655729.473848,
+    "ast_hash": "84ee8d0b08efc17d4eef18f90ec5b313",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/home.md": {
+    "mtime": 1798495351.5089364,
+    "seen": 1798655729.473849,
+    "ast_hash": "0810816e6aa73cae4f5faaf3829ffbe9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/impostazioni.md": {
+    "mtime": 1798495351.5089364,
+    "seen": 1798655729.47385,
+    "ast_hash": "72b8cf1c7d1ab45e022ee1b715632e29",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/libreria.md": {
+    "mtime": 1798495351.5099368,
+    "seen": 1798655729.4738514,
+    "ast_hash": "7c727f7781e2a4ed1927444497d190ea",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/player.md": {
+    "mtime": 1798495351.5109358,
+    "seen": 1798655729.4738524,
+    "ast_hash": "e7eae890a6d7f6e9dbc21673fe1ab4ac",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/scoperta.md": {
+    "mtime": 1798495351.5119355,
+    "seen": 1798655729.4738543,
+    "ast_hash": "5afc9b4ad628a93b36761f6197dc87e5",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/serie_tv.md": {
+    "mtime": 1798495351.5119355,
+    "seen": 1798655729.4738553,
+    "ast_hash": "62e40a21b4efaa4b357565cf49efc281",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/servizi.md": {
+    "mtime": 1798495351.512935,
+    "seen": 1798655729.4738567,
+    "ast_hash": "c942aa26a3adb29379c4b7e7e351451e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/trasmetti.md": {
+    "mtime": 1798495351.5139353,
+    "seen": 1798655729.4738579,
+    "ast_hash": "3f3f6ec6d6cbc5545457b79434d88fe8",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/tv.md": {
+    "mtime": 1798495351.5139353,
+    "seen": 1798655729.473859,
+    "ast_hash": "08a2b262f38e1a3d411eb038a2115871",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/tv_categoria.md": {
+    "mtime": 1798495351.5149355,
+    "seen": 1798655729.4738603,
+    "ast_hash": "b0d6796b2fe720d1f7c1b1f0f4d2d6ca",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/pagine/vpn.md": {
+    "mtime": 1798495351.5159369,
+    "seen": 1798655729.4738615,
+    "ast_hash": "fb36d6b2e56330eeb3493483c5668858",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/ripetitore.md": {
+    "mtime": 1798495351.5159369,
+    "seen": 1798655729.4738624,
+    "ast_hash": "f2fcb4606b9a9c7c04aecaa3d1947e6e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/src/rust/api.md": {
+    "mtime": 1798495351.5169353,
+    "seen": 1798655729.4738634,
+    "ast_hash": "1a4d415709a97a0c0deed23ffd061a4b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/src/rust/frb_generated.io.md": {
+    "mtime": 1798495351.517935,
+    "seen": 1798655729.4738646,
+    "ast_hash": "23ce09da6a9229d41559ad5812e638f1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/src/rust/frb_generated.md": {
+    "mtime": 1798495351.517935,
+    "seen": 1798655729.4738657,
+    "ast_hash": "347ae4d2237e0c364f70417b0e26f2f4",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/src/rust/frb_generated.web.md": {
+    "mtime": 1798495351.5194395,
+    "seen": 1798655729.473867,
+    "ast_hash": "c434a40ee58751c1a43514a5c8040d68",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/src/rust/modelli.md": {
+    "mtime": 1798495351.5204444,
+    "seen": 1798655729.4738681,
+    "ast_hash": "e7dcef621cc2a301899fa6e7c4a2d9a1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/src/rust/servizi.md": {
+    "mtime": 1798495351.5214443,
+    "seen": 1798655729.473869,
+    "ast_hash": "7d34c92cedc43ac444fd2db0a66a97b1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/src/rust/stremio.md": {
+    "mtime": 1798495351.5214443,
+    "seen": 1798655729.47387,
+    "ast_hash": "ecb662e0c092431bd1d4495ca0981d25",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/src/rust/tv.md": {
+    "mtime": 1798495351.5224442,
+    "seen": 1798655729.4738715,
+    "ast_hash": "38ecd109037511f50075efec569069cf",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/stato.md": {
+    "mtime": 1798495351.5234444,
+    "seen": 1798655729.4738724,
+    "ast_hash": "3da936f1b6449a002aaaa79c16377d75",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/trasmissione.md": {
+    "mtime": 1798495351.5234444,
+    "seen": 1798655729.4738734,
+    "ast_hash": "9dc82b9f075159f1e1e5e0dffee864bd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/lib/vpn.md": {
+    "mtime": 1798495351.5244453,
+    "seen": 1798655729.4738746,
+    "ast_hash": "b0298ced1ae2c04468ea7c49996051e3",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/linux/flutter/generated_plugin_registrant.md": {
+    "mtime": 1798495351.5254445,
+    "seen": 1798655729.473876,
+    "ast_hash": "b1eac027b5ba15c559a20ddd2c822548",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/linux/runner/main.md": {
+    "mtime": 1798495351.5264442,
+    "seen": 1798655729.4738774,
+    "ast_hash": "deb7a323f958ba19cd3eca6a63e6fccb",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/linux/runner/my_application.md": {
+    "mtime": 1798495351.5284443,
+    "seen": 1798655729.4738786,
+    "ast_hash": "4450c4e6318d874b9851406d2b980ddb",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/pubspec.md": {
+    "mtime": 1798495351.5284443,
+    "seen": 1798655729.4738798,
+    "ast_hash": "af55dac27b4d9aacfeb8fc68d4293caa",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/strumenti/prova_installer.md": {
+    "mtime": 1798495351.529445,
+    "seen": 1798655729.4738808,
+    "ast_hash": "65fe8b3a715bf43b0536a6805248e50e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/strumenti/prova_windows.md": {
+    "mtime": 1798495351.530813,
+    "seen": 1798655729.4738822,
+    "ast_hash": "66b2ada75e56e45597939fe35bc7bf00",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/strumenti/vpn.md": {
+    "mtime": 1798495351.530813,
+    "seen": 1798655729.4738834,
+    "ast_hash": "8497316cd8e403915d2f82d871a2e69b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/addon_test.md": {
+    "mtime": 1798495351.5318115,
+    "seen": 1798655729.4738846,
+    "ast_hash": "c77285f5e2dc347919178333fc5cefa5",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/aggiornamenti_test.md": {
+    "mtime": 1798495351.5328114,
+    "seen": 1798655729.4738858,
+    "ast_hash": "a5829bf343dd86a9cc1632c2917d5bfb",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/anteprima_test.md": {
+    "mtime": 1798495351.5338118,
+    "seen": 1798655729.4738867,
+    "ast_hash": "605e36a7b9d4692dbe18fb9527f075cd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/cast_test.md": {
+    "mtime": 1798495351.5338118,
+    "seen": 1798655729.473888,
+    "ast_hash": "4593484e28098b3110e17416f9e3d2d0",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/controllo_test.md": {
+    "mtime": 1798495351.534811,
+    "seen": 1798655729.473889,
+    "ast_hash": "476f32b12c82adf3e1a96657d4acfdfa",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/opzioni_test.md": {
+    "mtime": 1798495351.5358126,
+    "seen": 1798655729.4738903,
+    "ast_hash": "5df6a345d96a20455aacaedc7b7afdf6",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/trasmetti_test.md": {
+    "mtime": 1798495351.5358126,
+    "seen": 1798655729.4738915,
+    "ast_hash": "6933e1f8e856e61c8b949fdcf52341be",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/tv_test.md": {
+    "mtime": 1798495351.5368114,
+    "seen": 1798655729.4738927,
+    "ast_hash": "449d03565508d2ba6c7dda76897a8a4b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/test/vpn_test.md": {
+    "mtime": 1798495351.5378115,
+    "seen": 1798655729.4738936,
+    "ast_hash": "9873df6ba2350cb9e732a0848e288f4b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/windows/flutter/generated_plugin_registrant.md": {
+    "mtime": 1798495351.538811,
+    "seen": 1798655729.4738946,
+    "ast_hash": "f6fb370bceec2430529d04b5be0c31e1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/windows/runner/flutter_window.md": {
+    "mtime": 1798495351.5408127,
+    "seen": 1798655729.473896,
+    "ast_hash": "8e6a472183464071c6c69551ce9c0250",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/windows/runner/main.md": {
+    "mtime": 1798495351.5408127,
+    "seen": 1798655729.473897,
+    "ast_hash": "851809a2d5aed218cd2b6aa9a2a3c6cd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/windows/runner/resource.md": {
+    "mtime": 1798495351.5418108,
+    "seen": 1798655729.473898,
+    "ast_hash": "2c522fa83b24e808a1d77f502c05de16",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/windows/runner/utils.md": {
+    "mtime": 1798495351.5428114,
+    "seen": 1798655729.4738991,
+    "ast_hash": "5a942cd814060f338c0d92527f0ab472",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/windows/runner/video_window.md": {
+    "mtime": 1798495351.544578,
+    "seen": 1798655729.4739003,
+    "ast_hash": "cdd8415bb7140753ba43825a5f094ace",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/app/windows/runner/win32_window.md": {
+    "mtime": 1798495351.5455842,
+    "seen": 1798655729.4739013,
+    "ast_hash": "17eb421381af687315e12be208aba53d",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/Cargo.md": {
+    "mtime": 1798495351.546583,
+    "seen": 1798655729.4739027,
+    "ast_hash": "5ccd985f6aa4530a1b3942bb2b8222f1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/migrazioni/001.md": {
+    "mtime": 1798495351.5475848,
+    "seen": 1798655729.473904,
+    "ast_hash": "8f344df97818e83bd1fa6074435a3a93",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/migrazioni/002.md": {
+    "mtime": 1798495351.5475848,
+    "seen": 1798655729.4739048,
+    "ast_hash": "1b6e4177a318ba3d181583f3246d0b53",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/migrazioni/003.md": {
+    "mtime": 1798495351.5485835,
+    "seen": 1798655729.4739058,
+    "ast_hash": "d7c9ddcd5f2aab96e1392743d991d556",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/migrazioni/004.md": {
+    "mtime": 1798495351.5485835,
+    "seen": 1798655729.4739072,
+    "ast_hash": "ca52811d5d22dee911e5c1683bcdbb7f",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/migrazioni/005.md": {
+    "mtime": 1798495351.5495842,
+    "seen": 1798655729.4739082,
+    "ast_hash": "9a03c3decd0f241f9493449ea7c9b43b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/api.md": {
+    "mtime": 1798495351.550586,
+    "seen": 1798655729.4739096,
+    "ast_hash": "08c485c1bff848130eafa427ecd0499a",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/archivio.md": {
+    "mtime": 1798495351.5515847,
+    "seen": 1798655729.4739106,
+    "ast_hash": "13cdd012a62d6c3dd715de92b49d299a",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/bin/catalogo.md": {
+    "mtime": 1798495351.5515847,
+    "seen": 1798655729.4739118,
+    "ast_hash": "c38d890a508e6958e923163aea16c984",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/catalogo.md": {
+    "mtime": 1798495351.5525837,
+    "seen": 1798655729.4739125,
+    "ast_hash": "38f8726dd75ce0a0f6e5edfbab28b507",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/errore.md": {
+    "mtime": 1798495351.5535834,
+    "seen": 1798655729.473914,
+    "ast_hash": "aaf916de00016044a38f749fd3e4bb8c",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/frb_generated.md": {
+    "mtime": 1798495351.5543277,
+    "seen": 1798655729.4739234,
+    "ast_hash": "7b358554c4a5d562b51fbfa015c9af3a",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/lib.md": {
+    "mtime": 1798495351.5543277,
+    "seen": 1798655729.4739244,
+    "ast_hash": "13e7f6a94e2182a27762fd5fa0fba4e9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/libreria.md": {
+    "mtime": 1798495351.555588,
+    "seen": 1798655729.4739256,
+    "ast_hash": "04071d4510fe56ba64f18194bc650eeb",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/modelli.md": {
+    "mtime": 1798495351.555588,
+    "seen": 1798655729.473927,
+    "ast_hash": "cb33f58e0724ead179b0283519959c06",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/nomi.md": {
+    "mtime": 1798495351.556593,
+    "seen": 1798655729.4739282,
+    "ast_hash": "c260f2fa039ca8e5698d0f8815b54aa3",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/segreti.md": {
+    "mtime": 1798495351.557595,
+    "seen": 1798655729.4739292,
+    "ast_hash": "d228d534530e64d30dffeb2de2ea41ce",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/servizi/mod.md": {
+    "mtime": 1798495351.5585952,
+    "seen": 1798655729.4739306,
+    "ast_hash": "1ceb3429f659a59251c24f35e2e06013",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/servizi/simkl.md": {
+    "mtime": 1798495351.5585952,
+    "seen": 1798655729.4739316,
+    "ast_hash": "ab756cd5f2f0105a086f003aeb556ee7",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/servizi/trakt.md": {
+    "mtime": 1798495351.5595925,
+    "seen": 1798655729.4739325,
+    "ast_hash": "3d8b5c719655cb50fca097be5ff89326",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/sincronia.md": {
+    "mtime": 1798495351.5605917,
+    "seen": 1798655729.473934,
+    "ast_hash": "8834898ad8577abd1c7546cc43fe72d8",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/stremio/mod.md": {
+    "mtime": 1798495351.561593,
+    "seen": 1798655729.473935,
+    "ast_hash": "bb1b9a1d7378a8615a7ee3404f431510",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/tmdb.md": {
+    "mtime": 1798495351.562594,
+    "seen": 1798655729.473936,
+    "ast_hash": "fa4e2a397077c0765ddabd5a97a57daf",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/tv/guida.md": {
+    "mtime": 1798495351.562594,
+    "seen": 1798655729.4739375,
+    "ast_hash": "ad2c3f9040ff7da954c48f419bc8745c",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/tv/m3u.md": {
+    "mtime": 1798495351.5635934,
+    "seen": 1798655729.4739385,
+    "ast_hash": "2943608741416097fe8364cee3fc6c72",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/src/tv/mod.md": {
+    "mtime": 1798495351.5645928,
+    "seen": 1798655729.4739397,
+    "ast_hash": "e97fe8f8d90ef732d15d339c70c61580",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/tests/catalogo.md": {
+    "mtime": 1798495351.5655925,
+    "seen": 1798655729.4739408,
+    "ast_hash": "43bd044f1c462d505c1d70bc66a3d0e1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/tests/libreria.md": {
+    "mtime": 1798495351.5655925,
+    "seen": 1798655729.473942,
+    "ast_hash": "fb54144d092a63420da7e54ed242f770",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/tests/servizi.md": {
+    "mtime": 1798495351.5665925,
+    "seen": 1798655729.4739428,
+    "ast_hash": "a9b9b95bc8e830a27a5c6a78b2325a32",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/tests/stremio.md": {
+    "mtime": 1798495351.5675962,
+    "seen": 1798655729.4739437,
+    "ast_hash": "9decaa02ffb66cc37ee72909243e19b9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/core/tests/tv.md": {
+    "mtime": 1798495351.5675962,
+    "seen": 1798655729.4739451,
+    "ast_hash": "a0b4b350152e7054e2abeea220ac22df",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/hermes/skills/dart-build-cli-app/examples/multi_command_runner.md": {
+    "mtime": 1798495351.568593,
+    "seen": 1798655729.473946,
+    "ast_hash": "d40e84cb747e7142a255c79ab3d1e75b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/hermes/skills/dart-build-cli-app/examples/single_command_tool.md": {
+    "mtime": 1798495351.5700986,
+    "seen": 1798655729.4739468,
+    "ast_hash": "b734eb3a5d223f6061203d0cf46984dd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/hermes/skills/dart-use-path-package/examples/cross_platform_paths.md": {
+    "mtime": 1798495351.5711064,
+    "seen": 1798655729.4739482,
+    "ast_hash": "3e42889d807194fe3a5ad85ddd578779",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/hermes/skills/dart-use-path-package/examples/file_system_context.md": {
+    "mtime": 1798495351.572105,
+    "seen": 1798655729.4739494,
+    "ast_hash": "22e54c3e01f002473104365cc645468f",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/hermes/skills/dart-use-pattern-matching/examples/json_patterns.md": {
+    "mtime": 1798495351.5736127,
+    "seen": 1798655729.4739504,
+    "ast_hash": "6dd512c582f9adfbbae1487e1866ee98",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/analysis_options.md": {
+    "mtime": 1798495351.574618,
+    "seen": 1798655729.4739516,
+    "ast_hash": "8af2c40dd07189338567da46bee11325",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/lib/main.md": {
+    "mtime": 1798495351.5756195,
+    "seen": 1798655729.4739525,
+    "ast_hash": "b554ac7a5d6940f67942f526e075bb47",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/lib/motore_video.md": {
+    "mtime": 1798495351.5766187,
+    "seen": 1798655729.473954,
+    "ast_hash": "bfabc5215ebf8c15f34e47952ca46937",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/lib/opzioni.md": {
+    "mtime": 1798495351.5766187,
+    "seen": 1798655729.4739552,
+    "ast_hash": "1e9cbf837f6c027c3d62c9cb6bfc57eb",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/linux/flutter/generated_plugin_registrant.md": {
+    "mtime": 1798495351.5786183,
+    "seen": 1798655729.473956,
+    "ast_hash": "64b5169a8f709a214f276a19be9dd02d",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/linux/runner/main.md": {
+    "mtime": 1798495351.5796182,
+    "seen": 1798655729.473957,
+    "ast_hash": "6b9c3c48e6d340839da984e41adee045",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/linux/runner/my_application.md": {
+    "mtime": 1798495351.5811281,
+    "seen": 1798655729.4739583,
+    "ast_hash": "883f2407b9696da9a9384611888ba037",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/pubspec.md": {
+    "mtime": 1798495351.5821276,
+    "seen": 1798655729.4739592,
+    "ast_hash": "3b2c096d9e123c8192bfc1471cf2e0bd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/strumenti/prova_windows.md": {
+    "mtime": 1798495351.5831273,
+    "seen": 1798655729.4739602,
+    "ast_hash": "0f03a2ed2900be4a59b6777066a4fe57",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/test/opzioni_test.md": {
+    "mtime": 1798495351.5831273,
+    "seen": 1798655729.4739618,
+    "ast_hash": "80a34a9b33ba1e37aed67c67f3786eb0",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/windows/flutter/generated_plugin_registrant.md": {
+    "mtime": 1798495351.5851269,
+    "seen": 1798655729.4739628,
+    "ast_hash": "bc7884b457cb2ce924d41fb51dba1d95",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/windows/runner/flutter_window.md": {
+    "mtime": 1798495351.5866313,
+    "seen": 1798655729.4739637,
+    "ast_hash": "9cbd6341e9968a012da1d94f1b5d6cee",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/windows/runner/main.md": {
+    "mtime": 1798495351.5876377,
+    "seen": 1798655729.4739647,
+    "ast_hash": "5e0e62671d6d65a8fb42b73ff8afdebf",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/windows/runner/resource.md": {
+    "mtime": 1798495351.5876377,
+    "seen": 1798655729.4739661,
+    "ast_hash": "8c7c948a58c261914dcec1640e443b11",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/windows/runner/utils.md": {
+    "mtime": 1798495351.58964,
+    "seen": 1798655729.4739673,
+    "ast_hash": "ec8276f67bea59b5453e878fe925ea05",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/windows/runner/video_window.md": {
+    "mtime": 1798495351.5906372,
+    "seen": 1798655729.4739683,
+    "ast_hash": "ac900f12f55571971d6015e2c1814b28",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/codice/prototipi/player_desktop/windows/runner/win32_window.md": {
+    "mtime": 1798495351.5926373,
+    "seen": 1798655729.4739695,
+    "ast_hash": "959b6c169eac1b1a2fedb8a52931576d",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C000 - Community 0.md": {
+    "mtime": 1798495351.5937696,
+    "seen": 1798655729.4739707,
+    "ast_hash": "a6d2c54382dfceff93707d1eac799e3b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C001 - Community 1.md": {
+    "mtime": 1798495351.5952814,
+    "seen": 1798655729.4739716,
+    "ast_hash": "01a11d8c5fd43d36d42c359d2733ca08",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C002 - Community 2.md": {
+    "mtime": 1798495351.5952814,
+    "seen": 1798655729.473973,
+    "ast_hash": "1208d1125cf1da72d18e3fb8f471f52f",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C003 - Community 3.md": {
+    "mtime": 1798495351.5962865,
+    "seen": 1798655729.473974,
+    "ast_hash": "f4620deaa915574207ea9ad30a8274dd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C004 - Community 4.md": {
+    "mtime": 1798495351.5972884,
+    "seen": 1798655729.473975,
+    "ast_hash": "0d94ee309a763964af09e51dec4311d2",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C005 - Community 5.md": {
+    "mtime": 1798495351.5972884,
+    "seen": 1798655729.4739761,
+    "ast_hash": "30b718ea7e4998f3bab4e76dfa19b11c",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C006 - Community 6.md": {
+    "mtime": 1798495351.598288,
+    "seen": 1798655729.473977,
+    "ast_hash": "3e4a3ac320fd86075d767fcd18f4dea6",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C007 - Community 7.md": {
+    "mtime": 1798495351.5992882,
+    "seen": 1798655729.473978,
+    "ast_hash": "baa8f20b08c0d361f162725277b2cfb0",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C008 - Community 8.md": {
+    "mtime": 1798495351.5992882,
+    "seen": 1798655729.4739795,
+    "ast_hash": "113774de04fedd7fb32f42deff8b91bc",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C009 - Community 9.md": {
+    "mtime": 1798495351.6007943,
+    "seen": 1798655729.4739804,
+    "ast_hash": "99c1ba774f17c6c92521c09a81c2d607",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C010 - Community 10.md": {
+    "mtime": 1798495351.6007943,
+    "seen": 1798655729.4739811,
+    "ast_hash": "611321c1a4d52234e6eba41dd4d542d1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C011 - Community 11.md": {
+    "mtime": 1798495351.601802,
+    "seen": 1798655729.473982,
+    "ast_hash": "b465149054d2483bb0139586d2771eb0",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C012 - Community 12.md": {
+    "mtime": 1798495351.6028006,
+    "seen": 1798655729.4739835,
+    "ast_hash": "4e7b54d91e8ef7017b1cfbfad03a6085",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C013 - Community 13.md": {
+    "mtime": 1798495351.6028006,
+    "seen": 1798655729.473985,
+    "ast_hash": "bd3f7c4095af4088961b860d0fd77b9d",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C014 - Community 14.md": {
+    "mtime": 1798495351.6038022,
+    "seen": 1798655729.4739864,
+    "ast_hash": "ad270bc49ff4dad721935994ef162a2b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C015 - Community 15.md": {
+    "mtime": 1798495351.604801,
+    "seen": 1798655729.4739876,
+    "ast_hash": "d59bca88aebf8f4ba12e1680b3eb50d9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C016 - Community 16.md": {
+    "mtime": 1798495351.604801,
+    "seen": 1798655729.473989,
+    "ast_hash": "b840936aae0185886131515dcae64fcc",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C017 - Community 17.md": {
+    "mtime": 1798495351.6063044,
+    "seen": 1798655729.4739904,
+    "ast_hash": "9a74d3d04403dd961f9124c14fd8948d",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C018 - Community 18.md": {
+    "mtime": 1798495351.6063044,
+    "seen": 1798655729.4739914,
+    "ast_hash": "c12f499ea73e9c9121425540fb0c12b8",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C019 - Community 19.md": {
+    "mtime": 1798495351.60731,
+    "seen": 1798655729.4739933,
+    "ast_hash": "f7c384cf17edaf3227b7c3c415b8c493",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C020 - Community 20.md": {
+    "mtime": 1798495351.6083114,
+    "seen": 1798655729.4739947,
+    "ast_hash": "e6b9a041f68fb7f854a832ab89c6d62c",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C021 - Community 21.md": {
+    "mtime": 1798495351.6083114,
+    "seen": 1798655729.4739964,
+    "ast_hash": "c7c82d68a89f6fd9e8e931b078df9069",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C022 - Community 22.md": {
+    "mtime": 1798495351.6093104,
+    "seen": 1798655729.4739974,
+    "ast_hash": "24c480859b152cbe8d830eabd0c8f72e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C023 - Community 23.md": {
+    "mtime": 1798495351.6093104,
+    "seen": 1798655729.4739985,
+    "ast_hash": "2a34b758e6fab9dc6c46824b2b32632e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C024 - Community 24.md": {
+    "mtime": 1798495351.6103106,
+    "seen": 1798655729.4739995,
+    "ast_hash": "d1bda3ba15dc0dd56f0a2e177e4b31c9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C025 - Community 25.md": {
+    "mtime": 1798495351.6103106,
+    "seen": 1798655729.4740007,
+    "ast_hash": "1a72f55c787a95aa3261aac55ab23771",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C026 - Community 26.md": {
+    "mtime": 1798495351.6124597,
+    "seen": 1798655729.4740016,
+    "ast_hash": "1e63f0ae8276bf26bca3d3f0dc9ad4fb",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C027 - Community 27.md": {
+    "mtime": 1798495351.6124597,
+    "seen": 1798655729.4740028,
+    "ast_hash": "0f10f210ff4bcc5680a603c522a176f1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C028 - Community 28.md": {
+    "mtime": 1798495351.6134665,
+    "seen": 1798655729.4740043,
+    "ast_hash": "05dfe51ca2eebcb240e37494ef9fc844",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C029 - Community 29.md": {
+    "mtime": 1798495351.614466,
+    "seen": 1798655729.4740052,
+    "ast_hash": "a7a3e2387f2b5f2ba2da3aeb7fbb999d",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C030 - Community 30.md": {
+    "mtime": 1798495351.614466,
+    "seen": 1798655729.4740064,
+    "ast_hash": "5923f77277aef04da35dd6a15af24863",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C031 - Community 31.md": {
+    "mtime": 1798495351.6154644,
+    "seen": 1798655729.4740076,
+    "ast_hash": "25e6a285f10c92d8cacf85206a36eec4",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C032 - Community 32.md": {
+    "mtime": 1798495351.6154644,
+    "seen": 1798655729.4740086,
+    "ast_hash": "111e538105617036ca7acee02165b4e4",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C033 - Community 33.md": {
+    "mtime": 1798495351.616466,
+    "seen": 1798655729.4740098,
+    "ast_hash": "940be8acb8fd36ad43c1c46c89d7f3cd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C034 - Community 34.md": {
+    "mtime": 1798495351.617464,
+    "seen": 1798655729.474011,
+    "ast_hash": "c37767d6b8aa9b8b10d5f3c4514adb25",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C035 - Community 35.md": {
+    "mtime": 1798495351.617464,
+    "seen": 1798655729.474012,
+    "ast_hash": "3d5824202cb6c5cdce212c40541eb202",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C036 - Community 36.md": {
+    "mtime": 1798495351.6184657,
+    "seen": 1798655729.4740129,
+    "ast_hash": "b75ce1b0f94104883056f5a421bc5ee5",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C037 - Community 37.md": {
+    "mtime": 1798495351.6194646,
+    "seen": 1798655729.4740143,
+    "ast_hash": "d63f6b161eb1f3dd9ca74ac6188fe997",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C038 - Community 38.md": {
+    "mtime": 1798495351.6194646,
+    "seen": 1798655729.4740152,
+    "ast_hash": "e95087bcc0b1167365a26d69440d5811",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C039 - Community 39.md": {
+    "mtime": 1798495351.620969,
+    "seen": 1798655729.4740162,
+    "ast_hash": "be293b9fbed67951e478fe6499ca7d2f",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C040 - Community 40.md": {
+    "mtime": 1798495351.620969,
+    "seen": 1798655729.4740176,
+    "ast_hash": "24d77e9b1ed36c99d465571f26418680",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C041 - Community 41.md": {
+    "mtime": 1798495351.6219747,
+    "seen": 1798655729.4740188,
+    "ast_hash": "cca757e08f89227c5e2d6a1eebe9ca59",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C042 - Community 42.md": {
+    "mtime": 1798495351.6229742,
+    "seen": 1798655729.4740198,
+    "ast_hash": "aefc367a8b8331c0a0506f990ec8304e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C043 - Community 43.md": {
+    "mtime": 1798495351.6229742,
+    "seen": 1798655729.4740212,
+    "ast_hash": "85c0ae86174dc8550a4159e70eae49b2",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C044 - Community 44.md": {
+    "mtime": 1798495351.6239758,
+    "seen": 1798655729.4740224,
+    "ast_hash": "f5039c89048ec20b761c9246985b73fc",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C045 - Community 45.md": {
+    "mtime": 1798495351.6249745,
+    "seen": 1798655729.4740233,
+    "ast_hash": "9d4aa95a9c4be3ae26c3179a726d1e88",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C046 - Community 46.md": {
+    "mtime": 1798495351.6249745,
+    "seen": 1798655729.4740248,
+    "ast_hash": "72b1b31936569f0ba2b32ed54ad6a4d0",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C047 - Community 47.md": {
+    "mtime": 1798495351.6249745,
+    "seen": 1798655729.474026,
+    "ast_hash": "dec7507c8a46d2925668f59541690b44",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C048 - Community 48.md": {
+    "mtime": 1798495351.626466,
+    "seen": 1798655729.474027,
+    "ast_hash": "369b68f831dc066b623a3a50b3fa05df",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C049 - Community 49.md": {
+    "mtime": 1798495351.6274655,
+    "seen": 1798655729.4740283,
+    "ast_hash": "60a6bb6bdd68f0b18b703ca9eb4acddc",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C050 - Community 50.md": {
+    "mtime": 1798495351.6274655,
+    "seen": 1798655729.4740293,
+    "ast_hash": "79234d7d97ca725125d0ac621471081a",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C051 - Community 51.md": {
+    "mtime": 1798495351.6284654,
+    "seen": 1798655729.4740305,
+    "ast_hash": "d7eb72ac602db5166396180ba6399d13",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C052 - Community 52.md": {
+    "mtime": 1798495351.6294658,
+    "seen": 1798655729.4740317,
+    "ast_hash": "ed7363ef4a2d4904ab373cb88e9e12b0",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C053 - Community 53.md": {
+    "mtime": 1798495351.6294658,
+    "seen": 1798655729.4740326,
+    "ast_hash": "b49af3ac376ea5a4887948149e0bc613",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C054 - Community 54.md": {
+    "mtime": 1798495351.6305897,
+    "seen": 1798655729.4740338,
+    "ast_hash": "4844e1f4d71327e22a763fa2918cbef9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C055 - Community 55.md": {
+    "mtime": 1798495351.63159,
+    "seen": 1798655729.474035,
+    "ast_hash": "a80225781f401e4a678afd115fcdfe5e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C056 - Community 56.md": {
+    "mtime": 1798495351.63159,
+    "seen": 1798655729.474036,
+    "ast_hash": "b8516d9b56da9a2752de90aefb5b3cde",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C057 - Community 57.md": {
+    "mtime": 1798495351.6325898,
+    "seen": 1798655729.474037,
+    "ast_hash": "1b96bf6911a7366b0bcec4c48d4a5d84",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C058 - Community 58.md": {
+    "mtime": 1798495351.6335924,
+    "seen": 1798655729.4740384,
+    "ast_hash": "6a6cb869ed91a18e5d9f7f9f697a9fea",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C059 - Community 59.md": {
+    "mtime": 1798495351.6335924,
+    "seen": 1798655729.4740398,
+    "ast_hash": "09b9e18a693414d8821452a57e2635b7",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C060 - Community 60.md": {
+    "mtime": 1798495351.6345904,
+    "seen": 1798655729.4740415,
+    "ast_hash": "9bc061fd2af1b63b65f9af9686d69ba9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C061 - Community 61.md": {
+    "mtime": 1798495351.6355896,
+    "seen": 1798655729.4740427,
+    "ast_hash": "3efca0043a90c5c0ab05a21645118aa6",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C062 - Community 62.md": {
+    "mtime": 1798495351.6355896,
+    "seen": 1798655729.4740436,
+    "ast_hash": "452e981742746ef66a8c758ae0160440",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C063 - Community 63.md": {
+    "mtime": 1798495351.63659,
+    "seen": 1798655729.4740446,
+    "ast_hash": "867fd531c62af085087c652231f01814",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C064 - Community 64.md": {
+    "mtime": 1798495351.6375897,
+    "seen": 1798655729.474046,
+    "ast_hash": "4c734fe9b50c92845377917d763a70b1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C065 - Community 65.md": {
+    "mtime": 1798495351.6375897,
+    "seen": 1798655729.474047,
+    "ast_hash": "ebc399c29654405fb4a61e2448fe82a2",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C066 - Community 66.md": {
+    "mtime": 1798495351.6385896,
+    "seen": 1798655729.474048,
+    "ast_hash": "b168c182e7142e333c785d187447f76b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C067 - Community 67.md": {
+    "mtime": 1798495351.6395893,
+    "seen": 1798655729.4740493,
+    "ast_hash": "232ec7f41796dc764f94269fd7450d65",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C068 - Community 68.md": {
+    "mtime": 1798495351.6405904,
+    "seen": 1798655729.4740503,
+    "ast_hash": "df2e1ee65f46cecf2ff2c2805734ef55",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C069 - Community 69.md": {
+    "mtime": 1798495351.6405904,
+    "seen": 1798655729.4740512,
+    "ast_hash": "d576e18284166e22706fca74fe7e04c3",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C070 - Community 70.md": {
+    "mtime": 1798495351.6415908,
+    "seen": 1798655729.4740524,
+    "ast_hash": "504573e58661791fd619896e2336398b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C071 - Community 71.md": {
+    "mtime": 1798495351.6415908,
+    "seen": 1798655729.4740534,
+    "ast_hash": "8e927b6361935ab8d41eedcfd4d682dd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C072 - Community 72.md": {
+    "mtime": 1798495351.6430953,
+    "seen": 1798655729.4740543,
+    "ast_hash": "6982c0354a62438d1432198db40d6ca7",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C073 - Community 73.md": {
+    "mtime": 1798495351.6430953,
+    "seen": 1798655729.4740558,
+    "ast_hash": "3e11daee5f4585989c96dcc601b3037b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C074 - Community 74.md": {
+    "mtime": 1798495351.6441011,
+    "seen": 1798655729.4740572,
+    "ast_hash": "138a80f4a053ea7c6a13785b07edfcf1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C075 - Community 75.md": {
+    "mtime": 1798495351.6441011,
+    "seen": 1798655729.4740584,
+    "ast_hash": "3e546dc0ba92ca36161e830a67009ab9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C076 - Community 76.md": {
+    "mtime": 1798495351.6456075,
+    "seen": 1798655729.4740598,
+    "ast_hash": "018438f4a4c178e35a7b42bafd723cc0",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C077 - Community 77.md": {
+    "mtime": 1798495351.6456075,
+    "seen": 1798655729.4740608,
+    "ast_hash": "f5ad2428b709c32cf0f9917e9706adfd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C078 - Community 78.md": {
+    "mtime": 1798495351.6466126,
+    "seen": 1798655729.474062,
+    "ast_hash": "17893c74d2745a25475eca848e392969",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C079 - Community 79.md": {
+    "mtime": 1798495351.647613,
+    "seen": 1798655729.4740634,
+    "ast_hash": "3d42fdd1ac124892a1864df1e2b0439f",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C080 - Community 80.md": {
+    "mtime": 1798495351.647613,
+    "seen": 1798655729.4740648,
+    "ast_hash": "74040d4768bb88aaf79b5764a56372a2",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C081 - Community 81.md": {
+    "mtime": 1798495351.6486137,
+    "seen": 1798655729.4740663,
+    "ast_hash": "f0defb2890c3ae6131c5eeb71479caff",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C082 - Community 82.md": {
+    "mtime": 1798495351.6496165,
+    "seen": 1798655729.4740672,
+    "ast_hash": "d7c13ae0a3ec090075cc91043bfe764d",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C083 - Community 83.md": {
+    "mtime": 1798495351.6496165,
+    "seen": 1798655729.4740684,
+    "ast_hash": "2e7d43542b743c9fdaa339546aaca428",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C084 - Community 84.md": {
+    "mtime": 1798495351.6506157,
+    "seen": 1798655729.4740696,
+    "ast_hash": "a3fabf42d82a647480c532c0df8adbf1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C085 - Community 85.md": {
+    "mtime": 1798495351.651615,
+    "seen": 1798655729.4740708,
+    "ast_hash": "57ece0af924e235f31299124af9f0d3e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C086 - Community 86.md": {
+    "mtime": 1798495351.652615,
+    "seen": 1798655729.4740722,
+    "ast_hash": "39d90b9041482c1130d1aa232469a417",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C087 - Community 87.md": {
+    "mtime": 1798495351.653616,
+    "seen": 1798655729.4740734,
+    "ast_hash": "fb6772a75429b707b397364d357f07b2",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C088 - Community 88.md": {
+    "mtime": 1798495351.653616,
+    "seen": 1798655729.4740746,
+    "ast_hash": "6adc127ee5f308dc512e0e9d0e1a869b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C089 - Community 89.md": {
+    "mtime": 1798495351.6546135,
+    "seen": 1798655729.4740756,
+    "ast_hash": "a18f4fb48452dd5a0fc7f160279fd193",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C090 - Community 90.md": {
+    "mtime": 1798495351.6556137,
+    "seen": 1798655729.4740767,
+    "ast_hash": "1b688473e5ce192d36c27cd3535b3626",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C091 - Community 91.md": {
+    "mtime": 1798495351.6556137,
+    "seen": 1798655729.4740777,
+    "ast_hash": "a080c9d1aab91cd690e6f84eed4ad9ce",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C092 - Community 92.md": {
+    "mtime": 1798495351.6566186,
+    "seen": 1798655729.474079,
+    "ast_hash": "c14b45d7858a2bc920081123dbafb86c",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C093 - Community 93.md": {
+    "mtime": 1798495351.6576185,
+    "seen": 1798655729.47408,
+    "ast_hash": "b90a3e81327277016cc61622d171ecaa",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C094 - Community 94.md": {
+    "mtime": 1798495351.6576185,
+    "seen": 1798655729.4740813,
+    "ast_hash": "f6b5ca6e25d2d31135aaceddd4bca884",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C095 - Community 95.md": {
+    "mtime": 1798495351.6586192,
+    "seen": 1798655729.4740825,
+    "ast_hash": "29de8ec407863d55dd9e6106ca8bb4cd",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C096 - Community 96.md": {
+    "mtime": 1798495351.6596193,
+    "seen": 1798655729.4740837,
+    "ast_hash": "9a4d018c151fd2296cb52fe6e1eff2eb",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C097 - Community 97.md": {
+    "mtime": 1798495351.6596193,
+    "seen": 1798655729.4740846,
+    "ast_hash": "a9f93dd7b504f68dcd80cebb72695de2",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C098 - Community 98.md": {
+    "mtime": 1798495351.6606207,
+    "seen": 1798655729.4740858,
+    "ast_hash": "298c2371dbb0c52107a7dfeb47bd90ae",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C099 - Community 99.md": {
+    "mtime": 1798495351.6606207,
+    "seen": 1798655729.474087,
+    "ast_hash": "8aa7d8f8a583c5edee93f8e881316c84",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C100 - Community 100.md": {
+    "mtime": 1798495351.6616185,
+    "seen": 1798655729.4740884,
+    "ast_hash": "7740535d25d7fd436592b2bfb643c2c6",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C101 - Community 101.md": {
+    "mtime": 1798495351.6626194,
+    "seen": 1798655729.4740896,
+    "ast_hash": "379204bd8e59efbf57691ccdfcaaacef",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C102 - Community 102.md": {
+    "mtime": 1798495351.6626194,
+    "seen": 1798655729.4740908,
+    "ast_hash": "90f650c4a88f99ff9f0d035abcdb5ee9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C103 - Community 103.md": {
+    "mtime": 1798495351.6636188,
+    "seen": 1798655729.4740918,
+    "ast_hash": "e32f61b3a126fea123f3a4c228388138",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C104 - Community 104.md": {
+    "mtime": 1798495351.6646187,
+    "seen": 1798655729.4740927,
+    "ast_hash": "c72154905f93e6911994f3b7a65bd4a7",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C105 - Community 105.md": {
+    "mtime": 1798495351.6646187,
+    "seen": 1798655729.4740944,
+    "ast_hash": "cd6567cbcbf91aba446862add2761850",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C106 - Community 106.md": {
+    "mtime": 1798495351.6656191,
+    "seen": 1798655729.4740956,
+    "ast_hash": "ce27c4a348cbd1a0697497d977eec442",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C107 - Community 107.md": {
+    "mtime": 1798495351.6666205,
+    "seen": 1798655729.4740965,
+    "ast_hash": "33007b05b10a64ae89cf678637b241e4",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C108 - Community 108.md": {
+    "mtime": 1798495351.6666205,
+    "seen": 1798655729.474098,
+    "ast_hash": "628c4bfb5e5f5268f5d80141986b8025",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C109 - Community 109.md": {
+    "mtime": 1798495351.6676197,
+    "seen": 1798655729.4740987,
+    "ast_hash": "32c4cc2b33234452392eeb167a7ed892",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C110 - Community 110.md": {
+    "mtime": 1798495351.66862,
+    "seen": 1798655729.4740996,
+    "ast_hash": "a24da4176b8d4601250ca3ad967c1d8b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C111 - Community 111.md": {
+    "mtime": 1798495351.66862,
+    "seen": 1798655729.4741008,
+    "ast_hash": "439c01d7c382aecd7f8ecbbca5d0cd0e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C112 - Community 112.md": {
+    "mtime": 1798495351.6696196,
+    "seen": 1798655729.474102,
+    "ast_hash": "c4d0d0dd794456ef19a104b16245c2fa",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C113 - Community 113.md": {
+    "mtime": 1798495351.6696196,
+    "seen": 1798655729.4741032,
+    "ast_hash": "726bdacfcce98d9174729bfe32c43616",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C114 - Community 114.md": {
+    "mtime": 1798495351.671124,
+    "seen": 1798655729.4741042,
+    "ast_hash": "c5998dfc5c244684dc803cfd1bf39dee",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C115 - Community 115.md": {
+    "mtime": 1798495351.671124,
+    "seen": 1798655729.4741051,
+    "ast_hash": "b604ac9b9097e4d2679477462de0aca2",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C116 - Community 116.md": {
+    "mtime": 1798495351.6721306,
+    "seen": 1798655729.4741063,
+    "ast_hash": "efa11df8f63967e346d1eb4dd0fc2285",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C117 - Community 117.md": {
+    "mtime": 1798495351.6721306,
+    "seen": 1798655729.474107,
+    "ast_hash": "7144617ec7b5db1ac0e70f429edce90e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C118 - Community 118.md": {
+    "mtime": 1798495351.6731296,
+    "seen": 1798655729.4741085,
+    "ast_hash": "7c85e6ae4ba665e1171fbacd351ab52e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C119 - Community 119.md": {
+    "mtime": 1798495351.6741295,
+    "seen": 1798655729.47411,
+    "ast_hash": "e86fe97a7e82ead3adbd823d19c4fad0",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C120 - Community 120.md": {
+    "mtime": 1798495351.6741295,
+    "seen": 1798655729.474111,
+    "ast_hash": "f3c5dc53a4897df10760dd961bc0b4e2",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C121 - Community 121.md": {
+    "mtime": 1798495351.6751573,
+    "seen": 1798655729.474112,
+    "ast_hash": "24c8b5bfe4602666d504d052645e2b58",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C122 - Community 122.md": {
+    "mtime": 1798495351.6751573,
+    "seen": 1798655729.474113,
+    "ast_hash": "4ce0bacdb032ca46cb34955d26bdaa43",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C123 - Community 123.md": {
+    "mtime": 1798495351.67616,
+    "seen": 1798655729.4741144,
+    "ast_hash": "271f964985353aca0a112df9940eaa88",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C124 - Community 124.md": {
+    "mtime": 1798495351.67616,
+    "seen": 1798655729.4741154,
+    "ast_hash": "7fac152c3ab95d62fdb2fcc996e5e49b",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C125 - Community 125.md": {
+    "mtime": 1798495351.6771572,
+    "seen": 1798655729.4741163,
+    "ast_hash": "d5bfd79cd4821744f5a39c09e748b037",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C126 - Community 126.md": {
+    "mtime": 1798495351.6781585,
+    "seen": 1798655729.4741173,
+    "ast_hash": "49f797f8ab86da6a5d94301f58e94daa",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C127 - Community 127.md": {
+    "mtime": 1798495351.6781585,
+    "seen": 1798655729.4741185,
+    "ast_hash": "6a37e975fe3c4d4a5454d319999e78a1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C128 - Community 128.md": {
+    "mtime": 1798495351.6781585,
+    "seen": 1798655729.4741194,
+    "ast_hash": "6a9bc39d833d197aa074bb100454533f",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C129 - Community 129.md": {
+    "mtime": 1798495351.6796627,
+    "seen": 1798655729.4741204,
+    "ast_hash": "b3534a7f09087af04a3dd36df08f594e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C130 - Community 130.md": {
+    "mtime": 1798495351.6806693,
+    "seen": 1798655729.4741216,
+    "ast_hash": "c3eb0fb5556e3b3da46156c3a7e4c31a",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C131 - Community 131.md": {
+    "mtime": 1798495351.6806693,
+    "seen": 1798655729.4741225,
+    "ast_hash": "40eeaa04ae9efdeebda64ecc97e34e0e",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/comunita/C132 - Community 132.md": {
+    "mtime": 1798495351.6816733,
+    "seen": 1798655729.4741235,
+    "ast_hash": "5fecc8be687520d32a433d4c6d1752f9",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/docs/app__README.md": {
+    "mtime": 1798495351.7763295,
+    "seen": 1798655729.4741244,
+    "ast_hash": "a203daf3baf3f90b6b2eb2c27287d968",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/docs/core__README.md": {
+    "mtime": 1798495351.801375,
+    "seen": 1798655729.4741259,
+    "ast_hash": "7944acde34d1463e8f18267ac9d0fa63",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/docs/player_desktop__README.md": {
+    "mtime": 1798495351.8233879,
+    "seen": 1798655729.4741268,
+    "ast_hash": "454c979c008eae22c37b28077b3aa520",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/graph.html": {
+    "mtime": 1798495351.6846735,
+    "seen": 1798655729.4741278,
+    "ast_hash": "89553677547db1555f96197f6d5cb29f",
+    "semantic_hash": ""
+  },
+  "docs/architettura-media-center-locale.pdf": {
+    "mtime": 1798050276.2440965,
+    "seen": 1798655729.4741287,
+    "ast_hash": "f9a5d54a37d461cf9ad184cb6982baf1",
+    "semantic_hash": ""
+  },
+  "vault-obsidian/docs/architettura-media-center-locale.pdf": {
+    "mtime": 1798495351.7532485,
+    "seen": 1798655729.47413,
+    "ast_hash": "f9a5d54a37d461cf9ad184cb6982baf1",
+    "semantic_hash": ""
   }
 }

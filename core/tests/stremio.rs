@@ -380,3 +380,37 @@ async fn gli_errori_non_mostrano_la_chiave() {
         assert!(!e.to_string().contains("segreta"), "{e}");
     }
 }
+
+#[tokio::test]
+async fn piu_extra_stanno_nello_stesso_segmento() {
+    // Il protocollo unisce gli extra con "&": con "/" gli addon rispondono
+    // 404 e dalla seconda pagina di un genere in poi non arriva nulla.
+    let s = server(
+        "/extra/catalog/movie/top/genre=Azione&skip=100.json",
+        r#"{"metas":[{"id":"tt9","name":"Trovato"}]}"#,
+    )
+    .await;
+    let a = Addon::nuovo("finto", "Finto", &format!("{}/extra", s.uri()), &["movie"]);
+    let extra = Some(vec!["genre=Azione".into(), "skip=100".into()]);
+    let voci = canali(&a, "movie", "top", extra).await.unwrap();
+    assert_eq!(voci[0].id, "tt9");
+}
+
+#[tokio::test]
+async fn cataloghi_con_i_generi_dichiarati() {
+    let s = server(
+        "/generi/manifest.json",
+        r#"{"id":"x","catalogs":[
+          {"type":"movie","id":"top","extra":[
+            {"name":"genre","options":["Azione","Science Fiction",null]},{"name":"skip"}]},
+          {"type":"movie","id":"senza","extra":[{"name":"skip"}]},
+          {"type":"movie","id":"nullo","extra":[{"name":"genre","options":null}]}
+        ]}"#,
+    )
+    .await;
+    let a = Addon::nuovo("finto", "Finto", &format!("{}/generi", s.uri()), &["movie"]);
+    let c = cataloghi(&a, "movie").await.unwrap();
+    assert_eq!(c[0].generi, ["Azione", "Science Fiction"]);
+    assert_eq!(c.len(), 3);
+    assert!(c[1].generi.is_empty() && c[2].generi.is_empty());
+}

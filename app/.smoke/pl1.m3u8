@@ -1,0 +1,10 @@
+#EXTM3U
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Italian",DEFAULT=YES,AUTOSELECT=YES,FORCED=NO,LANGUAGE="ita",URI="https://vixsrc.to/playlist/597263?type=audio&rendition=ita&token=WAw-5m_s6mTiSd-KaQ-rqA&expires=1803800441&edge=sc-u6-01"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="English",DEFAULT=NO,AUTOSELECT=NO,FORCED=NO,LANGUAGE="eng",URI="https://vixsrc.to/playlist/597263?type=audio&rendition=eng&token=WAw-5m_s6mTiSd-KaQ-rqA&expires=1803800441&edge=sc-u6-01"
+#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="English (British) [Forced]",DEFAULT=NO,AUTOSELECT=NO,FORCED=NO,LANGUAGE="eng-forced",URI="https://vixsrc.to/playlist/597263?type=subtitle&rendition=eng-forced-3&token=WAw-5m_s6mTiSd-KaQ-rqA&expires=1803800441&edge=sc-u6-01"
+#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="English (British)",DEFAULT=NO,AUTOSELECT=NO,FORCED=NO,LANGUAGE="eng",URI="https://vixsrc.to/playlist/597263?type=subtitle&rendition=eng-4&token=WAw-5m_s6mTiSd-KaQ-rqA&expires=1803800441&edge=sc-u6-01"
+#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="Italian",DEFAULT=NO,AUTOSELECT=NO,FORCED=NO,LANGUAGE="ita",URI="https://vixsrc.to/playlist/597263?type=subtitle&rendition=ita-5&token=WAw-5m_s6mTiSd-KaQ-rqA&expires=1803800441&edge=sc-u6-01"
+#EXT-X-STREAM-INF:BANDWIDTH=1800000,CODECS="avc1.64001f,mp4a.40.2",RESOLUTION=1280x720,AUDIO="audio",SUBTITLES="subs"
+https://vixsrc.to/playlist/597263?type=video&rendition=720p&token=hQ9hDZTYoYpE48nf5kCuNg&expires=1803800441&edge=sc-u6-01
+#EXT-X-STREAM-INF:BANDWIDTH=1080000,CODECS="avc1.64001f,mp4a.40.2",RESOLUTION=854x480,AUDIO="audio",SUBTITLES="subs"
+https://vixsrc.to/playlist/597263?type=video&rendition=480p&token=GhVRYxDlbfSBk-Md3-StQw&expires=1803800441&edge=sc-u6-01

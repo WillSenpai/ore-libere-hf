@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../elementi.dart';
-import '../estrattore.dart' show FlussoEstratto, risolviPagina;
+import '../estrattore.dart' show FlussoEstratto, paginaEstrattore, risolviPagina;
 import '../fonti.dart';
 import '../src/rust/api.dart';
 import '../src/rust/modelli.dart';
@@ -15,7 +15,7 @@ import 'player.dart';
 import 'scoperta.dart';
 
 /// I cataloghi degli addon Stremio per un tipo di titolo.
-class PaginaAddon extends StatefulWidget {
+class PaginaAddon extends StatelessWidget {
   const PaginaAddon({
     super.key,
     required this.tipo,
@@ -29,65 +29,25 @@ class PaginaAddon extends StatefulWidget {
   final String plurale;
 
   @override
-  State<PaginaAddon> createState() => _PaginaAddonState();
-}
-
-class _PaginaAddonState extends State<PaginaAddon> {
-  late Future<List<VoceFonte>> _voci = _leggi();
-
-  /// Il genere scelto dal menu: passa all'addon come extra `genre=`, cosi
-  /// il catalogo risponde con i titoli di quel genere e non solo i primi 100.
-  String _genere = '';
-
-  /// I cataloghi di tutti gli addon, fusi insieme e senza doppioni
-  /// ([vociDiOgniAddon] li scarta a monte). La griglia usa gli stessi
-  /// filtri delle altre pagine: niente selezione di addon o catalogo.
-  Future<List<VoceFonte>> _leggi() =>
-      vociDiOgniAddon(context, widget.tipo, genere: _genere);
-
-  /// Il menu del genere e dentro [GrigliaVoci]: quando cambia, la pagina
-  /// ricarica i cataloghi dagli addon con il nuovo genere.
-  void _cambiaGenere(String genere) {
-    setState(() {
-      _genere = genere;
-      _voci = _leggi();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<List<VoceFonte>>(
-    future: _voci,
-    builder: (context, s) {
-      if (s.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator());
-      }
-      final voci = s.data ?? const <VoceFonte>[];
-      if (s.hasError || voci.isEmpty) {
-        return Messaggio(
-          icona: s.hasError ? Icons.cloud_off : widget.icona,
-          testo: s.hasError
-              ? 'Impossibile leggere i cataloghi.\n${s.error}'
-              : 'Nessun contenuto per ${widget.plurale}.\n'
+  Widget build(BuildContext context) => CustomScrollView(
+    slivers: [
+      GrigliaVoci(
+        tipo: tipo,
+        seVuota: (errore, riprova) => Messaggio(
+          icona: errore != null ? Icons.cloud_off : icona,
+          testo: errore != null
+              ? 'Impossibile leggere i cataloghi.\n$errore'
+              : 'Nessun contenuto per $plurale.\n'
                     'Aggiungi un addon dalle Impostazioni: il suo catalogo '
-                    'comparira qui.',
+                    'comparirà qui.',
           azione: FilledButton.tonalIcon(
-            onPressed: () => setState(() {
-              _voci = _leggi();
-            }),
+            onPressed: riprova,
             icon: const Icon(Icons.refresh),
             label: const Text('Riprova'),
           ),
-        );
-      }
-      return SingleChildScrollView(
-        child: GrigliaVoci(
-          voci: voci,
-          tipo: widget.tipo,
-          righeIniziali: 2,
-          alCambiarGenere: _cambiaGenere,
         ),
-      );
-    },
+      ),
+    ],
   );
 }
 
@@ -228,6 +188,22 @@ Future<void> apriVoceAddon(
   );
 }
 
+/// Toccando una voce della sezione "in corso" della Home (salvata dalla
+/// cronologia) si riapre la scelta dello stream per quel titolo: l'URL
+/// salvato è scaduto, quindi si riscade da capo e la posizione viene
+/// ripresa dal player, che legge la cronologia con la stessa chiave.
+Future<void> apriTitoloAddon(
+  BuildContext context, {
+  required String tipo,
+  required String id,
+  required String titolo,
+}) async {
+  final ambito = Ambito.di(context);
+  final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
+  if (!context.mounted) return;
+  await _guardaVoce(context, addons, tipo, id, titolo);
+}
+
 /// Toccando una voce dei cataloghi degli addon dalle pagine Home, Cerca o
 /// Scoperta si apre la pagina di anteprima del titolo (trama, cast,
 /// episodi, "Guarda") come per il catalogo principale: l'id su TMDB si
@@ -342,12 +318,19 @@ Future<void> _guardaVoce(
   String id,
   String titolo,
 ) async {
-  final scelto = await showDialog<SorgenteStream>(
+  // La finestra di scelta restituisce sia lo stream toccato sia l'elenco
+  // ordinato completo: serve al player per offrire alternative quando
+  // quello scelto non parte.
+  final esito = await showDialog<_EsitoScelta>(
     context: context,
     builder: (_) =>
         _SceltaStream(addons: addons, tipo: tipo, id: id, titolo: titolo),
   );
-  if (scelto == null || !context.mounted) return;
+  if (esito == null || !context.mounted) return;
+  final scelto = esito.scelto;
+  final alternative = esito.tutti
+      .where((s) => !identico(s, scelto))
+      .toList();
   // Le pagine estrattore non sono stream: si risolvono in locale e si
   // passa il flusso diretto, come nella pagina degli addon.
   //
@@ -366,6 +349,7 @@ Future<void> _guardaVoce(
       titolo,
       intestazioni: fluido.intestazioni,
       chiave: 'addon:$id',
+      alternative: alternative,
     );
     return;
   }
@@ -374,12 +358,14 @@ Future<void> _guardaVoce(
   // behaviorHints.proxyHeaders) viaggiano col flusso: senza di esse il
   // server risponde 403 e il video non si apre.
   if (!context.mounted) return;
-  final indirizzoDaAprire = _web(scelto.url) ? scelto.url : scelto.externalUrl;
+  var indirizzoDaAprire = _web(scelto.url) ? scelto.url : scelto.externalUrl;
 
   // Una pagina estrattore è HTML, non un file video: se la risoluzione non è
   // riuscita non si può passare all'mpv, che risponderebbe "Failed to recognize
   // file format". Meglio dirlo chiaro.
-  if (paginaEstrattore(indirizzoDaAprire)) {
+  // Se è ancora una pagina estrattore, la risoluzione è già fallita sopra:
+  // non ha senso passarla all'mpv che risponderebbe "Failed to recognize file format".
+  if (indirizzoDaAprire == null || paginaEstrattore(indirizzoDaAprire)) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -394,21 +380,20 @@ Future<void> _guardaVoce(
     return;
   }
 
-  if (indirizzoDaAprire != null) {
-    // 🔧 FIX: Usa le intestazioni dell'addon se presenti.
-    final intestazioniFinali = <String, String>{
-      ...?fluido?.intestazioni,
-      ...?scelto.intestazioni,
-    };
+  // 🔧 FIX: Usa le intestazioni dell'addon se presenti.
+  final intestazioniFinali = <String, String>{
+    ...?fluido?.intestazioni,
+    ...?scelto.intestazioni,
+  };
 
-    await guardaIndirizzo(
-      context,
-      indirizzoDaAprire,
-      titolo,
-      intestazioni: intestazioniFinali.isEmpty ? null : intestazioniFinali,
-      chiave: 'addon:$id',
-    );
-  }
+  await guardaIndirizzo(
+    context,
+    indirizzoDaAprire,
+    titolo,
+    intestazioni: intestazioniFinali.isEmpty ? null : intestazioniFinali,
+    chiave: 'addon:$id',
+    alternative: alternative,
+  );
 }
 
 /// Gli indirizzi li decide l'addon: mai file locali o altri programmi.
@@ -425,8 +410,14 @@ bool _web(String? indirizzo) {
 Future<FlussoEstratto?> _risolvi(String? url) async {
   if (url == null) return null;
   try {
-    return await risolviPagina(url).timeout(const Duration(seconds: 25));
-  } catch (_) {
+    final risultato = await risolviPagina(url).timeout(const Duration(seconds: 25));
+    if (risultato == null) {
+      print('[DEBUG] risolviPagina ha restituito null per $url');
+    }
+    return risultato;
+  } catch (e, st) {
+    print('[DEBUG] errore in risolviPagina per $url: $e');
+    print(st.toString().split('\n').take(5).join('\n'));
     return null;
   }
 }
@@ -491,6 +482,24 @@ class _FinestraState<T> extends State<_Finestra<T>> {
 bool _toastflix(SorgenteStream s) =>
     '${s.addon} ${s.nome ?? ''}'.toLowerCase().contains('toastflix');
 
+/// Risultato della scelta dello stream: la voce toccata e l'elenco completo
+/// (già ordinato), così il player può offrire alternative se quello scelto
+/// non parte.
+class _EsitoScelta {
+  const _EsitoScelta({required this.scelto, required this.tutti});
+  final SorgenteStream scelto;
+  final List<SorgenteStream> tutti;
+}
+
+/// Due voci sono la stessa se puntano allo stesso indirizzo o allo stesso
+/// file torrent.
+bool identico(SorgenteStream a, SorgenteStream b) {
+  if (a.infoHash != null || b.infoHash != null) {
+    return a.infoHash == b.infoHash;
+  }
+  return a.url == b.url && a.externalUrl == b.externalUrl;
+}
+
 class _SceltaStream extends StatelessWidget {
   const _SceltaStream({
     required this.addons,
@@ -510,19 +519,11 @@ class _SceltaStream extends StatelessWidget {
       ? 2
       : 3;
 
-  /// Filtra gli stream che non funzionano: 🚀 FHD e 🎯 diretti.
-  static bool _nonFunziona(SorgenteStream s) {
-    final nome = s.nome ?? '';
-    return nome.contains('🚀') || nome.contains('🎯');
-  }
-
   @override
   Widget build(BuildContext context) => _Finestra<List<SorgenteStream>>(
     titolo: titolo,
     leggi: () => flussiDaTutti(addons, tipo: tipo, id: id),
-    costruisci: (flussi) {
-      // Gli stream con 🚀 o 🎯 non funzionano, quindi non si mostrano.
-      final filtrati = flussi.where((s) => !_nonFunziona(s)).toList();
+    costruisci: (filtrati) {
       if (filtrati.isEmpty) {
         return const Messaggio(
           icona: Icons.videocam_off_outlined,
@@ -562,7 +563,10 @@ class _SceltaStream extends StatelessWidget {
               3 => const Text('Formato non supportato'),
               _ => null,
             },
-            onTap: () => Navigator.pop(context, s),
+            onTap: () => Navigator.pop(
+              context,
+              _EsitoScelta(scelto: s, tutti: ordinati),
+            ),
           );
         },
       );

@@ -1,0 +1,47 @@
+ecco cosa ho trovato con Claude Code:
+“I filtri non funzionano per più bug che si sommano, quasi tutti nell'app. Non ho ancora modificato nulla. Ho letto il codice e interrogato i tuoi cataloghi (addon locale, RealCatalogs, Cinemeta), ma non ho provato i filtri nell'app aperta.
+
+Perché "Genere" non funziona
+
+1. La scelta si azzera (pagine Film e Serie TV). Quando scegli un genere, PaginaAddon mostra la rotellina e smonta la griglia (addon.dart, FutureBuilder). La griglia riparte da zero e perdi anche anno, piattaforma e ordinamento. La pagina invece ricorda ancora il genere, quindi menu e contenuto non coincidono più.
+2. I nomi dei generi non combaciano (genre.dart). L'app traduce tutto in inglese, ma il tuo addon locale dichiara generi in italiano:
+
+┌────────────────┬────────────────────────────────────────────────────────────────────────┐
+│     Scelta     │                              Cosa succede                              │
+├────────────────┼────────────────────────────────────────────────────────────────────────┤
+│ Fantascienza   │ chiede science-fiction: 0 film da Netflix e Prime                      │
+├────────────────┼────────────────────────────────────────────────────────────────────────┤
+│ biografia      │ non viene tradotta: 0 risultati ovunque                                │
+├────────────────┼────────────────────────────────────────────────────────────────────────┤
+│ azione (serie) │ arrivano 100 titoli da Netflix, ma sono Action & Adventure e il filtro │
+│                │  locale li scarta tutti                                                │
+├────────────────┼────────────────────────────────────────────────────────────────────────┤
+│ Azione /       │ compaiono entrambe nel menu, perché le maiuscole non sono uniformate   │
+│ azione         │                                                                        │
+└────────────────┴────────────────────────────────────────────────────────────────────────┘
+
+3. Si carica quasi solo la prima pagina (scoperta.dart). Il codice si ferma se riceve meno di 100 voci, ma Cinemeta ne manda circa 50 e l'addon locale spesso 94–99.
+4. Genere e pagina successiva non funzionano insieme (core/src/stremio/mod.rs). Una modifica non ancora committata unisce i parametri con / invece di &. Con / Cinemeta risponde 404 e l'addon locale dà 0 voci; con & ne arrivano 50 e 100.
+5. Home e Cerca usano un solo genere per film e serie. Se lo scegli nei film, si ricaricano anche le serie. Se non arriva nulla, sparisce tutta la sezione, filtri compresi.
+
+Gli altri filtri
+
+- Piattaforma: un titolo presente su più servizi resta solo sul primo. Nella prima pagina, HBO Max scende da 95 a 47 film e Now da 96 a 35.
+- Anno e Valutazione: i dati ci sono quasi sempre, ma risentono dei punti 1 e 3.
+- RealCatalogs: non fornisce generi reali e ignora il filtro, quindi i suoi titoli non potranno comparire per genere.
+
+★ Insight ─────────────────────────────────────
+- I test in scoperta_test.dart non vedono questi bug: containsAll ignora i doppioni, e un test dà per corretta proprio la traduzione science-fiction.
+- Il genere è filtrato due volte, dall'addon e poi dall'app. Basta che i due vocabolari differiscano e il secondo filtro scarta risultati giusti.
+  ─────────────────────────────────────────────────
+
+Come lo correggerei
+
+1. Mantenere la griglia e i filtri visibili durante il ricaricamento.
+2. Ripristinare &.
+3. Uniformare i generi, gestendo anche quelli doppi come Action & Adventure.
+4. Correggere la paginazione, con un limite per non rallentare la Home.
+5. Separare il genere di film e serie.
+6. Conservare tutte le piattaforme di ogni titolo.
+
+Aggiungerei test per ogni punto, senza toccare le altre modifiche in corso. Il punto 2 richiede di ricompilare la parte Rust.” @planner 

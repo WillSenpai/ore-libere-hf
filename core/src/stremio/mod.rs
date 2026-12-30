@@ -113,6 +113,9 @@ pub struct VoceCanale {
 pub struct CatalogoAddon {
     pub id: String,
     pub nome: String,
+    /// I generi che il catalogo accetta in `genre=`, scritti come li vuole
+    /// l'addon. Vuoto se non sa filtrare per genere.
+    pub generi: Vec<String>,
 }
 
 /// Un episodio di una serie: `id` è quello da passare a [`flussi`].
@@ -242,6 +245,8 @@ struct CatalogoRaw {
 
 #[derive(Debug, Clone, serde::Deserialize)]
 struct ExtraRaw {
+    name: Option<String>,
+    options: Option<Vec<Value>>,
     #[serde(default, rename = "isRequired")]
     obbligatorio: bool,
 }
@@ -473,6 +478,12 @@ pub async fn cataloghi(addon: &Addon, tipo: &str) -> Risultato<Vec<CatalogoAddon
         .map(|c| CatalogoAddon {
             nome: pieno(c.name).unwrap_or_else(|| c.id.clone()),
             id: c.id,
+            generi: c
+                .extra
+                .into_iter()
+                .filter(|e| e.name.as_deref() == Some("genre"))
+                .flat_map(|e| leggibili::<String>(e.options))
+                .collect(),
         })
         .collect())
 }
@@ -488,9 +499,10 @@ pub async fn canali(
     let mut url = format!("{}/catalog/{tipo}/{}", addon.base, encode(catalogo));
     if let Some(extras) = extra {
         if !extras.is_empty() {
-            let extra_str = extras.join("&");
+            // Un solo segmento: con "/" fra un extra e l'altro gli addon
+            // non riconoscono l'indirizzo.
             url.push('/');
-            url.push_str(&extra_str);
+            url.push_str(&extras.join("&"));
         }
     }
     url.push_str(".json");

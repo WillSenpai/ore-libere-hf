@@ -1,3 +1,5 @@
+import 'src/rust/stremio.dart';
+
 /// Come mpv disegna il video.
 enum Motore {
   /// In una texture di Flutter: compatibile ovunque.
@@ -16,6 +18,7 @@ class Opzioni {
     this.dopo = const Duration(seconds: 8),
     this.mpv = const {},
     this.intestazioni,
+    this.alternative = const [],
   });
 
   /// Assente se decide l'impostazione dell'utente.
@@ -25,6 +28,9 @@ class Opzioni {
   /// Intestazioni che accompagnano la richiesta di [sorgente]; null per i
   /// file locali e gli stream che non le pretendono.
   final Map<String, String>? intestazioni;
+
+  /// Stream alternativi da offrire se [sorgente] non parte.
+  final List<SorgenteStream> alternative;
 
   /// Se presente, scrive qui le metriche dopo [dopo].
   final String? rapporto;

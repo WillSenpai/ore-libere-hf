@@ -2366,11 +2366,12 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   CatalogoAddon dco_decode_catalogo_addon(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return CatalogoAddon(
       id: dco_decode_String(arr[0]),
       nome: dco_decode_String(arr[1]),
+      generi: dco_decode_list_String(arr[2]),
     );
   }
 
@@ -2987,7 +2988,8 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_id = sse_decode_String(deserializer);
     var var_nome = sse_decode_String(deserializer);
-    return CatalogoAddon(id: var_id, nome: var_nome);
+    var var_generi = sse_decode_list_String(deserializer);
+    return CatalogoAddon(id: var_id, nome: var_nome, generi: var_generi);
   }
 
   @protected
@@ -3794,6 +3796,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.id, serializer);
     sse_encode_String(self.nome, serializer);
+    sse_encode_list_String(self.generi, serializer);
   }
 
   @protected

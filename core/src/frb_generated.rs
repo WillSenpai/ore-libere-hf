@@ -2836,9 +2836,11 @@ impl SseDecode for crate::stremio::CatalogoAddon {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_id = <String>::sse_decode(deserializer);
         let mut var_nome = <String>::sse_decode(deserializer);
+        let mut var_generi = <Vec<String>>::sse_decode(deserializer);
         return crate::stremio::CatalogoAddon {
             id: var_id,
             nome: var_nome,
+            generi: var_generi,
         };
     }
 }
@@ -3708,6 +3710,7 @@ impl flutter_rust_bridge::IntoDart for crate::stremio::CatalogoAddon {
         [
             self.id.into_into_dart().into_dart(),
             self.nome.into_into_dart().into_dart(),
+            self.generi.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4191,6 +4194,7 @@ impl SseEncode for crate::stremio::CatalogoAddon {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.id, serializer);
         <String>::sse_encode(self.nome, serializer);
+        <Vec<String>>::sse_encode(self.generi, serializer);
     }
 }
 

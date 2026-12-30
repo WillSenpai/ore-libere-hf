@@ -45,10 +45,18 @@ class CatalogoAddon {
   final String id;
   final String nome;
 
-  const CatalogoAddon({required this.id, required this.nome});
+  /// I generi che il catalogo accetta in `genre=`, scritti come li vuole
+  /// l'addon. Vuoto se non sa filtrare per genere.
+  final List<String> generi;
+
+  const CatalogoAddon({
+    required this.id,
+    required this.nome,
+    required this.generi,
+  });
 
   @override
-  int get hashCode => id.hashCode ^ nome.hashCode;
+  int get hashCode => id.hashCode ^ nome.hashCode ^ generi.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -56,7 +64,8 @@ class CatalogoAddon {
       other is CatalogoAddon &&
           runtimeType == other.runtimeType &&
           id == other.id &&
-          nome == other.nome;
+          nome == other.nome &&
+          generi == other.generi;
 }
 
 /// Un episodio di una serie: `id` è quello da passare a [`flussi`].

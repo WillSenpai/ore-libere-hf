@@ -33,9 +33,12 @@ bool paginaEstrattore(String? url) {
 /// se la risoluzione fallisce.
 Future<FlussoEstratto?> risolviPagina(String url) async {
   if (!paginaEstrattore(url)) return null;
+  print('[ESTRATTORE] Risolvo: $url');
   try {
     final html = await _scarica(url);
+    print('[ESTRATTORE] HTML scaricato (${html.length} byte)');
     final params = _oggettoa(html, 'EXTRACTOR_PARAMS') ?? <String, dynamic>{};
+    print('[ESTRATTORE] Params estratti: $params');
     // Come getParams(): la query della pagina prevale sul JSON.
     params.addAll(Uri.parse(url).queryParameters);
     final indice = Uri.parse(url).pathSegments.indexOf('extractor');
@@ -59,12 +62,24 @@ Future<FlussoEstratto?> risolviPagina(String url) async {
       default:
         return null;
     }
-  } on Object {
+  } on Object catch (e) {
+    print('[ESTRATTORE] Errore: $e');
     return null;
   }
 }
 
 Future<String> _scarica(String url, {Map<String, String>? intestazioni}) async {
+  return (await _scaricaConCookie(url, intestazioni: intestazioni)).$1;
+}
+
+/// Come [_scarica], ma restituisce anche i `Set-Cookie` della risposta
+/// come unica intestazione `Cookie` pronta all'uso ("nome=valore; altro=..").
+/// Serve ai player che, oltre alla firma nell'URL, pretendono il cookie di
+/// sessione emesso quando si carica la pagina embed.
+Future<(String, String?)> _scaricaConCookie(
+  String url, {
+  Map<String, String>? intestazioni,
+}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   try {
     final req = await client
@@ -78,16 +93,30 @@ Future<String> _scarica(String url, {Map<String, String>? intestazioni}) async {
       intestazioni.forEach((k, v) => req.headers.set(k, v));
     }
     final res = await req.close().timeout(const Duration(seconds: 20));
+    final cookie = _estraiCookie(res.headers);
     if (res.statusCode != 200) {
       throw FormatException('HTTP ${res.statusCode} per $url');
     }
-    return await res
-        .transform(utf8.decoder)
-        .join()
-        .timeout(const Duration(seconds: 20));
+    return (
+      await res.transform(utf8.decoder).join().timeout(
+        const Duration(seconds: 20),
+      ),
+      cookie,
+    );
   } finally {
     client.close(force: true);
   }
+}
+
+/// Unisce i `Set-Cookie` della risposta in un'unica intestazione `Cookie`.
+String? _estraiCookie(HttpHeaders intestazioni) {
+  final nomi = <String>[];
+  for (final valore in intestazioni[HttpHeaders.setCookieHeader] ?? const []) {
+    // "nome=valore; Path=/; HttpOnly" → teniamo solo nome=valore.
+    final primo = valore.split(';').first.trim();
+    if (primo.contains('=')) nomi.add(primo);
+  }
+  return nomi.isEmpty ? null : nomi.join('; ');
 }
 
 /// Estrae l'oggetto JSON assegnato a [marca] (es. `window.EXTRACTOR_PARAMS
@@ -145,10 +174,16 @@ final _canPlayFhd = RegExp(r'window\.canPlayFHD\s*=\s*(true|false)');
 /// dell'addon: API -> embed -> master playlist firmata.
 Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
   final tipo = params['type']?.toString() == 'series' ? 'series' : 'movie';
-  final id = params['id']?.toString() ?? '';
+  // Il provider usa sia 'id' che 'tmdb_id': accept both.
+  final id =
+      params['id']?.toString() ??
+      params['tmdb_id']?.toString() ??
+      params['imdb_id']?.toString() ??
+      '';
   if (id.isEmpty) throw const FormatException('id mancante');
   final season = int.tryParse(params['season']?.toString() ?? '') ?? 0;
   final episode = int.tryParse(params['episode']?.toString() ?? '') ?? 0;
+  print('[VIXSRC] Tipo: $tipo, ID: $id, Season: $season, Episode: $episode');
 
   final apiPath = tipo == 'series'
       ? '/api/tv/$id/$season/$episode?lang=it'
@@ -156,6 +191,7 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
   final pageRef = tipo == 'series'
       ? 'https://vixsrc.to/tv/$id/$season/$episode'
       : 'https://vixsrc.to/movie/$id';
+  print('[VIXSRC] API path: $apiPath');
 
   final api = jsonDecode(
     await _scarica(
@@ -163,6 +199,7 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
       intestazioni: {'Referer': pageRef, 'Origin': 'https://vixsrc.to'},
     ),
   );
+  print('[VIXSRC] API response: $api');
   // L'API del provider putta `src` in cima all'oggetto (la vecchia forma
   // annidata sotto `data` è ancora accettata per backward compatibility).
   final apiMap = api as Map<String, dynamic>;
@@ -172,13 +209,15 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
   if (src == null || src.isEmpty) {
     throw const FormatException('percorso embed mancante');
   }
+  print('[VIXSRC] src embed: $src');
 
   // 🔧 FIX: Retry logic per l'embed URL (può restituire 410 se il token non è ancora pronto)
   final embedUrl = src.startsWith('http') ? src : 'https://vixsrc.to$src';
   String? embed;
+  String? cookieEmbed;
   for (int attempt = 0; attempt < 3; attempt++) {
     try {
-      embed = await _scarica(
+      final (html, cookie) = await _scaricaConCookie(
         embedUrl,
         intestazioni: const {
           'Referer': 'https://vixsrc.to/',
@@ -186,6 +225,8 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         },
       );
+      embed = html;
+      cookieEmbed = cookie;
       break; // Successo, esci dal loop
     } catch (e) {
       if (attempt == 2) rethrow; // Ultimo tentativo fallito, rilancia
@@ -221,6 +262,9 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
     throw const FormatException("playlist non trovata nell'embed");
   }
 
+  // Remove JSON escape sequences (\/) that appear in some API responses
+  urlV = urlV.replaceAll(r'\/', '/');
+
   final separatore = urlV.contains('?') ? '&' : '?';
   var playlist =
       '$urlV$separatore'
@@ -232,12 +276,42 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
   // leggibile al player.
   playlist = playlist.replaceFirst('?', '.m3u8?');
 
-  return FlussoEstratto(playlist, {
+  final intestazioni = <String, String>{
     'user-agent': _agente,
     'Referer': 'https://vixsrc.to/',
     'Origin': 'https://vixsrc.to',
     'Accept': '*/*',
-  });
+    // Il cookie di sessione emesso dalla pagina embed: la playlist firmata
+    // risponde 403 "forbidden" anche con token e expires validi se manca.
+    if (cookieEmbed != null) 'Cookie': cookieEmbed,
+  };
+
+  // Fallback: la variante FHD (`&h=1`) risponde 403 sui contenuti che non
+  // la offrono (o quando l'edge la rifiuta) anche con token e expires
+  // validi. Invece di passare al player un link morto che non parte, si
+  // verifica che la playlist risponda con un vero #EXTM3U; se la FHD viene
+  // rifiutata si ripiega sulla qualità standard.
+  if (fhd && await _provaPlaylist(playlist, intestazioni) == null) {
+    playlist = playlist.replaceFirst('&h=1', '');
+  }
+
+  return FlussoEstratto(playlist, intestazioni);
+}
+
+/// Verifica che [url] restituisca una playlist HLS valida con le stesse
+/// intestazioni che il player userà. Restituisce il corpo se contiene
+/// `#EXTM3U`, `null` se la richiesta fallisce o la risposta è un errore
+/// (403, pagina di errore, token scaduto…).
+Future<String?> _provaPlaylist(
+  String url,
+  Map<String, String> intestazioni,
+) async {
+  try {
+    final testo = await _scarica(url, intestazioni: intestazioni);
+    return testo.contains('#EXTM3U') ? testo : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -348,35 +422,44 @@ Future<FlussoEstratto?> _gx(Map<String, dynamic> params) async {
   final mdHost = params['md_host']?.toString();
 
   for (final host in _mdHostCandidates(mdHost)) {
-    try {
-      final pageUrl = 'https://$host/d/$mdId.html';
-      final html = await _scarica(pageUrl, intestazioni: {
-        'Referer': 'https://$host/',
-      });
-      // Se il JS è compresso con P.A.C.K.E.R, lo decodifichiamo
-      final unpacked = _unpackPacker(html) ?? html;
-      final streamUrl = _extractMdStream(unpacked);
-      if (streamUrl != null) {
-        return FlussoEstratto(streamUrl, {
-          'user-agent': _agente,
-          'Referer': 'https://$host/',
-          'Origin': 'https://$host',
-        });
+    // Il path reale della pagina embed è /e/<id>; /d/<id>.html serve una
+    // pagina-esca senza il player. Proviamo entrambi per compatibilità.
+    for (final path in ['/e/$mdId', '/d/$mdId.html']) {
+      try {
+        final pageUrl = 'https://$host$path';
+        final (html, cookie) = await _scaricaConCookie(
+          pageUrl,
+          intestazioni: {'Referer': 'https://$host/'},
+        );
+        // Se il JS è compresso con P.A.C.K.E.R, lo decodifichiamo
+        final unpacked = _unpackPacker(html) ?? html;
+        final streamUrl = _extractMdStream(unpacked);
+        if (streamUrl != null) {
+          // MixDrop emette un cookie di sessione con la pagina embed: senza
+          // quello il CDN mxcontent risponde 403 anche con URL firmato.
+          return FlussoEstratto(streamUrl, {
+            'user-agent': _agente,
+            'Referer': 'https://$host/',
+            'Origin': 'https://$host',
+            if (cookie != null) 'Cookie': cookie,
+          });
+        }
+      } catch (_) {
+        continue;
       }
-    } catch (_) {
-      continue;
     }
   }
   // Ultimo tentativo via proxy
   try {
     final proxyUrl =
         '$_vpsProxy?url=${Uri.encodeComponent('https://mixdrop.co/d/$mdId.html')}';
-    final text = await _scarica(proxyUrl);
+    final (text, cookie) = await _scaricaConCookie(proxyUrl);
     final streamUrl = _extractMdStream(text);
     if (streamUrl != null) {
       return FlussoEstratto(streamUrl, {
         'user-agent': _agente,
         'Referer': 'https://mixdrop.co/',
+        if (cookie != null) 'Cookie': cookie,
       });
     }
   } catch (_) {}
@@ -562,7 +645,12 @@ Future<FlussoEstratto?> _cl6(Map<String, dynamic> params) async {
 
 /// Estrattore dd: richiede un token di sessione e usa cookie hardcoded.
 Future<FlussoEstratto?> _dd(Map<String, dynamic> params) async {
-  final id = params['id']?.toString() ?? '';
+  // Accept both 'id' and 'tmdb_id' as the provider may use either.
+  final id =
+      params['id']?.toString() ??
+      params['tmdb_id']?.toString() ??
+      params['imdb_id']?.toString() ??
+      '';
   if (id.isEmpty) return null;
   final tipo = params['type']?.toString() == 'series' ? 'series' : 'movie';
 
