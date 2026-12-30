@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../elementi.dart';
-import '../estrattore.dart' show FlussoEstratto, paginaEstrattore, risolviPagina;
+import '../flusso_rete.dart';
 import '../fonti.dart';
 import '../src/rust/api.dart';
 import '../src/rust/modelli.dart';
@@ -331,66 +331,27 @@ Future<void> _guardaVoce(
   final alternative = esito.tutti
       .where((s) => !identico(s, scelto))
       .toList();
-  // Le pagine estrattore non sono stream: si risolvono in locale e si
-  // passa il flusso diretto, come nella pagina degli addon.
-  //
-  // Catena di fallback: risoluzione nativa Dart prima, solo se fallisce
-  // si apre il WebView con l'URL dell'addon.
-  FlussoEstratto? fluido;
-  if (scelto.url != null) {
-    fluido = await _risolvi(scelto.url);
-  }
-  fluido ??= await _risolvi(scelto.externalUrl);
-  if (fluido != null) {
-    if (!context.mounted) return;
-    await guardaIndirizzo(
-      context,
-      fluido.indirizzo,
-      titolo,
-      intestazioni: fluido.intestazioni,
-      chiave: 'addon:$id',
-      alternative: alternative,
+  // Le pagine estrattore si risolvono; gli stream diretti si aprono come sono,
+  // con le intestazioni dichiarate dall'addon: senza, il server risponde 403.
+  final flusso = await risolviSorgente(scelto);
+  if (!context.mounted) return;
+  if (flusso == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Questa sorgente non ha risposto: il file non può essere aperto '
+          'perché l\'estrattore non ha restituito un link valido. '
+          'Prova un\'altra sorgente dall\'elenco.',
+        ),
+      ),
     );
     return;
   }
-  // Se nessun estrattore ha risposto, si tenta di aprire direttamente.
-  // Le intestazioni dichiarate dall'addon (o di riserva dentro
-  // behaviorHints.proxyHeaders) viaggiano col flusso: senza di esse il
-  // server risponde 403 e il video non si apre.
-  if (!context.mounted) return;
-  var indirizzoDaAprire = _web(scelto.url) ? scelto.url : scelto.externalUrl;
-
-  // Una pagina estrattore è HTML, non un file video: se la risoluzione non è
-  // riuscita non si può passare all'mpv, che risponderebbe "Failed to recognize
-  // file format". Meglio dirlo chiaro.
-  // Se è ancora una pagina estrattore, la risoluzione è già fallita sopra:
-  // non ha senso passarla all'mpv che risponderebbe "Failed to recognize file format".
-  if (indirizzoDaAprire == null || paginaEstrattore(indirizzoDaAprire)) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Questa sorgente non ha risposto: il file non può essere aperto '
-            'perché l\'estrattore non ha restituito un link valido. '
-            'Prova un\'altra sorgente dall\'elenco.',
-          ),
-        ),
-      );
-    }
-    return;
-  }
-
-  // 🔧 FIX: Usa le intestazioni dell'addon se presenti.
-  final intestazioniFinali = <String, String>{
-    ...?fluido?.intestazioni,
-    ...?scelto.intestazioni,
-  };
-
   await guardaIndirizzo(
     context,
-    indirizzoDaAprire,
+    flusso.indirizzo,
     titolo,
-    intestazioni: intestazioniFinali.isEmpty ? null : intestazioniFinali,
+    intestazioni: flusso.intestazioni.isEmpty ? null : flusso.intestazioni,
     chiave: 'addon:$id',
     alternative: alternative,
   );
@@ -402,24 +363,6 @@ bool _web(String? indirizzo) {
   return uri != null &&
       (uri.scheme == 'http' || uri.scheme == 'https') &&
       uri.host.isNotEmpty;
-}
-
-/// Tenta la risoluzione nativa di una pagina estrattore con un tetto: se
-/// l'estrattore non risponde si torna al comportamento di prima invece di
-/// lasciare l'app ferma ad aspettare.
-Future<FlussoEstratto?> _risolvi(String? url) async {
-  if (url == null) return null;
-  try {
-    final risultato = await risolviPagina(url).timeout(const Duration(seconds: 25));
-    if (risultato == null) {
-      print('[DEBUG] risolviPagina ha restituito null per $url');
-    }
-    return risultato;
-  } catch (e, st) {
-    print('[DEBUG] errore in risolviPagina per $url: $e');
-    print(st.toString().split('\n').take(5).join('\n'));
-    return null;
-  }
 }
 
 /// Finestra che carica un elenco, con errore e nuovo tentativo.

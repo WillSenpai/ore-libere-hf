@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart' as mkv;
 
+import '../flusso_rete.dart';
 import '../motore_video.dart';
 import '../opzioni.dart';
 import '../proxy_stream.dart';
@@ -169,12 +170,37 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   bool _conVpn = false;
 
   bool get _diretta => widget.canale != null;
+
+  /// Uno stream o un file aperto dal suo indirizzo.
+  bool get _fuoriLibreria => widget.opzioni.sorgente != null;
   final _ascolti = <StreamSubscription<Object?>>[];
   final _tempi = <FrameTiming>[];
   final _avvisi = <String>[];
   Timer? _nascondi;
   Timer? _salva;
   Timer? _controllo;
+  Timer? _muto;
+
+  /// Il video in rete aperto adesso: cambia se si sceglie un'alternativa.
+  late List<String> _indirizzi = indirizziDaProvare(
+    widget.opzioni.sorgente ?? '',
+  );
+  int _indirizzo = 0;
+  late Map<String, String>? _intestazioni = widget.opzioni.intestazioni;
+  late List<SorgenteStream> _alternative = widget.opzioni.alternative
+      .where((s) => _web(s.url) || _web(s.externalUrl))
+      .toList();
+
+  /// Da dove riprendere, anche passando all'indirizzo di riserva.
+  Duration? _da;
+
+  /// Quello che mpv sta aprendo; assente se l'esito è già noto.
+  String? _aperto;
+
+  /// Vero dall'apertura al primo avanzamento di un video in rete.
+  late bool _apertura = _fuoriLibreria;
+  Duration? _prima;
+  File? _manifesto;
   Timer? _annuncio;
   late final AppLifecycleListener _uscita;
 
@@ -248,14 +274,13 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         _mostraControlli();
         return;
       }
-      if (video == null || da != null) {
-        final sorgente = video?.percorso ?? widget.opzioni.sorgente!;
+      if (video == null) {
         // Per gli stream degli addon, recupera la posizione salvata.
-        Duration? daRiprendere = da;
-        if (video == null && widget.chiave != null) {
+        _da = da;
+        if (widget.chiave != null) {
           final pos = _stato.cronologia.posizioneDi(widget.chiave!);
           if (pos != null) {
-            daRiprendere = pos;
+            _da = pos;
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Riprendo da ${_formaPosizione(pos)}')),
@@ -263,27 +288,92 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
             }
           }
         }
-
-        // Il link dell'addon si apre così com'è: se passa da un suo server,
-        // l'indirizzo che contiene da solo viene rifiutato (403).
-        await motore.apri(
-          sorgente,
-          da: daRiprendere,
-          intestazioni: widget.opzioni.intestazioni,
-        );
+        await _apriIndirizzo(motore);
+        if (!mounted || _motore != motore) return;
       } else {
-        await _apriVideo(motore, video);
+        await (da == null
+            ? _apriVideo(motore, video)
+            : motore.apri(video.percorso, da: da));
+        _controllo = Timer(const Duration(seconds: 5), () async {
+          if (await motore.uscitaVideoAttiva() || !mounted) return;
+          await _nonParte('Il video non si apre.');
+        });
       }
-      // Dalla rete il primo fotogramma può tardare.
-      final attesa = Duration(seconds: widget.nome == null ? 5 : 30);
-      _controllo = Timer(attesa, () async {
-        if (await motore.uscitaVideoAttiva() || !mounted) return;
-        await _nonParte('Il video non si apre.');
-      });
       _salva ??= Timer.periodic(const Duration(seconds: 15), (_) => _segna());
       _mostraControlli();
     } catch (e) {
       if (mounted) await _nonParte('$e');
+    }
+  }
+
+  /// Apre l'indirizzo corrente. Si comincia dal link dell'addon così com'è: se
+  /// passa da un suo server, quello che contiene da solo viene rifiutato.
+  Future<void> _apriIndirizzo(MotoreVideo motore) async {
+    _controllo?.cancel();
+    _muto?.cancel();
+    _prima = null;
+    final indirizzo = _indirizzi[_indirizzo];
+    final leggero = await manifestoLeggero(indirizzo, _intestazioni);
+    if (!mounted || _motore != motore) {
+      _elimina(leggero);
+      return;
+    }
+    _elimina(_manifesto);
+    _manifesto = leggero;
+    final aperto = _aperto = leggero?.path ?? indirizzo;
+    await motore.apri(aperto, da: _da, intestazioni: _intestazioni);
+    // Se intanto è fallito ci pensa già qualcun altro.
+    if (!mounted || _motore != motore || _aperto != aperto) return;
+    // Dalla rete il primo fotogramma può tardare, ma un server muto si scopre
+    // prima: mpv da solo lo aspetterebbe per tutto il tempo.
+    if (_web(indirizzo) && leggero == null) {
+      _muto = Timer(const Duration(seconds: 5), () async {
+        bool fermo() => mounted && _apertura && _aperto == aperto;
+        if (!fermo() || await serverRisponde(indirizzo, _intestazioni)) return;
+        if (!fermo() || motore.player.state.duration > Duration.zero) return;
+        if (_indirizzo + 1 < _indirizzi.length) {
+          await _apriRiserva();
+        } else {
+          await _fallito(serverMuto);
+        }
+      });
+    }
+    final attesa = Duration(seconds: _web(indirizzo) ? 30 : 5);
+    _controllo = Timer(attesa, () async {
+      if (await motore.uscitaVideoAttiva()) return;
+      if (!mounted || _motore != motore) return;
+      // Con una durata il video è arrivato: è il motore che non lo disegna.
+      if (!_web(indirizzo) || motore.player.state.duration > Duration.zero) {
+        await _nonParte('Il video non si apre.');
+      } else {
+        await _spiega(motore);
+      }
+    });
+  }
+
+  /// L'indirizzo aperto non funziona: passa alla riserva, una volta sola.
+  Future<void> _apriRiserva() async {
+    final motore = _motore;
+    if (motore == null) return;
+    _aperto = null;
+    _controllo?.cancel();
+    _muto?.cancel();
+    if (_indirizzo + 1 >= _indirizzi.length) return _spiega(motore);
+    _indirizzo++;
+    await _apriIndirizzo(motore);
+  }
+
+  Future<void> _spiega(MotoreVideo motore) async {
+    _aperto = null;
+    final motivo = await motivoDelFallimento(_indirizzi.first, _intestazioni);
+    if (mounted && _motore == motore) await _fallito(motivo);
+  }
+
+  static void _elimina(File? manifesto) {
+    try {
+      manifesto?.parent.deleteSync(recursive: true);
+    } on FileSystemException {
+      // Resta tra i file temporanei, che Windows ripulisce.
     }
   }
 
@@ -317,8 +407,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       });
       return;
     }
-    // Risolvi eventuali URL proxy prima di aprire lo stream.
-    final indirizzoFinale = risolviProxyUrl(c.indirizzo) ?? c.indirizzo;
+    // Prima il link della lista; a ogni nuovo tentativo si alterna con quello
+    // che contiene, se c'è.
+    final indirizzi = indirizziDaProvare(c.indirizzo);
+    final indirizzoFinale = indirizzi[_tentativi % indirizzi.length];
 
     // Combina le intestazioni: quelle specifiche del canale + quelle generali.
     final intestazioni = <String, String>{
@@ -442,6 +534,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       _tentativi = 0;
       _provaVpn = false;
       unawaited(_apriCanale());
+    } else if (_fuoriLibreria && _errore != null) {
+      unawaited(_fallito(_errore!));
     } else {
       _azione((p) => p.playOrPause());
     }
@@ -455,6 +549,18 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         // L'indirizzo di un canale può contenere le credenziali.
         if (!_diretta && widget.nome == null) debugPrint('mpv: $e');
         if (_diretta && e.startsWith('Failed to open')) _riconnetti();
+        final aperto = _aperto;
+        if (_apertura && aperto != null && aperturaFallita(e, aperto)) {
+          unawaited(_apriRiserva());
+        }
+      }),
+      player.stream.position.listen((p) {
+        if (!_apertura || p <= Duration.zero) return;
+        // La prima può essere solo il punto di ripresa: conta che cambi.
+        if ((_prima ??= p) == p) return;
+        setState(() => _apertura = false);
+        // Letto una volta, non serve più.
+        _elimina(_manifesto);
       }),
       player.stream.playing.listen((attivo) {
         if (!attivo) _segna();
@@ -486,90 +592,108 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       return;
     }
 
-    // Se ci sono stream alternativi, offri all'utente di provarne uno.
-    final alternative = widget.opzioni.alternative;
-    if (alternative.isNotEmpty && mounted) {
-      final scelto = await showDialog<SorgenteStream>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Stream non disponibile'),
-          content: Text(
-            '$motivo\n\nVuoi provare uno degli stream alternativi?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('No'),
-            ),
-            TextButton(
-              onPressed: () async {
-                final nuovoSorgente = await showDialog<SorgenteStream>(
-                  context: ctx,
-                  builder: (ctx2) => _SceltaAlternativa(alternative: alternative),
-                );
-                if (nuovoSorgente != null && mounted) {
-                  Navigator.pop(ctx);
-                  await _riprovaCon(nuovoSorgente);
-                }
-              },
-              child: const Text('Sì, prova un altro'),
-            ),
-          ],
-        ),
-      );
-      if (scelto == null) {
-        // L'utente ha rifiutato, mostra l'errore.
-        if (mounted) {
-          setState(() => _errore = [motivo, ..._avvisi.take(4)].join('\n'));
-        }
-      }
+    if (_fuoriLibreria) {
+      await _fallito(motivo);
       return;
     }
-
     setState(() => _errore = [motivo, ..._avvisi.take(4)].join('\n'));
   }
 
-  /// Riprova con uno stream alternativo.
-  Future<void> _riprovaCon(SorgenteStream s) async {
-    await _chiudiMotore();
-    if (!mounted) return;
+  bool _chiede = false;
 
-    // Risolvi la pagina se necessario.
-    String? indirizzo;
-    if (s.url != null) {
-      indirizzo = _web(s.url) ? s.url : s.externalUrl;
-    } else {
-      indirizzo = s.externalUrl;
-    }
-
-    if (indirizzo == null) {
-      if (mounted) {
-        setState(() => _errore = 'Stream alternativo non valido.');
-      }
-      return;
-    }
-
-    // Tenta di aprire il nuovo stream.
-    _controllo = Timer(const Duration(seconds: 15), () async {
-      if (await _motore?.uscitaVideoAttiva() == true || !mounted) return;
-      await _nonParte('Anche questo stream non si apre.');
+  /// Lo stream in rete non va: lo dice e lascia decidere. Da solo non riprova
+  /// mai lo stesso indirizzo.
+  Future<void> _fallito(String motivo) async {
+    if (!mounted || _chiede) return;
+    _controllo?.cancel();
+    _muto?.cancel();
+    _aperto = null;
+    setState(() {
+      _apertura = false;
+      _errore = motivo;
     });
-
-    await _motore?.apri(
-      indirizzo,
-      intestazioni: s.intestazioni,
+    // Altrimenti potrebbe partire più tardi, sotto al messaggio.
+    unawaited(_player?.stop());
+    _chiede = true;
+    final scelta = await showDialog<_DopoErrore>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Stream non disponibile'),
+        content: Text(motivo),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Chiudi'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, _DopoErrore.riprova),
+            child: const Text('Riprova'),
+          ),
+          if (_alternative.isNotEmpty)
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(ctx, _DopoErrore.altro),
+              child: const Text('Prova un altro'),
+            ),
+        ],
+      ),
     );
-    _mostraControlli();
+    _chiede = false;
+    if (!mounted) return;
+    switch (scelta) {
+      case _DopoErrore.riprova:
+        await _riapri();
+      case _DopoErrore.altro:
+        final s = await showDialog<SorgenteStream>(
+          context: context,
+          builder: (_) => _SceltaAlternativa(alternative: _alternative),
+        );
+        if (s != null && mounted) await _riprovaCon(s);
+      case null:
+    }
   }
 
-  bool _web(String? indirizzo) {
-    if (indirizzo == null) return false;
-    final l = indirizzo.toLowerCase();
+  /// Ricomincia dal primo indirizzo con un motore nuovo.
+  Future<void> _riapri() async {
+    setState(() {
+      _errore = null;
+      _apertura = true;
+      _indirizzo = 0;
+    });
+    _avvisi.clear();
+    await _chiudiMotore();
+    await _avvia();
+  }
+
+  /// Passa a uno stream alternativo.
+  Future<void> _riprovaCon(SorgenteStream s) async {
+    setState(() {
+      _errore = null;
+      _apertura = true;
+      _alternative = [
+        for (final a in _alternative)
+          if (!identical(a, s)) a,
+      ];
+    });
+    final flusso = await risolviSorgente(s);
+    if (!mounted) return;
+    if (flusso == null) {
+      await _fallito('Questa sorgente non ha risposto.');
+      return;
+    }
+    _indirizzi = indirizziDaProvare(flusso.indirizzo);
+    _intestazioni = flusso.intestazioni;
+    await _riapri();
+  }
+
+  static bool _web(String? indirizzo) {
+    final l = indirizzo?.toLowerCase() ?? '';
     return l.startsWith('http://') || l.startsWith('https://');
   }
 
   Future<void> _chiudiMotore() async {
     _controllo?.cancel();
+    _muto?.cancel();
     for (final a in _ascolti) {
       unawaited(a.cancel());
     }
@@ -577,7 +701,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     final motore = _motore;
     _motore = null;
     if (mounted) setState(() {});
+    final manifesto = _manifesto;
+    _manifesto = null;
     await motore?.chiudi();
+    _elimina(manifesto);
   }
 
   /// Conserva il punto di visione.
@@ -793,10 +920,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       } else {
         // Stream di un addon: la TV lo prende dal PC, con le sue intestazioni.
         cosa = Contenuto.indirizzo(
-          widget.opzioni.sorgente!,
+          _indirizzi[_indirizzo],
           _nome,
           da: player.state.position,
-          intestazioni: widget.opzioni.intestazioni,
+          intestazioni: _intestazioni,
         );
       }
       await _stato.trasmissione.avvia(dove, cosa);
@@ -895,6 +1022,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _salva?.cancel();
     _misura?.cancel();
     _controllo?.cancel();
+    _muto?.cancel();
     for (final a in _ascolti) {
       unawaited(a.cancel());
     }
@@ -903,7 +1031,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
           ? MotoreVideo.chiudiRiquadro(nascondi: true)
           : MotoreVideo.impostaSchermoIntero(false),
     );
-    unawaited(_motore?.chiudi());
+    final manifesto = _manifesto;
+    unawaited(_motore?.chiudi().whenComplete(() => _elimina(manifesto)));
     super.dispose();
   }
 
@@ -983,7 +1112,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
                   ),
                 if (_pannello && !_riquadro)
                   _PannelloMetriche(metriche: _metriche),
-                if (_diretta && _connessione && _errore == null)
+                if ((_diretta ? _connessione : _apertura) && _errore == null)
                   const Center(child: CircularProgressIndicator()),
                 if (_errore != null)
                   Center(
@@ -1455,6 +1584,8 @@ class _PannelloMetriche extends StatelessWidget {
 }
 
 /// Dialog per scegliere uno stream alternativo quando quello originale non funziona.
+enum _DopoErrore { riprova, altro }
+
 class _SceltaAlternativa extends StatelessWidget {
   const _SceltaAlternativa({required this.alternative});
 

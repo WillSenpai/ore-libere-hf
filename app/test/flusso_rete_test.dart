@@ -1,0 +1,141 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:studio/flusso_rete.dart';
+import 'package:studio/src/rust/stremio.dart';
+
+String _manifesto(List<String> lingue) => [
+  '#EXTM3U',
+  for (final l in lingue)
+    '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="$l",LANGUAGE="$l",URI="s/$l.m3u8"',
+  '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="It",LANGUAGE="it",URI="a/it.m3u8"',
+  '#EXT-X-STREAM-INF:BANDWIDTH=1,AUDIO="a",SUBTITLES="subs",CODECS="avc1"',
+  'v/1080.m3u8',
+].join('\n');
+
+void main() {
+  final base = Uri.parse('https://p.it/x/manifest.m3u8?k=1');
+  const molte = ['nb', 'tr', 'zh', 'sv', 'es', 'ru'];
+
+  group('manifesto', () {
+    test('tiene italiano e inglese, con indirizzi completi', () {
+      final m = alleggerisciManifesto(_manifesto([...molte, 'it', 'en']), base)!;
+      expect('TYPE=SUBTITLES'.allMatches(m), hasLength(2));
+      expect(m, contains('URI="https://p.it/x/s/it.m3u8"'));
+      expect(m, contains('URI="https://p.it/x/a/it.m3u8"'));
+      expect(m, contains('\nhttps://p.it/x/v/1080.m3u8'));
+      expect(m, contains('SUBTITLES="subs"'));
+    });
+
+    test('senza lingue utili toglie anche il riferimento', () {
+      final m = alleggerisciManifesto(_manifesto(molte), base)!;
+      expect(m, isNot(contains('SUBTITLES')));
+      expect(m, contains('AUDIO="a",CODECS="avc1"'));
+    });
+
+    test('lascia stare quelli già leggeri e le playlist di segmenti', () {
+      expect(alleggerisciManifesto(_manifesto(['it', 'fr']), base), isNull);
+      expect(alleggerisciManifesto('#EXTM3U\n#EXTINF:4,\na.ts', base), isNull);
+      expect(alleggerisciManifesto('<html>', base), isNull);
+    });
+  });
+
+  test("conta solo l'errore dell'indirizzo aperto", () {
+    const u = 'https://p.it/m.m3u8';
+    expect(aperturaFallita('Failed to open $u.', u), isTrue);
+    expect(aperturaFallita('Failed to recognize file format.', u), isTrue);
+    expect(aperturaFallita('Failed to open https://p.it/sub.m3u8.', u), isFalse);
+    expect(aperturaFallita('Failed to open ${u}x.', u), isFalse);
+  });
+
+  group('con un server', () {
+    late HttpServer server;
+    late String indirizzo;
+    late FutureOr<void> Function(HttpRequest) rispondi;
+    setUp(() async {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      indirizzo = 'http://127.0.0.1:${server.port}';
+      server.listen((r) => rispondi(r));
+    });
+    tearDown(() => server.close(force: true));
+
+    test('spiega perché uno stream non si apre', () async {
+      for (final (codice, testo) in [
+        (410, 'scaduto'),
+        (403, 'rifiutato'),
+        (404, 'non trovato'),
+        (502, '502'),
+        (200, 'non si apre'),
+      ]) {
+        rispondi = (r) {
+          expect(r.headers.value('referer'), 'https://r.it/');
+          r.response.statusCode = codice;
+          r.response.close();
+        };
+        expect(
+          await motivoDelFallimento('$indirizzo/v.mp4', {
+            'Referer': 'https://r.it/',
+          }),
+          contains(testo),
+        );
+      }
+    });
+
+    test('un server muto non trattiene oltre il tetto', () async {
+      rispondi = (_) {};
+      final orologio = Stopwatch()..start();
+      expect(
+        await motivoDelFallimento('$indirizzo/v.mp4', null),
+        contains('non risponde'),
+      );
+      expect(orologio.elapsed, lessThan(const Duration(seconds: 4)));
+      expect(await serverRisponde('$indirizzo/v.mp4', null), isFalse);
+      rispondi = (r) {
+        r.response.statusCode = 403;
+        r.response.close();
+      };
+      expect(await serverRisponde('$indirizzo/v.mp4', null), isTrue);
+      rispondi = (_) {};
+      expect(
+        await manifestoLeggero(
+          '$indirizzo/m.m3u8',
+          null,
+          tetto: const Duration(milliseconds: 200),
+        ),
+        isNull,
+      );
+    });
+
+    test('il manifesto alleggerito finisce in un file', () async {
+      rispondi = (r) {
+        r.response.write(_manifesto(molte));
+        r.response.close();
+      };
+      final f = (await manifestoLeggero('$indirizzo/x/m.m3u8?a=1', null))!;
+      addTearDown(() => f.parent.deleteSync(recursive: true));
+      expect(f.readAsStringSync(), contains('$indirizzo/x/v/1080.m3u8'));
+      expect(await manifestoLeggero('$indirizzo/v.mp4', null), isNull);
+    });
+  });
+
+  test('uno stream diretto si usa subito, con le sue intestazioni', () async {
+    final f = await risolviSorgente(
+      const SorgenteStream(
+        addon: 'a',
+        nome: '🎯',
+        url: 'https://h/v.mp4',
+        intestazioni: {'Referer': 'https://r.it/'},
+        notWebReady: true,
+      ),
+    );
+    expect(f!.indirizzo, 'https://h/v.mp4');
+    expect(f.intestazioni, {'Referer': 'https://r.it/'});
+    expect(
+      await risolviSorgente(
+        const SorgenteStream(addon: 'a', infoHash: 'h', notWebReady: false),
+      ),
+      isNull,
+    );
+  });
+}
