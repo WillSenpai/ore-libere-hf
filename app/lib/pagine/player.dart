@@ -313,6 +313,12 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _muto?.cancel();
     _prima = null;
     final indirizzo = _indirizzi[_indirizzo];
+    // Da un addon arrivano solo indirizzi web: un file o una cartella di rete
+    // non si aprono mai, da qualunque strada vengano.
+    if (widget.nome != null && !_web(indirizzo)) {
+      await _fallito('Indirizzo non consentito.');
+      return;
+    }
     final leggero = await manifestoLeggero(indirizzo, _intestazioni);
     if (!mounted || _motore != motore) {
       _elimina(leggero);
@@ -412,19 +418,12 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     final indirizzi = indirizziDaProvare(c.indirizzo);
     final indirizzoFinale = indirizzi[_tentativi % indirizzi.length];
 
-    // Combina le intestazioni: quelle specifiche del canale + quelle generali.
-    final intestazioni = <String, String>{
-      ...?c.intestazioni,
-      if (c.agente != null) 'User-Agent': c.agente!,
-      if (c.provenienza != null) 'Referer': c.provenienza!,
-    };
-
     await _motore?.apriDiretta(
       indirizzoFinale,
       agente: c.agente,
       provenienza: c.provenienza,
       proxy: proxy,
-      opzioni: intestazioni,
+      intestazioni: c.intestazioni,
     );
   }
 
@@ -547,7 +546,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       player.stream.error.listen((e) {
         _avvisi.add(e);
         // L'indirizzo di un canale può contenere le credenziali.
-        if (!_diretta && widget.nome == null) debugPrint('mpv: $e');
+        if (!_diretta && !_web(widget.opzioni.sorgente)) debugPrint('mpv: $e');
         if (_diretta && e.startsWith('Failed to open')) _riconnetti();
         final aperto = _aperto;
         if (_apertura && aperto != null && aperturaFallita(e, aperto)) {

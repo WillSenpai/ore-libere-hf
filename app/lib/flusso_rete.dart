@@ -24,21 +24,28 @@ bool _web(String? indirizzo) {
 /// L'indirizzo da aprire per [s]. Le pagine estrattore si risolvono, con un
 /// tetto di 25 secondi; gli stream diretti si usano subito. Null se non c'è
 /// nulla che il player possa aprire.
-Future<FlussoEstratto?> risolviSorgente(SorgenteStream s) async {
+Future<FlussoEstratto?> risolviSorgente(
+  SorgenteStream s, {
+  Future<FlussoEstratto?> Function(String) estrai = risolviPagina,
+}) async {
   for (final pagina in [s.url, s.externalUrl]) {
     if (!paginaEstrattore(pagina)) continue;
     try {
-      final flusso = await risolviPagina(pagina!)
-          .timeout(const Duration(seconds: 25));
-      if (flusso != null) return flusso;
+      final flusso = await estrai(pagina!).timeout(
+        const Duration(seconds: 25),
+      );
+      // L'indirizzo viene da una pagina esterna: mai file locali o cartelle di
+      // rete, a cui Windows manderebbe le credenziali.
+      if (flusso != null && _web(flusso.indirizzo)) return flusso;
     } catch (e) {
-      debugPrint('[ESTRATTORE] Non risolto: $e');
+      debugPrint('[ESTRATTORE] Non risolto: ${e.runtimeType}');
     }
   }
   final diretto = _web(s.url) ? s.url : s.externalUrl;
   if (!_web(diretto) || paginaEstrattore(diretto)) return null;
-  debugPrint('[ESTRATTORE] Risolvo: $diretto');
-  return FlussoEstratto(diretto!, s.intestazioni ?? const {});
+  // Solo il server: il resto dell'indirizzo può contenere chiavi e token.
+  debugPrint('[ESTRATTORE] Risolvo: ${Uri.parse(diretto!).host}');
+  return FlussoEstratto(diretto, s.intestazioni ?? const {});
 }
 
 /// Vero se [errore] di mpv riguarda proprio [aperto]. Un sottotitolo o un
@@ -64,6 +71,20 @@ String? alleggerisciManifesto(String testo, Uri base) {
   bool utile(String r) {
     final lingua = RegExp('LANGUAGE="([^"]*)"').firstMatch(r)?[1];
     return _lingueUtili.contains(lingua?.toLowerCase().split('-').first);
+  }
+
+  // Il risultato si apre come file locale, dove FFmpeg accetterebbe anche altri
+  // file: se compare un indirizzo non web si lascia il manifesto originale.
+  final indirizzi = [
+    for (final r in righe)
+      if (r.startsWith('#'))
+        for (final m in RegExp('URI="([^"]*)"').allMatches(r)) m[1]!
+      else if (r.trim().isNotEmpty)
+        r.trim(),
+  ];
+  for (final i in indirizzi) {
+    final u = Uri.tryParse(i);
+    if (u == null || !_web('${base.resolveUri(u)}')) return null;
   }
 
   final tenuti = righe.where((r) => sottotitolo(r) && utile(r)).length;

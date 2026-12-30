@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studio/estrattore.dart' show FlussoEstratto;
 import 'package:studio/flusso_rete.dart';
 import 'package:studio/src/rust/stremio.dart';
 
@@ -32,6 +33,29 @@ void main() {
       final m = alleggerisciManifesto(_manifesto(molte), base)!;
       expect(m, isNot(contains('SUBTITLES')));
       expect(m, contains('AUDIO="a",CODECS="avc1"'));
+    });
+
+    test('rifiuta i manifesti con indirizzi non web', () {
+      for (final u in ['file:///C:/x.ts', r'\\\\host\\c\\x.ts', 'smb://h/x']) {
+        final m = _manifesto(molte);
+        expect(
+          alleggerisciManifesto(m.replaceFirst('v/1080.m3u8', u), base),
+          anyOf(isNull, isNot(contains(u))),
+          reason: u,
+        );
+        expect(
+          alleggerisciManifesto(m.replaceFirst('a/it.m3u8', u), base),
+          anyOf(isNull, isNot(contains(u))),
+          reason: u,
+        );
+      }
+      expect(
+        alleggerisciManifesto(
+          _manifesto(molte).replaceFirst('v/1080.m3u8', 'file:///C:/x.ts'),
+          base,
+        ),
+        isNull,
+      );
     });
 
     test('lascia stare quelli già leggeri e le playlist di segmenti', () {
@@ -117,6 +141,27 @@ void main() {
       expect(f.readAsStringSync(), contains('$indirizzo/x/v/1080.m3u8'));
       expect(await manifestoLeggero('$indirizzo/v.mp4', null), isNull);
     });
+  });
+
+  test("dall'estrattore si accettano solo indirizzi web", () async {
+    const s = SorgenteStream(
+      addon: 'a',
+      url: 'https://h/extractor/gx',
+      notWebReady: true,
+    );
+    for (final (u, buono) in [
+      ('https://s.it/v.m3u8', true),
+      ('file:///C:/x.mp4', false),
+      (r'\\host\cartella\x.mp4', false),
+      ('//host/cartella/x.mp4', false),
+      (r'C:\x.mp4', false),
+    ]) {
+      final f = await risolviSorgente(
+        s,
+        estrai: (_) async => FlussoEstratto(u, const {}),
+      );
+      expect(f?.indirizzo, buono ? u : null, reason: u);
+    }
   });
 
   test('uno stream diretto si usa subito, con le sue intestazioni', () async {

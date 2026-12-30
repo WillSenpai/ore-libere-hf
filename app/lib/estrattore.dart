@@ -33,12 +33,12 @@ bool paginaEstrattore(String? url) {
 /// se la risoluzione fallisce.
 Future<FlussoEstratto?> risolviPagina(String url) async {
   if (!paginaEstrattore(url)) return null;
-  print('[ESTRATTORE] Risolvo: $url');
+  // Solo il server: il resto dell'indirizzo può contenere chiavi e token.
+  print('[ESTRATTORE] Risolvo: ${Uri.parse(url).host}');
   try {
     final html = await _scarica(url);
     print('[ESTRATTORE] HTML scaricato (${html.length} byte)');
     final params = _oggettoa(html, 'EXTRACTOR_PARAMS') ?? <String, dynamic>{};
-    print('[ESTRATTORE] Params estratti: $params');
     // Come getParams(): la query della pagina prevale sul JSON.
     params.addAll(Uri.parse(url).queryParameters);
     final indice = Uri.parse(url).pathSegments.indexOf('extractor');
@@ -63,7 +63,8 @@ Future<FlussoEstratto?> risolviPagina(String url) async {
         return null;
     }
   } on Object catch (e) {
-    print('[ESTRATTORE] Errore: $e');
+    final motivo = e is FormatException ? e.message : e.runtimeType;
+    print('[ESTRATTORE] Errore: $motivo');
     return null;
   }
 }
@@ -95,7 +96,9 @@ Future<(String, String?)> _scaricaConCookie(
     final res = await req.close().timeout(const Duration(seconds: 20));
     final cookie = _estraiCookie(res.headers);
     if (res.statusCode != 200) {
-      throw FormatException('HTTP ${res.statusCode} per $url');
+      throw FormatException(
+        'HTTP ${res.statusCode} da ${Uri.parse(url).host}',
+      );
     }
     return (
       await res.transform(utf8.decoder).join().timeout(
@@ -191,7 +194,6 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
   final pageRef = tipo == 'series'
       ? 'https://vixsrc.to/tv/$id/$season/$episode'
       : 'https://vixsrc.to/movie/$id';
-  print('[VIXSRC] API path: $apiPath');
 
   final api = jsonDecode(
     await _scarica(
@@ -199,7 +201,6 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
       intestazioni: {'Referer': pageRef, 'Origin': 'https://vixsrc.to'},
     ),
   );
-  print('[VIXSRC] API response: $api');
   // L'API del provider putta `src` in cima all'oggetto (la vecchia forma
   // annidata sotto `data` è ancora accettata per backward compatibility).
   final apiMap = api as Map<String, dynamic>;
@@ -209,7 +210,6 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
   if (src == null || src.isEmpty) {
     throw const FormatException('percorso embed mancante');
   }
-  print('[VIXSRC] src embed: $src');
 
   // 🔧 FIX: Retry logic per l'embed URL (può restituire 410 se il token non è ancora pronto)
   final embedUrl = src.startsWith('http') ? src : 'https://vixsrc.to$src';

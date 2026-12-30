@@ -85,12 +85,14 @@ class MotoreVideo {
   }
 
   /// Apre un canale dal vivo. [agente] e [provenienza] sono le intestazioni
-  /// che alcuni server pretendono.
+  /// che alcuni server pretendono, [intestazioni] le altre. [opzioni] sono
+  /// proprietà di mpv: mai valori che vengono da una lista o da un addon.
   Future<void> apriDiretta(
     String indirizzo, {
     String? agente,
     String? provenienza,
     String? proxy,
+    Map<String, String>? intestazioni,
     Map<String, String> opzioni = const {},
   }) async {
     indirizzo = indirizzoEffettivo(indirizzo);
@@ -109,7 +111,7 @@ class MotoreVideo {
     ]) {
       await _mpv.setProperty(nome, valore);
     }
-    await player.open(Media(indirizzo));
+    await player.open(Media(indirizzo, httpHeaders: intestazioni));
   }
 
   /// [percento] serve quando la durata del file non è ancora nota.
