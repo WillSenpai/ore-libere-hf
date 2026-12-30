@@ -58,6 +58,16 @@ void main() {
       );
     });
 
+    test('non riscrive ciò che non capisce del tutto', () {
+      final m = _manifesto(molte);
+      for (final strano in [
+        m.replaceFirst('URI="a/it.m3u8"', 'URI=file:///C:/x.m3u8'),
+        m.replaceFirst('v/1080', 'v/\x0010'),
+      ]) {
+        expect(alleggerisciManifesto(strano, base), isNull);
+      }
+    });
+
     test('lascia stare quelli già leggeri e le playlist di segmenti', () {
       expect(alleggerisciManifesto(_manifesto(['it', 'fr']), base), isNull);
       expect(alleggerisciManifesto('#EXTM3U\n#EXTINF:4,\na.ts', base), isNull);

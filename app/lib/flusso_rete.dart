@@ -73,8 +73,17 @@ String? alleggerisciManifesto(String testo, Uri base) {
     return _lingueUtili.contains(lingua?.toLowerCase().split('-').first);
   }
 
-  // Il risultato si apre come file locale, dove FFmpeg accetterebbe anche altri
-  // file: se compare un indirizzo non web si lascia il manifesto originale.
+  // I file li vieta già MotoreVideo. Qui in più non si riscrive ciò che non si
+  // capisce del tutto: caratteri di controllo, URI senza virgolette o non web.
+  if (RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f]').hasMatch(testo) ||
+      righe.any(
+        (r) =>
+            r.startsWith('#') &&
+            RegExp(r'URI\s*=').allMatches(r).length !=
+                RegExp('URI="[^"]*"').allMatches(r).length,
+      )) {
+    return null;
+  }
   final indirizzi = [
     for (final r in righe)
       if (r.startsWith('#'))

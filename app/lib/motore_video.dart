@@ -53,6 +53,16 @@ class MotoreVideo {
   /// Punto di partenza in percentuale per il prossimo file.
   double? _percento;
 
+  /// Decide se FFmpeg può leggere file. media_kit lo permette sempre, ma così
+  /// una playlist in rete aprirebbe file del PC e cartelle di rete, a cui
+  /// Windows manda le credenziali: solo i video della libreria possono.
+  Future<void> _limita({required bool rete}) => _mpv.setProperty(
+    'demuxer-lavf-o',
+    'seg_max_retry=5,strict=experimental,allowed_extensions=ALL,'
+        'protocol_whitelist=[udp,rtp,tcp,tls,data,http,https,crypto'
+        '${rete ? '' : ',file'}]',
+  );
+
   Future<void> prepara() async {
     _mpv.onLoadHooks.add(() async {
       final p = _percento;
@@ -111,20 +121,24 @@ class MotoreVideo {
     ]) {
       await _mpv.setProperty(nome, valore);
     }
+    await _limita(rete: true);
     await player.open(Media(indirizzo, httpHeaders: intestazioni));
   }
 
   /// [percento] serve quando la durata del file non è ancora nota.
   /// [intestazioni] accompagna la richiesta quando lo stream la pretende.
+  /// [rete] dice che il contenuto viene da fuori, anche se [sorgente] è un file.
   Future<void> apri(
     String sorgente, {
     Duration? da,
     double? percento,
     Map<String, String>? intestazioni,
+    bool rete = false,
   }) async {
     _percento = da == null ? percento : null;
     // media_kit risolve i percorsi relativi rispetto alla cartella temporanea.
     final file = File(sorgente);
+    await _limita(rete: rete || !file.existsSync());
     await player.open(
       Media(
         file.existsSync() ? file.absolute.path : sorgente,

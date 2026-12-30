@@ -327,7 +327,12 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _elimina(_manifesto);
     _manifesto = leggero;
     final aperto = _aperto = leggero?.path ?? indirizzo;
-    await motore.apri(aperto, da: _da, intestazioni: _intestazioni);
+    await motore.apri(
+      aperto,
+      da: _da,
+      intestazioni: _intestazioni,
+      rete: _web(indirizzo),
+    );
     // Se intanto è fallito ci pensa già qualcun altro.
     if (!mounted || _motore != motore || _aperto != aperto) return;
     // Dalla rete il primo fotogramma può tardare, ma un server muto si scopre
