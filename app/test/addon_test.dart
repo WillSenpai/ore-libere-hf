@@ -219,6 +219,24 @@ void main() {
     expect([for (final v in voci) v.enabled], [true, true, false, false]);
   });
 
+  testWidgets('gli stream diretti 🎯 si vedono e si possono scegliere', (
+    t,
+  ) async {
+    api.flussi = const [
+      SorgenteStream(
+        addon: 'a',
+        nome: '🎯💾 HD',
+        url: 'https://h/partite/manifest.m3u8?master=https%3A%2F%2Fs%2Fp.m3u8',
+        notWebReady: true,
+      ),
+    ];
+    await apri(t, const PaginaFilm());
+    await t.tap(find.text('Titolo top a'));
+    await t.pumpAndSettle();
+    final voce = t.widget<ListTile>(find.widgetWithText(ListTile, '🎯💾 HD'));
+    expect(voce.enabled, isTrue);
+  });
+
   testWidgets('di una serie si scelgono stagione ed episodio', (t) async {
     await apri(t, const PaginaSerieTv());
     expect(api.richieste, contains('series/top/a'));

@@ -250,9 +250,6 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       }
       if (video == null || da != null) {
         final sorgente = video?.percorso ?? widget.opzioni.sorgente!;
-        // Risolvi eventuali URL proxy prima di aprire lo stream.
-        final indirizzoFinale = risolviProxyUrl(sorgente) ?? sorgente;
-
         // Per gli stream degli addon, recupera la posizione salvata.
         Duration? daRiprendere = da;
         if (video == null && widget.chiave != null) {
@@ -267,8 +264,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
           }
         }
 
+        // Il link dell'addon si apre così com'è: se passa da un suo server,
+        // l'indirizzo che contiene da solo viene rifiutato (403).
         await motore.apri(
-          indirizzoFinale,
+          sorgente,
           da: daRiprendere,
           intestazioni: widget.opzioni.intestazioni,
         );
