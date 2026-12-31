@@ -283,9 +283,9 @@
     "semantic_hash": "326a85d68857137fdfe8698a0c071baf"
   },
   "app/pubspec.yaml": {
-    "mtime": 1798675541.44267,
-    "seen": 1798676332.0843408,
-    "ast_hash": "54af3c7a122f4f23137005f7e4fd481d",
+    "mtime": 1798677316.4035742,
+    "seen": 1798677705.8191595,
+    "ast_hash": "d716dfb38fe5fadfd11cea19e61cf6ce",
     "semantic_hash": ""
   },
   "app/strumenti/prova_installer.ps1": {
@@ -559,9 +559,9 @@
     "semantic_hash": ""
   },
   "core/src/stremio/mod.rs": {
-    "mtime": 1798654779.6889107,
-    "seen": 1798655729.4736695,
-    "ast_hash": "7dbd7229295108f722b849a1858a6ae6",
+    "mtime": 1798677316.3739698,
+    "seen": 1798677705.8281314,
+    "ast_hash": "a9e83c853dfdf02147c5675719278441",
     "semantic_hash": ""
   },
   "core/src/tmdb.rs": {
@@ -607,9 +607,9 @@
     "semantic_hash": "777ced710bd52844e8d811dc45d9fff1"
   },
   "core/tests/stremio.rs": {
-    "mtime": 1798673233.4671347,
-    "seen": 1798674839.0973032,
-    "ast_hash": "a85710c7f0e1f0aba40ca200614c45b2",
+    "mtime": 1798676995.4297402,
+    "seen": 1798677705.8299763,
+    "ast_hash": "a25e7b4453fd97bd21421c7652ac1b34",
     "semantic_hash": ""
   },
   "core/tests/tv.rs": {

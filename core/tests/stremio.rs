@@ -5,7 +5,7 @@
 //! cambia punto.
 
 use studio_core::stremio::{
-    Addon, canali, cataloghi, cerca_canali, da_indirizzo, episodi, flussi, flussi_da,
+    Addon, CONOSCIUTI, canali, cataloghi, cerca_canali, da_indirizzo, episodi, flussi, flussi_da,
 };
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
@@ -413,4 +413,67 @@ async fn cataloghi_con_i_generi_dichiarati() {
     assert_eq!(c[0].generi, ["Azione", "Science Fiction"]);
     assert_eq!(c.len(), 3);
     assert!(c[1].generi.is_empty() && c[2].generi.is_empty());
+}
+
+const SOLO_STREAM: [&str; 3] = ["streamvix", "mammamia", "easystreams"];
+
+#[test]
+fn addon_integrati() {
+    let trovati: Vec<_> = CONOSCIUTI
+        .iter()
+        .map(|a| (a.id.as_str(), a.base.as_str(), a.tipi.join(",")))
+        .collect();
+    let film = || "movie,series".to_string();
+    let tv = || "tv".to_string();
+    assert_eq!(
+        trovati,
+        [
+            ("toastflix", "https://toastflix.stremio-italia.eu", film()),
+            ("tvvoo", "https://tvvoo.stremio-italia.eu", tv()),
+            ("streamvix", "https://streamvix.stremio-italia.eu", tv()),
+            ("mammamia", "https://mammamia.stremio-italia.eu", film()),
+            ("easystreams", "https://easystreams.realbestia.com", film()),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn solo_stream_niente_cataloghi_ne_richieste_inutili() {
+    // Il server risponderebbe 500 a tutto: non deve nemmeno essere chiamato.
+    let server = MockServer::start().await;
+    for id in SOLO_STREAM {
+        let a = Addon::nuovo(id, id, &server.uri(), &["movie"]);
+        for tipo in ["movie", "series", "tv"] {
+            assert!(cataloghi(&a, tipo).await.unwrap().is_empty());
+        }
+        assert!(episodi(&a, "tt1").await.unwrap().is_empty());
+        assert!(flussi(&a, "series", "tt1:1:1").await.unwrap().is_empty());
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn solo_stream_senza_torrent() {
+    let server = MockServer::start().await;
+    Mock::given(path("/stream/movie/tt1.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(
+            r#"{"streams":[
+              {"name":"Torrent","infoHash":"abc"},
+              {"name":"Diretto","url":"https://h/x.m3u8",
+               "behaviorHints":{"proxyHeaders":{"request":{"Referer":"https://h/"}}}},
+              {"name":"Esterno","externalUrl":"https://h/pagina"}
+            ]}"#,
+        ))
+        .mount(&server)
+        .await;
+    let nuovo = Addon::nuovo("easystreams", "E", &server.uri(), &["movie"]);
+    let rotto = MockServer::start().await;
+    let rotto = Addon::nuovo("mammamia", "M", &rotto.uri(), &["movie"]);
+    let f = flussi_da(&[rotto, nuovo], "movie", "tt1").await.unwrap();
+    let nomi: Vec<_> = f.iter().map(|s| s.nome.as_deref().unwrap()).collect();
+    assert_eq!(nomi, ["Diretto", "Esterno"]);
+    assert_eq!(f[0].intestazioni.as_ref().unwrap()["Referer"], "https://h/");
+    // Per gli altri addon non cambia nulla.
+    let f = flussi(&addon(&server, &["movie"]), "movie", "tt1").await;
+    assert_eq!(f.unwrap().len(), 3);
 }

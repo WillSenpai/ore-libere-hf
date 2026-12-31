@@ -43,6 +43,11 @@ impl Addon {
     pub fn serve(&self, tipo: &str) -> bool {
         self.tipi.iter().any(|t| t == tipo)
     }
+
+    /// Dà solo stream: i suoi cataloghi non si mostrano e non si interrogano.
+    fn solo_stream(&self) -> bool {
+        SOLO_STREAM.contains(&self.id.as_str())
+    }
 }
 
 pub fn toastflix() -> Addon {
@@ -58,13 +63,48 @@ pub fn tvvoo() -> Addon {
     Addon::nuovo("tvvoo", "TVVoo", "https://tvvoo.stremio-italia.eu", &["tv"])
 }
 
+/// Stream di canali TV in diretta.
+pub fn streamvix() -> Addon {
+    Addon::nuovo(
+        "streamvix",
+        "StreamViX",
+        "https://streamvix.stremio-italia.eu",
+        &["tv"],
+    )
+}
+
+/// Stream di film e serie.
+pub fn mammamia() -> Addon {
+    Addon::nuovo(
+        "mammamia",
+        "MammaMia",
+        "https://mammamia.stremio-italia.eu",
+        &["movie", "series"],
+    )
+}
+
+/// Altri stream di film e serie.
+pub fn easystreams() -> Addon {
+    Addon::nuovo(
+        "easystreams",
+        "EasyStreams",
+        "https://easystreams.realbestia.com",
+        &["movie", "series"],
+    )
+}
+
+/// Gli id degli addon inclusi che danno solo stream. Quelli aggiunti
+/// dall'utente hanno per id il loro indirizzo e non si confondono con questi.
+const SOLO_STREAM: [&str; 3] = ["streamvix", "mammamia", "easystreams"];
+
 /// Gli addon inclusi: punto di partenza, da ampliare in seguito.
 ///
 /// Aggiungerne uno significa solo chiamare [`Addon::nuovo`] con l'URL base;
 /// per quelli che richiedono una chiave (es. Torrentio+Debrid) si può
 /// tenere la chiave nel [`Deposito`](crate::segreti) e costruire l'addon
 /// all'avvio.
-pub static CONOSCIUTI: LazyLock<Vec<Addon>> = LazyLock::new(|| vec![toastflix(), tvvoo()]);
+pub static CONOSCIUTI: LazyLock<Vec<Addon>> =
+    LazyLock::new(|| vec![toastflix(), tvvoo(), streamvix(), mammamia(), easystreams()]);
 
 /// Uno stream restituito da un addon: o un URL diretto, o un torrent.
 #[derive(Debug, Clone, PartialEq)]
@@ -353,11 +393,19 @@ async fn get_cached<T: DeserializeOwned + Clone>(
 /// Gli stream per un titolo da un addon: `tipo` è "movie", "series" o
 /// "tv", `id` l'identificativo Stremio (es. "tt1234567" o
 /// "tt1234567:1:5" per un episodio).
+///
+/// Un addon solo stream non viene chiamato per i tipi che non serve, e i suoi
+/// torrent si scartano: il player non li riproduce.
 pub async fn flussi(addon: &Addon, tipo: &str, id: &str) -> Risultato<Vec<SorgenteStream>> {
+    let solo_stream = addon.solo_stream();
+    if solo_stream && !addon.serve(tipo) {
+        return Ok(vec![]);
+    }
     let url = format!("{}/stream/{tipo}/{}.json", addon.base, encode(id));
     let wire = get_cached(&url, &CACHE_FLUSSI, TTL_FLUSSO, &addon.nome).await?;
     Ok(leggibili::<FlussoRaw>(wire.streams)
         .into_iter()
+        .filter(|s| !solo_stream || s.url.is_some() || s.external_url.is_some())
         .map(|s| {
             // Le intestazioni dichiarate dall'addon (o di riserva dentro
             // behaviorHints.proxyHeaders) devono viaggiare col flusso: senza
@@ -468,6 +516,9 @@ pub async fn da_indirizzo(indirizzo: &str) -> Risultato<Addon> {
 /// I cataloghi di un tipo che si possono sfogliare, dal manifest. Quelli che
 /// pretendono un parametro (per esempio il testo da cercare) sono esclusi.
 pub async fn cataloghi(addon: &Addon, tipo: &str) -> Risultato<Vec<CatalogoAddon>> {
+    if addon.solo_stream() {
+        return Ok(vec![]);
+    }
     let url = format!("{}/manifest.json", addon.base);
     let wire = get_cached(&url, &CACHE_MANIFEST, TTL_CATALOGO, &addon.nome).await?;
     Ok(leggibili::<CatalogoRaw>(wire.catalogs)
@@ -512,6 +563,9 @@ pub async fn canali(
 
 /// Gli episodi di una serie, in ordine; gli speciali (stagione 0) in fondo.
 pub async fn episodi(addon: &Addon, id: &str) -> Risultato<Vec<EpisodioAddon>> {
+    if addon.solo_stream() {
+        return Ok(vec![]);
+    }
     let url = format!("{}/meta/series/{}.json", addon.base, encode(id));
     let wire = get_cached(&url, &CACHE_META, TTL_CATALOGO, &addon.nome).await?;
     let mut episodi: Vec<_> = leggibili::<EpisodioRaw>(wire.meta.and_then(|m| m.videos))
