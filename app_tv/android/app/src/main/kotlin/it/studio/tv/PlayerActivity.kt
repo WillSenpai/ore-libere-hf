@@ -25,6 +25,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.PlayerView
 import androidx.media3.ui.R
 
@@ -60,7 +61,8 @@ class PlayerActivity : Activity() {
             ?.let { b -> b.keySet().associateWith { b.getString(it).orEmpty() } }.orEmpty()
         val agente = intestazioni.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
         // Un torrent deve ancora scaricare i pezzi: il motore si arrende dopo 90 s.
-        val pazienza = if (intent.getBooleanExtra("paziente", false)) 100_000 else 0
+        val torrent = intent.getBooleanExtra("paziente", false)
+        val pazienza = if (torrent) 100_000 else 0
         // Solo rete: una playlist non può far aprire i file della TV.
         val rete = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
@@ -69,7 +71,11 @@ class PlayerActivity : Activity() {
             .setUserAgent(agente ?: "libmpv")
             .setDefaultRequestProperties(intestazioni.filterKeys { !it.equals("User-Agent", true) })
 
-        player = ExoPlayer.Builder(this, DefaultMediaSourceFactory(rete))
+        // Il file di un torrent può essere una playlist travestita da video: i suoi
+        // indirizzi si aprirebbero fuori dalla VPN. Vale solo come file.
+        if (torrent) formati.apply { clear(); add(null) }
+        val sorgenti = if (torrent) ProgressiveMediaSource.Factory(rete) else DefaultMediaSourceFactory(rete)
+        player = ExoPlayer.Builder(this, sorgenti)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .setAudioAttributes(
