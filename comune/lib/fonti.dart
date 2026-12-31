@@ -1,3 +1,4 @@
+import 'estrattore.dart';
 import 'src/rust/api.dart';
 import 'src/rust/stremio.dart';
 
@@ -13,7 +14,8 @@ const Addon cinemeta = Addon(
 
 /// Interroga tutti [addons] in parallelo e unisce i risultati, togliendo i
 /// duplicati. Un errore di una singola fonte non affonda le altre: quella
-/// fonte semplicemente non contribuisce.
+/// fonte semplicemente non contribuisce. Non compaiono gli stream che nessun
+/// player può aprire ([paginaChiusa]).
 Future<List<SorgenteStream>> flussiDaTutti(
   List<Addon> addons, {
   required String tipo,
@@ -31,6 +33,7 @@ Future<List<SorgenteStream>> flussiDaTutti(
   final tutti = <SorgenteStream>[];
   for (final flussi in risultati) {
     for (final s in flussi) {
+      if (paginaChiusa(s.url ?? s.externalUrl)) continue;
       final chiave =
           s.url ?? s.infoHash ?? s.externalUrl ?? '${s.addon}:${s.nome}';
       if (visti.add(chiave)) tutti.add(s);

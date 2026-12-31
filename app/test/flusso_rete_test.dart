@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studio/estrattore.dart' show FlussoEstratto, unpackPacker;
+import 'package:studio/estrattore.dart' show FlussoEstratto, paginaChiusa, unpackPacker;
 import 'package:studio/flusso_rete.dart';
 import 'package:studio/src/rust/stremio.dart';
 
@@ -116,6 +116,19 @@ void main() {
       }
     });
 
+    test('dice se mancano i pezzi di un video che si apre', () async {
+      for (final (codice, testo) in [(200, 'danneggiato'), (404, 'trovato')]) {
+        rispondi = (r) {
+          r.response.statusCode = codice;
+          r.response.close();
+        };
+        expect(
+          await motivoDelFallimento('$indirizzo/v.m3u8', null, nelVideo: 500),
+          contains(testo),
+        );
+      }
+    });
+
     test('un server muto non trattiene oltre il tetto', () async {
       rispondi = (_) {};
       final orologio = Stopwatch()..start();
@@ -162,6 +175,15 @@ void main() {
     for (final base in ['0', '1', '63', '99999999999999999999']) {
       expect(unpackPacker(script(base, '3')), isNull, reason: base);
     }
+  });
+
+  test('le pagine che nessun player può aprire non si propongono', () {
+    expect(paginaChiusa('https://h/x/extractor/cl6?t=1'), isTrue);
+    expect(paginaChiusa('https://h/x/extractor/dd'), isTrue);
+    expect(paginaChiusa('https://h/x/extractor/gx?t=cl6'), isFalse);
+    expect(paginaChiusa('https://h/x/extractor'), isFalse);
+    expect(paginaChiusa('https://h/dd/v.mp4'), isFalse);
+    expect(paginaChiusa(null), isFalse);
   });
 
   test("dall'estrattore si accettano solo indirizzi web", () async {

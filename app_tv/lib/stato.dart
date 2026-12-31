@@ -254,6 +254,7 @@ class StatoTv extends ChangeNotifier {
     PaintingBinding.instance.imageCache
       ..clear()
       ..clearLiveImages();
+    int? codice;
     for (final indirizzo in indirizziDaProvare(flusso.indirizzo)) {
       var partito = false;
       final fine = await ponte.guarda(
@@ -284,9 +285,14 @@ class StatoTv extends ChangeNotifier {
       if (partito) unawaited(attivitaCambiata(completa: true));
       if (fine.esito != 'errore') return fine.esito;
       if (partito) throw 'Il video si è interrotto: il punto è salvato.';
+      codice = fine.http ?? codice;
       debugPrint('Player: ${fine.errore} ${fine.http ?? ''}');
     }
-    throw await motivoDelFallimento(flusso.indirizzo, flusso.intestazioni);
+    throw await motivoDelFallimento(
+      flusso.indirizzo,
+      flusso.intestazioni,
+      nelVideo: codice,
+    );
   }
 
   @override

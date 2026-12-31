@@ -29,6 +29,15 @@ bool paginaEstrattore(String? url) {
   return u != null && u.pathSegments.contains('extractor');
 }
 
+/// Le pagine che un player non può aprire: una porta a una verifica visiva che
+/// deve fare una persona, dell'altra non si conosce la catena di richieste.
+bool paginaChiusa(String? url) {
+  if (!paginaEstrattore(url)) return false;
+  final parti = Uri.parse(url!).pathSegments;
+  final i = parti.indexOf('extractor') + 1;
+  return i < parti.length && const {'cl6', 'dd'}.contains(parti[i]);
+}
+
 /// Risolve in modo nativo la pagina di estrattore [url], replicando la
 /// catena di richieste che il browser farebbe: pagina -> API del provider
 /// -> embed -> playlist. Restituisce null se non è una pagina conosciuta o
@@ -53,12 +62,8 @@ Future<FlussoEstratto?> risolviPagina(String url) async {
         return await _vixsrc(params);
       case 'gx':
         return await _gx(params);
-      case 'cl6':
-        return await _cl6(params);
       case 'voe':
         return await _voe(params);
-      case 'dd':
-        return await _dd(params);
       case 'v12':
         return await _v12(params);
       default:
@@ -72,14 +77,15 @@ Future<FlussoEstratto?> risolviPagina(String url) async {
 }
 
 Future<String> _scarica(String url, {Map<String, String>? intestazioni}) async {
-  return (await _scaricaConCookie(url, intestazioni: intestazioni)).$1;
+  return (await _scaricaConCookie(url, intestazioni: intestazioni)).testo;
 }
 
 /// Come [_scarica], ma restituisce anche i `Set-Cookie` della risposta
 /// come unica intestazione `Cookie` pronta all'uso ("nome=valore; altro=..").
 /// Serve ai player che, oltre alla firma nell'URL, pretendono il cookie di
-/// sessione emesso quando si carica la pagina embed.
-Future<(String, String?)> _scaricaConCookie(
+/// sessione emesso quando si carica la pagina embed. [finale] è l'indirizzo a
+/// cui si arriva dopo gli eventuali rimandi.
+Future<({String testo, String? cookie, Uri finale})> _scaricaConCookie(
   String url, {
   Map<String, String>? intestazioni,
 }) async {
@@ -103,10 +109,14 @@ Future<(String, String?)> _scaricaConCookie(
       );
     }
     return (
-      await res.transform(utf8.decoder).join().timeout(
+      testo: await res.transform(utf8.decoder).join().timeout(
         const Duration(seconds: 20),
       ),
-      cookie,
+      cookie: cookie,
+      finale: res.redirects.fold(
+        Uri.parse(url),
+        (da, salto) => da.resolveUri(salto.location),
+      ),
     );
   } finally {
     client.close(force: true);
@@ -219,7 +229,7 @@ Future<FlussoEstratto> _vixsrc(Map<String, dynamic> params) async {
   String? cookieEmbed;
   for (int attempt = 0; attempt < 3; attempt++) {
     try {
-      final (html, cookie) = await _scaricaConCookie(
+      final (testo: html, :cookie, finale: _) = await _scaricaConCookie(
         embedUrl,
         intestazioni: const {
           'Referer': 'https://vixsrc.to/',
@@ -431,11 +441,20 @@ Future<FlussoEstratto?> _gx(Map<String, dynamic> params) async {
     // pagina-esca senza il player. Proviamo entrambi per compatibilità.
     for (final path in ['/e/$mdId', '/d/$mdId.html']) {
       try {
-        final pageUrl = 'https://$host$path';
-        final (html, cookie) = await _scaricaConCookie(
-          pageUrl,
-          intestazioni: {'Referer': 'https://$host/'},
-        );
+        Future<({String testo, String? cookie, Uri finale})> leggi(Uri u) =>
+            _scaricaConCookie(
+              '$u',
+              intestazioni: {'Referer': '${u.origin}/'},
+            );
+        final chiesta = Uri.parse('https://$host$path');
+        var pagina = await leggi(chiesta);
+        // I domini cambiano spesso e i vecchi rimandano al nuovo, ma il link
+        // firmato ottenuto passando da un rimando riceve 403: si riparte dal
+        // dominio a cui si è arrivati.
+        if (pagina.finale.host != chiesta.host) {
+          pagina = await leggi(pagina.finale);
+        }
+        final (testo: html, :cookie, :finale) = pagina;
         // Se il JS è compresso con P.A.C.K.E.R, lo decodifichiamo
         final unpacked = unpackPacker(html) ?? html;
         final streamUrl = _extractMdStream(unpacked);
@@ -444,8 +463,8 @@ Future<FlussoEstratto?> _gx(Map<String, dynamic> params) async {
           // quello il CDN mxcontent risponde 403 anche con URL firmato.
           return FlussoEstratto(streamUrl, {
             'user-agent': _agente,
-            'Referer': 'https://$host/',
-            'Origin': 'https://$host',
+            'Referer': '${finale.origin}/',
+            'Origin': finale.origin,
             if (cookie != null) 'Cookie': cookie,
           });
         }
@@ -458,7 +477,9 @@ Future<FlussoEstratto?> _gx(Map<String, dynamic> params) async {
   try {
     final proxyUrl =
         '$_vpsProxy?url=${Uri.encodeComponent('https://mixdrop.co/d/$mdId.html')}';
-    final (text, cookie) = await _scaricaConCookie(proxyUrl);
+    final (testo: text, :cookie, finale: _) = await _scaricaConCookie(
+      proxyUrl,
+    );
     final streamUrl = _extractMdStream(text);
     if (streamUrl != null) {
       return FlussoEstratto(streamUrl, {
@@ -607,85 +628,6 @@ Future<FlussoEstratto?> _voe(Map<String, dynamic> params) async {
 }
 
 // ---------------------------------------------------------------------------
-// Estrattore cl6 (Clicka / EuroStreaming)
-// ---------------------------------------------------------------------------
-
-/// Estrattore cl6: usa il proxy VPS con cookie di fallback.
-Future<FlussoEstratto?> _cl6(Map<String, dynamic> params) async {
-  final url = params['u']?.toString() ?? params['url']?.toString();
-  if (url == null) return null;
-
-  try {
-    // Tenta via proxy VPS
-    final proxyUrl = '$_vpsProxy?url=${Uri.encodeComponent(url)}';
-    final text = await _scarica(proxyUrl);
-    final streamUrl = _extractMdStream(text) ??
-      RegExp(r"""["'](https?://[^\s"']+\.m3u8[^\s"]*)["']""").firstMatch(text)?.group(1);
-    if (streamUrl != null) {
-      return FlussoEstratto(streamUrl, {
-        'user-agent': _agente,
-        'Referer': 'https://clicka.to/',
-      });
-    }
-  } catch (_) {}
-
-  // Fallback diretto
-  try {
-    final html = await _scarica(url, intestazioni: {'Referer': 'https://clicka.to/'});
-    final streamUrl = _extractMdStream(html);
-    if (streamUrl != null) {
-      return FlussoEstratto(streamUrl, {
-        'user-agent': _agente,
-        'Referer': 'https://clicka.to/',
-      });
-    }
-  } catch (_) {}
-
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-// Estrattore dd (ADN / Anime Digital Network)
-// ---------------------------------------------------------------------------
-
-/// Estrattore dd: richiede un token di sessione e usa cookie hardcoded.
-Future<FlussoEstratto?> _dd(Map<String, dynamic> params) async {
-  // Accept both 'id' and 'tmdb_id' as the provider may use either.
-  final id =
-      params['id']?.toString() ??
-      params['tmdb_id']?.toString() ??
-      params['imdb_id']?.toString() ??
-      '';
-  if (id.isEmpty) return null;
-  final tipo = params['type']?.toString() == 'series' ? 'series' : 'movie';
-
-  // Cookie di fallback per ADN
-  const adnCookie = 'session=placeholder';
-
-  try {
-    // API ADN per ottenere il token di stream
-    final apiUrl = tipo == 'series'
-        ? 'https://www.animedigitalnetwork.com/api/videos/$id/episodes'
-        : 'https://www.animedigitalnetwork.com/api/videos/$id';
-    final apiText = await _scarica(apiUrl, intestazioni: {
-      'Cookie': adnCookie,
-      'Referer': 'https://www.animedigitalnetwork.com/',
-    });
-    final apiMap = jsonDecode(apiText) as Map<String, dynamic>;
-    final streamUrl = apiMap['url']?.toString() ?? apiMap['src']?.toString();
-    if (streamUrl != null && streamUrl.startsWith('http')) {
-      return FlussoEstratto(streamUrl, {
-        'user-agent': _agente,
-        'Cookie': adnCookie,
-        'Referer': 'https://www.animedigitalnetwork.com/',
-      });
-    }
-  } catch (_) {}
-
-  return null;
-}
-
-// ---------------------------------------------------------------------------
 // Estrattore v12 (Vidxgo)
 // ---------------------------------------------------------------------------
 
@@ -740,40 +682,4 @@ Future<FlussoEstratto?> _v12(Map<String, dynamic> params) async {
   } catch (_) {}
 
   return null;
-}
-
-
-/// 🔧 FIX 🚀 DIRECT: Variante di [risolviPagina] che accetta headers espliciti
-/// da usare quando si scarica la pagina estrattore. Questo permette di
-/// passare le intestazioni dell'addon alla catena di risoluzione.
-Future<FlussoEstratto?> risolviPaginaConHeaders(String url, Map<String, String> headers) async {
-  if (!paginaEstrattore(url)) return null;
-  try {
-    // Scarica la pagina con headers personalizzati.
-    final html = await _scarica(url, intestazioni: headers);
-    final params = _oggettoa(html, 'EXTRACTOR_PARAMS') ?? <String, dynamic>{};
-    params.addAll(Uri.parse(url).queryParameters);
-    final indice = Uri.parse(url).pathSegments.indexOf('extractor');
-    final chiave = indice >= 0 && indice + 1 < Uri.parse(url).pathSegments.length
-        ? Uri.parse(url).pathSegments[indice + 1]
-        : '';
-    switch (chiave) {
-      case 'css':
-        return await _vixsrc(params);
-      case 'gx':
-        return await _gx(params);
-      case 'cl6':
-        return await _cl6(params);
-      case 'voe':
-        return await _voe(params);
-      case 'dd':
-        return await _dd(params);
-      case 'v12':
-        return await _v12(params);
-      default:
-        return null;
-    }
-  } on Object {
-    return null;
-  }
 }

@@ -67,10 +67,13 @@ Future<bool> serverRisponde(
 }
 
 /// Perché [url] non si apre, in parole semplici. Fa una sola richiesta.
+/// [nelVideo] è l'errore HTTP visto dal player, se lo dice: con [url] che
+/// risponde bene significa che mancano i pezzi del video.
 Future<String> motivoDelFallimento(
   String url,
   Map<String, String>? intestazioni, {
   Duration tetto = const Duration(seconds: 3),
+  int? nelVideo,
 }) async {
   if (!eWeb(url)) return 'Il video non si apre.';
   try {
@@ -85,6 +88,8 @@ Future<String> motivoDelFallimento(
       401 || 403 => 'Il server ha rifiutato la richiesta.',
       404 => 'Video non trovato sul server.',
       >= 400 => 'Il server ha risposto con un errore ($codice).',
+      _ when (nelVideo ?? 0) >= 400 =>
+        'Il video è danneggiato: sul server mancano dei pezzi ($nelVideo).',
       _ => 'Il video non si apre.',
     };
   } catch (_) {

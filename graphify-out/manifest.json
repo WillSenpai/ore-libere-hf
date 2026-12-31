@@ -3126,9 +3126,9 @@
     "semantic_hash": ""
   },
   "app/test/flusso_rete_test.dart": {
-    "mtime": 1798705962.8390517,
-    "seen": 1798715000.0059562,
-    "ast_hash": "b512e9167475201094855282c68e3667",
+    "mtime": 1798716360.707133,
+    "seen": 1798716727.2272434,
+    "ast_hash": "84738bf87646f61d001d398162f9bff5",
     "semantic_hash": ""
   },
   "app/test/proxy_stream_test.dart": {
@@ -3300,9 +3300,9 @@
     "semantic_hash": ""
   },
   "app_tv/lib/stato.dart": {
-    "mtime": 1798707167.3371823,
-    "seen": 1798715000.0105293,
-    "ast_hash": "5f1570db58d218b30c6cc5b52b6f06f3",
+    "mtime": 1798716333.5605242,
+    "seen": 1798716727.2329705,
+    "ast_hash": "02256440a9a83a08d1f01c03dc2e464b",
     "semantic_hash": ""
   },
   "app_tv/lib/stream.dart": {
@@ -3384,21 +3384,21 @@
     "semantic_hash": ""
   },
   "comune/lib/estrattore.dart": {
-    "mtime": 1798705997.705297,
-    "seen": 1798715000.0123897,
-    "ast_hash": "972d548868fb8c6d7794ee580ebb9389",
+    "mtime": 1798716333.559523,
+    "seen": 1798716727.2350976,
+    "ast_hash": "526773fb99449c43e1af982cf9dadad2",
     "semantic_hash": ""
   },
   "comune/lib/flusso.dart": {
-    "mtime": 1798703682.2663066,
-    "seen": 1798705766.9760065,
-    "ast_hash": "b2218473545bb23f6e3e1b46709f9848",
+    "mtime": 1798716333.5605242,
+    "seen": 1798716727.2350996,
+    "ast_hash": "55ddb8df0a4b91e263c4d6710c31f75f",
     "semantic_hash": ""
   },
   "comune/lib/fonti.dart": {
-    "mtime": 1798575271.913387,
-    "seen": 1798705766.9760075,
-    "ast_hash": "3371f010e9fe92f7e4c10bd5d009cebe",
+    "mtime": 1798716333.559523,
+    "seen": 1798716727.2351012,
+    "ast_hash": "91e8de56cfdb3be54853c7c76b4bb7a6",
     "semantic_hash": ""
   },
   "comune/lib/genre.dart": {
