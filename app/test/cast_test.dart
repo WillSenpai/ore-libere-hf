@@ -644,11 +644,26 @@ void main() {
           'http://${_qui.address}:${s.port}/film.mp4',
           'Film',
           da: const Duration(seconds: 30),
+          opera: const RifOpera(
+            tipo: Tipo.film,
+            addonId: 'tt1',
+            episodioId: 'tt1',
+            stagione: 0,
+            episodio: 0,
+            titolo: 'Film',
+          ),
         ),
       );
       expect(t.attiva, isTrue);
       final load = tv.ricevuti.firstWhere((m) => m['type'] == 'LOAD');
       expect(load['currentTime'], 30);
+      // Anche uno stream lascia il punto, ma non passa da Trakt e Simkl.
+      t.vai(const Duration(seconds: 35));
+      await _finche(() => t.posizione.inSeconds == 35);
+      fatti.clear();
+      await t.ferma();
+      expect(fatti, contains('salva 35/100'));
+      expect(fatti, isNot(contains('pausa')));
     });
 
     group('adatta', () {

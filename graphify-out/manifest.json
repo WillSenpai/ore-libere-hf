@@ -85,9 +85,9 @@
     "semantic_hash": ""
   },
   "app/lib/pagine/addon.dart": {
-    "mtime": 1798673375.3618584,
-    "seen": 1798674839.0861764,
-    "ast_hash": "21b104934e47e50da0626f9506fa293e",
+    "mtime": 1798675057.9024408,
+    "seen": 1798676332.0774498,
+    "ast_hash": "b22102723e2ed57a5c60e4133bf4fa92",
     "semantic_hash": ""
   },
   "app/lib/pagine/benvenuto.dart": {
@@ -103,9 +103,9 @@
     "semantic_hash": ""
   },
   "app/lib/pagine/dettaglio.dart": {
-    "mtime": 1798674200.0790536,
-    "seen": 1798674839.086508,
-    "ast_hash": "30e53bdc88b20f347fa8f327771bfaab",
+    "mtime": 1798675057.9058084,
+    "seen": 1798676332.0779457,
+    "ast_hash": "1a368233ffbe2d8bee1bbec773c2dbdc",
     "semantic_hash": ""
   },
   "app/lib/pagine/film.dart": {
@@ -121,9 +121,9 @@
     "semantic_hash": ""
   },
   "app/lib/pagine/impostazioni.dart": {
-    "mtime": 1798673375.3893757,
-    "seen": 1798674839.0866652,
-    "ast_hash": "fb7c672a3da66940ec43f8b3465af848",
+    "mtime": 1798675057.9048083,
+    "seen": 1798676332.0783844,
+    "ast_hash": "c47ea69825195a58a7997082ef4dc877",
     "semantic_hash": ""
   },
   "app/lib/pagine/libreria.dart": {
@@ -133,9 +133,9 @@
     "semantic_hash": "c3279ddc81b59dd95454b4d085d2ed4c"
   },
   "app/lib/pagine/player.dart": {
-    "mtime": 1798674200.0780506,
-    "seen": 1798674839.0868242,
-    "ast_hash": "c51dc24c6e7cc6901dcdaccabdcbe362",
+    "mtime": 1798675057.903808,
+    "seen": 1798676332.0786078,
+    "ast_hash": "6dfa19087134380dcdce7b3c40077d30",
     "semantic_hash": ""
   },
   "app/lib/pagine/scoperta.dart": {
@@ -283,9 +283,9 @@
     "semantic_hash": "326a85d68857137fdfe8698a0c071baf"
   },
   "app/pubspec.yaml": {
-    "mtime": 1798670502.7390752,
-    "seen": 1798671353.0032032,
-    "ast_hash": "3d490da25f06f6c57e6c12832d046891",
+    "mtime": 1798675541.44267,
+    "seen": 1798676332.0843408,
+    "ast_hash": "54af3c7a122f4f23137005f7e4fd481d",
     "semantic_hash": ""
   },
   "app/strumenti/prova_installer.ps1": {
@@ -325,9 +325,9 @@
     "semantic_hash": "445696a1732dadac448259e24a9fc60a"
   },
   "app/test/cast_test.dart": {
-    "mtime": 1798500155.048473,
-    "seen": 1798655729.4736135,
-    "ast_hash": "f3ea346a904894c1973d3dbb354ad93b",
+    "mtime": 1798675130.3146443,
+    "seen": 1798676332.0869627,
+    "ast_hash": "315a302c1ba54474955efdbba071bfab",
     "semantic_hash": ""
   },
   "app/test/controllo_test.dart": {
@@ -3163,15 +3163,21 @@
     "semantic_hash": ""
   },
   "core/src/visioni.rs": {
-    "mtime": 1798673190.5779638,
-    "seen": 1798674839.09693,
-    "ast_hash": "18da2d6c91f7fe75dd031d2eb47dc32a",
+    "mtime": 1798675114.311468,
+    "seen": 1798676332.0972333,
+    "ast_hash": "bda7595e9c7c589ab6e74130941bcbf2",
     "semantic_hash": ""
   },
   "core/tests/visioni.rs": {
-    "mtime": 1798673190.6120808,
-    "seen": 1798674839.0974693,
-    "ast_hash": "ebc3fa596759c07469152f2f85b3b656",
+    "mtime": 1798675123.8467278,
+    "seen": 1798676332.098297,
+    "ast_hash": "5e9822a6dd4aef6876220af7e3c013e9",
+    "semantic_hash": ""
+  },
+  "prompt-claude-code-addon-stremio.md": {
+    "mtime": 1798675761.4127624,
+    "seen": 1798676332.1234798,
+    "ast_hash": "38c63716019709b8eb78d18111d90d6f",
     "semantic_hash": ""
   }
 }

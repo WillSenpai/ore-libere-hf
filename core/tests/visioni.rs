@@ -449,6 +449,65 @@ fn migrazione_con_copia_di_sicurezza() {
         .unwrap();
     assert_eq!((versione, video), (5, 2));
     drop(copia);
-    drop(apri().unwrap());
+
+    // Cancellando l'attività si puliscono anche le copie e la coda.
+    let copia = cartella.join("studio.db.v5");
+    let guardati = |f: &PathBuf| -> i64 {
+        rusqlite::Connection::open(f)
+            .unwrap()
+            .query_row(
+                "SELECT count(*) FROM video WHERE guardato_il NOT NULL",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    let operazioni = |f: &PathBuf| -> Vec<String> {
+        let db = rusqlite::Connection::open(f).unwrap();
+        let mut q = db
+            .prepare("SELECT operazione FROM coda ORDER BY id")
+            .unwrap();
+        q.query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    };
+    let opera = |tipo: &str, id| json!({"tipo": tipo, "id": id, "stagione": 0, "episodi": []});
+    for f in [&file, &copia] {
+        let db = rusqlite::Connection::open(f).unwrap();
+        for o in [
+            json!({"Visti": [[opera("film", FILM), 1], [opera("serie", SERIE), 2]]}),
+            json!({"NonVisto": opera("film", FILM)}),
+            json!({"Riproduzione": {"fase": "Fine", "opera": opera("film", FILM), "progresso": 95.0}}),
+            json!({"Lista": {"voci": [["film", FILM]], "dentro": true}}),
+        ] {
+            db.execute(
+                "INSERT INTO coda (servizio, operazione, creata_il) VALUES ('trakt', ?1, 1)",
+                [o.to_string()],
+            )
+            .unwrap();
+        }
+    }
+    for nome in ["cronologia.json", "cronologia.json.importata"] {
+        fs::write(cartella.join(nome), "{}").unwrap();
+    }
+    let c = apri().unwrap();
+    c.cancella_attivita(Some(&film(true))).unwrap();
+    for f in [&file, &copia] {
+        assert_eq!(guardati(f), 1);
+        let o = operazioni(f);
+        assert_eq!(o.len(), 3, "{o:?}");
+        assert!(o[0].contains("serie") && !o[0].contains("film"));
+    }
+    assert!(!cartella.join("cronologia.json.importata").exists());
+    assert!(cartella.join("cronologia.json").exists());
+    c.cancella_attivita(None).unwrap();
+    for f in [&file, &copia] {
+        assert_eq!(guardati(f), 0);
+        // Restano solo la rimozione chiesta a mano e la lista.
+        assert_eq!(operazioni(f).len(), 2);
+    }
+    assert!(!cartella.join("cronologia.json").exists());
+    drop(c);
     fs::remove_dir_all(&cartella).unwrap();
 }

@@ -14,6 +14,7 @@ use crate::{
     VoceContinua,
     archivio::{Archivio, GIORNO},
     catalogo::e_visto,
+    servizi::{Opera, Operazione},
 };
 
 const MASSIMO_CONTINUA: usize = 20;
@@ -102,28 +103,24 @@ impl Catalogo {
         Ok(())
     }
 
-    /// Dimentica un titolo, o tutto. Ciò che è su Trakt e Simkl resta lì.
+    /// Dimentica un titolo, o tutto, anche nelle copie dei vecchi dati e in ciò
+    /// che aspetta di partire. Quello che è già su Trakt e Simkl resta lì.
     pub fn cancella_attivita(&self, titolo: Option<&RifOpera>) -> Risultato<()> {
-        const AZZERA: &str = "UPDATE video SET visto = 0, posizione_ms = 0, guardato_il = NULL";
         let mut archivio = self.archivio();
+        // Prima le copie: se una non si può pulire lo si sa subito.
+        pulisci_copie(&archivio.db, titolo)?;
+        archivio.db.pragma_update(None, "secure_delete", true)?;
         let tx = archivio.db.transaction()?;
+        dimentica(&tx, titolo)?;
         match titolo {
-            Some(o) => {
-                tx.execute(
-                    &format!("{AZZERA} WHERE tipo = ?1 AND tmdb_id = ?2"),
-                    params![o.tipo.nome(), o.tmdb_id],
-                )?;
-                tx.execute(
-                    &format!("DELETE FROM visioni WHERE {DEL_TITOLO}"),
-                    params![o.tipo.nome(), o.tmdb_id, o.addon_id],
-                )?;
-            }
-            None => {
-                tx.execute(AZZERA, [])?;
-                tx.execute("DELETE FROM visioni", [])?;
-            }
-        }
-        Ok(tx.commit()?)
+            Some(o) => tx.execute(
+                &format!("DELETE FROM visioni WHERE {DEL_TITOLO}"),
+                params![o.tipo.nome(), o.tmdb_id, o.addon_id],
+            )?,
+            None => tx.execute("DELETE FROM visioni", [])?,
+        };
+        tx.commit()?;
+        svuota_registro(&archivio.db)
     }
 
     /// Lo stato di un film o di tutti gli episodi conosciuti di una serie.
@@ -974,4 +971,83 @@ pub(crate) fn copia_di_sicurezza(
         .ok_or_else(|| Errore::File(std::io::Error::other("percorso dei dati non leggibile")))?;
     db.execute("VACUUM INTO ?1", [testo])?;
     Ok(std::fs::rename(&parziale, &copia)?)
+}
+
+/// Azzera i file e toglie dalla coda le visioni da spedire. Le rimozioni
+/// chieste a mano restano: servono proprio a togliere.
+fn dimentica(db: &Connection, titolo: Option<&RifOpera>) -> Risultato<()> {
+    const AZZERA: &str = "UPDATE video SET visto = 0, posizione_ms = 0, guardato_il = NULL";
+    match titolo {
+        Some(o) => db.execute(
+            &format!("{AZZERA} WHERE tipo = ?1 AND tmdb_id = ?2"),
+            params![o.tipo.nome(), o.tmdb_id],
+        )?,
+        None => db.execute(AZZERA, [])?,
+    };
+    let sua = |o: &Opera| titolo.is_none_or(|t| t.tipo == o.tipo && t.tmdb_id == Some(o.id));
+    let coda: Vec<(i64, String)> = db
+        .prepare("SELECT id, operazione FROM coda")?
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    for (id, json) in coda {
+        let resta = match serde_json::from_str(&json)? {
+            Operazione::Riproduzione { opera, .. } if sua(&opera) => None,
+            Operazione::Visti(mut v) if v.iter().any(|(o, _)| sua(o)) => {
+                v.retain(|(o, _)| !sua(o));
+                (!v.is_empty()).then_some(Operazione::Visti(v))
+            }
+            _ => continue,
+        };
+        match resta {
+            Some(o) => db.execute(
+                "UPDATE coda SET operazione = ?2 WHERE id = ?1",
+                params![id, serde_json::to_string(&o)?],
+            )?,
+            None => db.execute("DELETE FROM coda WHERE id = ?1", [id])?,
+        };
+    }
+    Ok(())
+}
+
+/// Ripulisce `studio.db.v5` e simili, ed elimina la vecchia cronologia degli
+/// stream già importata.
+fn pulisci_copie(db: &Connection, titolo: Option<&RifOpera>) -> Risultato<()> {
+    // In memoria, nei test, non ci sono copie.
+    let Some(percorso) = db
+        .path()
+        .filter(|p| !p.is_empty())
+        .map(std::path::Path::new)
+    else {
+        return Ok(());
+    };
+    let (Some(cartella), Some(nome)) = (percorso.parent(), percorso.file_name()) else {
+        return Ok(());
+    };
+    let prefisso = format!("{}.v", nome.to_string_lossy());
+    for voce in std::fs::read_dir(cartella)? {
+        let voce = voce?;
+        let nome = voce.file_name().to_string_lossy().into_owned();
+        let versione = nome.strip_prefix(&prefisso);
+        if versione.is_some_and(|v| v.parse::<u32>().is_ok()) {
+            let mut copia = Connection::open(voce.path())?;
+            copia.pragma_update(None, "secure_delete", true)?;
+            let tx = copia.transaction()?;
+            dimentica(&tx, titolo)?;
+            tx.commit()?;
+            svuota_registro(&copia)?;
+        } else if versione.is_some_and(|v| v.ends_with(".parziale"))
+            || nome == "cronologia.json.importata"
+            // Non ancora importata: tornerebbe al prossimo avvio.
+            || (titolo.is_none() && nome == "cronologia.json")
+        {
+            std::fs::remove_file(voce.path())?;
+        }
+    }
+    Ok(())
+}
+
+/// Porta nel database ciò che è ancora nel registro delle scritture, e lo
+/// svuota: altrimenti i dati cancellati resterebbero leggibili lì.
+fn svuota_registro(db: &Connection) -> Risultato<()> {
+    Ok(db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?)
 }

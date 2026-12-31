@@ -108,7 +108,11 @@ class _SchedaState extends State<_Scheda> {
           'la sincronizzazione.',
     );
     if (!conferma) return;
-    await stato.studio.cancellaAttivita(titolo: _titolo);
+    try {
+      await stato.studio.cancellaAttivita(titolo: _titolo);
+    } catch (e) {
+      if (context.mounted) avvisa(context, 'Attività non cancellata: $e');
+    }
     await stato.attivitaCambiata();
   }
 

@@ -205,9 +205,15 @@ class SezioneAttivita extends StatelessWidget {
           'tornare con la sincronizzazione.',
     );
     if (!conferma) return;
-    await stato.studio.cancellaAttivita();
+    String esito;
+    try {
+      await stato.studio.cancellaAttivita();
+      esito = 'Attività cancellata.';
+    } catch (e) {
+      esito = 'Attività non cancellata: $e';
+    }
     await stato.attivitaCambiata();
-    if (context.mounted) avvisa(context, 'Attività cancellata.');
+    if (context.mounted) avvisa(context, esito);
   }
 
   @override

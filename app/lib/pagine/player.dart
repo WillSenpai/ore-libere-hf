@@ -594,6 +594,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         if (_diretta) {
           _riconnetti();
         } else if (_web(widget.opzioni.sorgente) &&
+            // Senza una durata non si può dire: se andava, è finito.
+            (_apertura || player.state.duration > Duration.zero) &&
             !arrivatoInFondo(player.state.position, player.state.duration)) {
           unawaited(_interrotto());
         } else {
@@ -624,7 +626,11 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
 
   /// Lo stream ha smesso di arrivare prima della fine.
   Future<void> _interrotto() async {
-    if (_apertura) return _apriRiserva();
+    if (_apertura) {
+      // Se l'errore è già arrivato, della riserva si occupa qualcun altro.
+      if (_aperto != null) await _apriRiserva();
+      return;
+    }
     final punto = _player?.state.position;
     await _segna();
     _da = punto;

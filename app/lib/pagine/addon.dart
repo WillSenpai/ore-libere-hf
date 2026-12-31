@@ -216,7 +216,28 @@ Future<void> apriVoceAddon(
 Future<void> apriOpera(BuildContext context, RifOpera opera) async {
   final ambito = Ambito.di(context);
   final addons = [...await addonsStremio(), ...ambito.preferenze.addon];
-  if (!context.mounted || opera.episodioId == null) return;
+  if (!context.mounted) return;
+  if (opera.episodioId == null) {
+    // Senza l'id degli addon si sceglie dalla scheda del titolo.
+    final id = opera.tmdbId;
+    if (id == null) {
+      avvisa(context, 'Nessuna fonte per questo titolo.');
+      return;
+    }
+    apriDettaglio(
+      context,
+      Titolo(
+        tipo: opera.tipo,
+        tmdbId: id,
+        titolo: opera.titolo,
+        titoloOriginale: '',
+        trama: '',
+        voto: 0,
+        popolarita: 0,
+      ),
+    );
+    return;
+  }
   await _guardaVoce(context, addons, opera);
 }
 
