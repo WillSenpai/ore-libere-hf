@@ -10,9 +10,34 @@ import 'package:studio/pagine/serie_tv.dart';
 import 'package:studio/src/rust/frb_generated.dart';
 import 'package:studio/src/rust/stremio.dart';
 import 'package:studio/stato.dart';
+import 'package:studio/torrent.dart';
 
 Addon _addon(String id, List<String> tipi) =>
     Addon(id: id, nome: 'Addon $id', base: 'http://finto', tipi: tipi);
+
+class _TorrentFinto extends Torrent {
+  _TorrentFinto() : super(cartella: '.', proxy: () => null);
+  bool acceso = false;
+  final aperti = <String>[];
+
+  @override
+  bool get pronto => acceso;
+
+  @override
+  Future<String> apri(String magnet) async {
+    aperti.add(magnet);
+    throw 'motivo del torrent';
+  }
+}
+
+class _StatoFinto extends Stato {
+  _StatoFinto(super.preferenze, super.motore);
+
+  final _finto = _TorrentFinto();
+
+  @override
+  _TorrentFinto get torrent => _finto;
+}
 
 class _Finta implements CoreApi {
   List<Addon> addons = [];
@@ -217,6 +242,73 @@ void main() {
       ['diretto', 'forse', 'torrent', 'locale'],
     );
     expect([for (final v in voci) v.enabled], [true, true, false, false]);
+  });
+
+  testWidgets('un torrent chiede la VPN, poi conferma una volta sola', (
+    t,
+  ) async {
+    const m = 'magnet:?xt=urn:btih:x&so=1';
+    api.flussi = const [
+      SorgenteStream(addon: 'a', nome: 'toastflix t', url: m, infoHash: 'x', notWebReady: true),
+      SorgenteStream(addon: 'a', nome: 'esterno', externalUrl: 'https://h/e', notWebReady: false),
+    ];
+    final finto = _StatoFinto(Preferenze(cartella.path), stato.motore);
+    addTearDown(finto.dispose);
+    await t.pumpWidget(
+      MaterialApp(
+        builder: (_, figlio) => Ambito(stato: finto, child: figlio!),
+        home: const Scaffold(body: PaginaFilm()),
+      ),
+    );
+    await t.pumpAndSettle();
+    Future<void> scegli() async {
+      await t.tap(find.text('Titolo top a'));
+      await t.pumpAndSettle();
+    }
+
+    await scegli();
+    expect(find.text('Torrent: collega la VPN nelle Impostazioni'), findsOneWidget);
+    await t.tap(find.text('toastflix t'), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(find.text('Ho capito'), findsNothing);
+
+    // La VPN si collega mentre l'elenco è aperto.
+    finto.torrent.acceso = true;
+    finto.ridisegna();
+    await t.pumpAndSettle();
+    final voci = t.widgetList<ListTile>(find.byType(ListTile)).toList();
+    expect([for (final v in voci) (v.title! as Text).data], ['esterno', 'toastflix t']);
+    await t.tap(find.text('toastflix t'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Annulla'));
+    await t.pumpAndSettle();
+    expect(finto.torrent.aperti, isEmpty);
+    expect(finto.preferenze.torrentAccettati, isFalse);
+
+    await scegli();
+    await t.tap(find.text('toastflix t'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ho capito'));
+    await t.pumpAndSettle();
+    expect(finto.torrent.aperti, [m]);
+    expect(find.text('motivo del torrent'), findsOneWidget);
+
+    await scegli();
+    await t.tap(find.text('toastflix t'));
+    await t.pumpAndSettle();
+    expect(find.text('Ho capito'), findsNothing);
+    expect(finto.torrent.aperti, [m, m]);
+  });
+
+  test('due file dello stesso pacchetto non sono lo stesso stream', () {
+    SorgenteStream s(int i) => SorgenteStream(
+      addon: 'a',
+      url: 'magnet:?x&so=$i',
+      infoHash: 'x',
+      notWebReady: true,
+    );
+    expect(identico(s(1), s(1)), isTrue);
+    expect(identico(s(1), s(2)), isFalse);
   });
 
   testWidgets('gli stream diretti 🎯 si vedono e si possono scegliere', (

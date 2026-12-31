@@ -128,13 +128,16 @@ class MotoreVideo {
   /// [percento] serve quando la durata del file non è ancora nota.
   /// [intestazioni] accompagna la richiesta quando lo stream la pretende.
   /// [rete] dice che il contenuto viene da fuori, anche se [sorgente] è un file.
+  /// [pazienza] è quanto aspettare i dati: poco, tranne che per i torrent.
   Future<void> apri(
     String sorgente, {
     Duration? da,
     double? percento,
     Map<String, String>? intestazioni,
     bool rete = false,
+    Duration pazienza = const Duration(seconds: 5),
   }) async {
+    await _mpv.setProperty('network-timeout', '${pazienza.inSeconds}');
     _percento = da == null ? percento : null;
     // media_kit risolve i percorsi relativi rispetto alla cartella temporanea.
     final file = File(sorgente);

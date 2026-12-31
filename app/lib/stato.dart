@@ -20,6 +20,7 @@ import 'src/rust/servizi.dart';
 import 'src/rust/stremio.dart';
 import 'src/rust/tv.dart';
 import 'trasmissione.dart';
+import 'torrent.dart';
 import 'vpn.dart';
 
 /// Preferenze che servono prima di aprire il database.
@@ -56,6 +57,10 @@ class Preferenze {
   /// Passa dalla VPN ogni canale, non solo quelli che ne hanno bisogno.
   bool get vpnOvunque => _valori['vpnOvunque'] == true;
   set vpnOvunque(bool v) => _scrivi('vpnOvunque', v);
+
+  /// Si è letto l'avviso sui torrent.
+  bool get torrentAccettati => _valori['torrent'] == true;
+  set torrentAccettati(bool v) => _scrivi('torrent', v);
 
   /// Categorie rinominate (nome di prima, nome nuovo); vuoto se eliminata.
   Map<String, String> get categorie =>
@@ -123,6 +128,10 @@ class Stato extends ChangeNotifier {
           const Duration(seconds: 2),
           onTimeout: () {},
         );
+        await torrent.chiudi().timeout(
+          const Duration(seconds: 8),
+          onTimeout: () {},
+        );
         await vpn.ferma();
         return AppExitResponse.exit;
       },
@@ -149,6 +158,7 @@ class Stato extends ChangeNotifier {
     _periodico.cancel();
     anteprima.dispose();
     unawaited(trasmissione.ferma());
+    unawaited(torrent.chiudi());
     unawaited(vpn.ferma());
     super.dispose();
   }
@@ -230,13 +240,31 @@ class Stato extends ChangeNotifier {
     cambiato();
   }
 
-  late final vpn = Vpn(
+  late final Vpn vpn = Vpn(
     cartella: preferenze.cartella,
     lega: MotoreVideo.legaProcesso,
     cambiata: () {
+      torrent.vpnCambiata();
       if (hasListeners) notifyListeners();
     },
   );
+
+  late final Torrent torrent = Torrent(
+    cartella: preferenze.cartella,
+    proxy: () => vpn.proxy,
+  );
+
+  /// Il torrent [link] passa alla TV: si ferma quando finisce la trasmissione.
+  void torrentAllaTv(String link) {
+    void controlla() {
+      if (trasmissione.contenuto?.indirizzo == link) return;
+      trasmissione.removeListener(controlla);
+      unawaited(torrent.ferma(link));
+    }
+
+    trasmissione.addListener(controlla);
+    controlla();
+  }
 
   late final anteprima = Anteprima(
     attiva: () => preferenze.anteprima && inVisione == 0,
@@ -407,6 +435,7 @@ class Stato extends ChangeNotifier {
       // Un programma aperto non si può sostituire.
       await anteprima.chiudi();
       await trasmissione.ferma();
+      await torrent.chiudi();
       await vpn.ferma();
       exit(0);
     } catch (e) {

@@ -113,9 +113,10 @@ pub struct SorgenteStream {
     pub addon: String,
     /// Nome e descrizione dati dall'addon, su più righe: qualità, lingua.
     pub nome: Option<String>,
-    /// URL HTTP/HTTPS/HLS: il player lo riproduce direttamente.
+    /// URL HTTP/HTTPS/HLS: il player lo riproduce direttamente. Per un torrent
+    /// è il `magnet:` da dare al motore, che ne ricava un link locale.
     pub url: Option<String>,
-    /// Torrent: riproducibile solo con un Debrid o un client torrent.
+    /// Presente se è un torrent.
     pub info_hash: Option<String>,
     /// Link esterno da aprire nel browser.
     pub external_url: Option<String>,
@@ -179,6 +180,11 @@ struct FlussoRaw {
     url: Option<String>,
     #[serde(rename = "infoHash")]
     info_hash: Option<String>,
+    /// Il file da aprire dentro il torrent.
+    #[serde(rename = "fileIdx")]
+    file: Option<Value>,
+    /// Dove cercare chi condivide il torrent: `tracker:` o `dht:`.
+    sources: Option<Value>,
     #[serde(rename = "externalUrl")]
     external_url: Option<String>,
     headers: Option<std::collections::HashMap<String, String>>,
@@ -390,12 +396,33 @@ async fn get_cached<T: DeserializeOwned + Clone>(
     Ok(corpo)
 }
 
+/// Il torrent come lo vuole il motore: file scelto e soli tracker web, perché
+/// la VPN da cui passa non trasporta UDP. Nessuno se l'infoHash non è valido.
+fn magnet(s: &FlussoRaw) -> Option<String> {
+    let hash = s.info_hash.as_deref()?;
+    if hash.len() != 40 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let mut m = format!("magnet:?xt=urn:btih:{}", hash.to_ascii_lowercase());
+    if let Some(i) = s.file.as_ref().and_then(Value::as_u64) {
+        m.push_str(&format!("&so={i}"));
+    }
+    let fonti = s.sources.as_ref().and_then(Value::as_array);
+    for t in fonti.into_iter().flatten().filter_map(Value::as_str) {
+        let t = t.strip_prefix("tracker:").unwrap_or(t);
+        if t.starts_with("http://") || t.starts_with("https://") {
+            m.push_str(&format!("&tr={}", encode(t)));
+        }
+    }
+    Some(m)
+}
+
 /// Gli stream per un titolo da un addon: `tipo` è "movie", "series" o
 /// "tv", `id` l'identificativo Stremio (es. "tt1234567" o
 /// "tt1234567:1:5" per un episodio).
 ///
-/// Un addon solo stream non viene chiamato per i tipi che non serve, e i suoi
-/// torrent si scartano: il player non li riproduce.
+/// Un addon solo stream non viene chiamato per i tipi che non serve, e le sue
+/// voci senza un indirizzo da aprire si scartano.
 pub async fn flussi(addon: &Addon, tipo: &str, id: &str) -> Risultato<Vec<SorgenteStream>> {
     let solo_stream = addon.solo_stream();
     if solo_stream && !addon.serve(tipo) {
@@ -405,8 +432,14 @@ pub async fn flussi(addon: &Addon, tipo: &str, id: &str) -> Risultato<Vec<Sorgen
     let wire = get_cached(&url, &CACHE_FLUSSI, TTL_FLUSSO, &addon.nome).await?;
     Ok(leggibili::<FlussoRaw>(wire.streams)
         .into_iter()
-        .filter(|s| !solo_stream || s.url.is_some() || s.external_url.is_some())
-        .map(|s| {
+        .map(|mut s| {
+            let torrent = s.url.is_none().then(|| magnet(&s)).flatten();
+            let e_torrent = torrent.is_some();
+            s.url = s.url.or(torrent);
+            (s, e_torrent)
+        })
+        .filter(|(s, _)| !solo_stream || s.url.is_some() || s.external_url.is_some())
+        .map(|(s, e_torrent)| {
             // Le intestazioni dichiarate dall'addon (o di riserva dentro
             // behaviorHints.proxyHeaders) devono viaggiare col flusso: senza
             // di esse il proxy risponde 403 e il video non si apre.
@@ -432,7 +465,8 @@ pub async fn flussi(addon: &Addon, tipo: &str, id: &str) -> Risultato<Vec<Sorgen
                 not_web_ready: s
                     .suggerimenti
                     .and_then(|h| h.not_web_ready)
-                    .unwrap_or_default(),
+                    .unwrap_or_default()
+                    || e_torrent,
                 intestazioni,
             }
         })

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../attivita.dart';
 import '../elementi.dart';
+import '../estrattore.dart' show FlussoEstratto;
 import '../flusso_rete.dart';
 import '../fonti.dart';
 import '../src/rust/api.dart';
 import '../src/rust/modelli.dart';
 import '../src/rust/stremio.dart';
 import '../stato.dart';
+import '../torrent.dart';
 import 'dettaglio.dart';
 import 'player.dart';
 import 'scoperta.dart';
@@ -375,8 +378,22 @@ Future<void> _guardaVoce(
       .toList();
   // Le pagine estrattore si risolvono; gli stream diretti si aprono come sono,
   // con le intestazioni dichiarate dall'addon: senza, il server risponde 403.
-  final flusso = await risolviSorgente(scelto);
-  if (!context.mounted) return;
+  final stato = Ambito.di(context);
+  if (eTorrent(scelto.url) && !await accettaTorrent(context)) return;
+  final FlussoEstratto? flusso;
+  try {
+    flusso = await risolviSorgente(scelto, torrent: stato.torrent.apri);
+  } on String catch (motivo) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(motivo)));
+    }
+    return;
+  }
+  if (!context.mounted) {
+    unawaited(stato.torrent.ferma(flusso?.indirizzo));
+    return;
+  }
   if (flusso == null) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -397,6 +414,42 @@ Future<void> _guardaVoce(
     opera: opera,
     alternative: alternative,
   );
+}
+
+/// La prima volta spiega che cosa comporta un torrent. Falso se si rinuncia.
+Future<bool> accettaTorrent(BuildContext context) async {
+  final preferenze = Ambito.di(context).preferenze;
+  if (preferenze.torrentAccettati) return true;
+  final si = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Stai per aprire un torrent'),
+      content: const SizedBox(
+        width: 460,
+        child: Text(
+          'Il video arriva da altri utenti e, mentre lo guardi, ne invii dei '
+          'pezzi ad altri.\n\n'
+          'Studio lo fa solo attraverso la VPN: gli altri vedono il suo '
+          'indirizzo, non il tuo, e se cade il torrent si ferma. Chi gestisce '
+          'la VPN può comunque saperlo.\n\n'
+          'Il file si cancella quando chiudi il video. Usalo solo per titoli '
+          'che hai il diritto di vedere e condividere.',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Annulla'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Ho capito'),
+        ),
+      ],
+    ),
+  );
+  if (si == true) preferenze.torrentAccettati = true;
+  return si == true;
 }
 
 /// Gli indirizzi li decide l'addon: mai file locali o altri programmi.
@@ -480,7 +533,8 @@ class _EsitoScelta {
 /// file torrent.
 bool identico(SorgenteStream a, SorgenteStream b) {
   if (a.infoHash != null || b.infoHash != null) {
-    return a.infoHash == b.infoHash;
+    // Un pacchetto di episodi ha lo stesso hash per ogni file.
+    return a.infoHash == b.infoHash && a.url == b.url;
   }
   return a.url == b.url && a.externalUrl == b.externalUrl;
 }
@@ -502,7 +556,9 @@ class _SceltaStream extends StatelessWidget {
       ? (s.notWebReady ? 1 : 0)
       : _web(s.externalUrl)
       ? 2
-      : 3;
+      : eTorrent(s.url)
+      ? 3
+      : 4;
 
   @override
   Widget build(BuildContext context) => _Finestra<List<SorgenteStream>>(
@@ -515,10 +571,14 @@ class _SceltaStream extends StatelessWidget {
           testo: 'Nessuno stream disponibile.',
         );
       }
+      final torrent = Ambito.osserva(context).torrent.pronto;
       // I flussi di ToastFlix stanno sempre in cima alla scelta, davanti a
-      // ogni altro flusso; a parita, vale l'ordine di giocabilita.
+      // ogni altro flusso; a parita, vale l'ordine di giocabilita. I torrent
+      // vengono comunque dopo tutti gli stream web.
       final ordinati = filtrati
         ..sort((a, b) {
+          final u = (eTorrent(a.url) ? 1 : 0) - (eTorrent(b.url) ? 1 : 0);
+          if (u != 0) return u;
           final t = (_toastflix(b) ? 1 : 0) - (_toastflix(a) ? 1 : 0);
           if (t != 0) return t;
           return _ordine(a).compareTo(_ordine(b));
@@ -530,10 +590,11 @@ class _SceltaStream extends StatelessWidget {
           final ordine = _ordine(s);
           return ListTile(
             autofocus: i == 0,
-            enabled: ordine < 3,
+            enabled: ordine < 3 || ordine == 3 && torrent,
             leading: Icon(switch (ordine) {
               2 => Icons.open_in_new,
-              3 => Icons.block,
+              3 when torrent => Icons.groups_outlined,
+              3 || 4 => Icons.block,
               _ => Icons.play_arrow,
             }),
             title: Text(
@@ -542,10 +603,12 @@ class _SceltaStream extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             subtitle: switch (ordine) {
-              3 when s.infoHash != null => const Text(
-                'Torrent: Studio non lo riproduce',
+              3 => Text(
+                torrent
+                    ? 'Torrent'
+                    : 'Torrent: collega la VPN nelle Impostazioni',
               ),
-              3 => const Text('Formato non supportato'),
+              4 => const Text('Formato non supportato'),
               _ => null,
             },
             onTap: () => Navigator.pop(

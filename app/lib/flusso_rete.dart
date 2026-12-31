@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 
 import 'estrattore.dart';
 import 'src/rust/stremio.dart';
+import 'torrent.dart';
 
 /// Con più sottotitoli di così l'avvio diventa lento.
 const _sottotitoliTollerati = 4;
@@ -23,11 +24,16 @@ bool _web(String? indirizzo) {
 
 /// L'indirizzo da aprire per [s]. Le pagine estrattore si risolvono, con un
 /// tetto di 25 secondi; gli stream diretti si usano subito. Null se non c'è
-/// nulla che il player possa aprire.
+/// nulla che il player possa aprire. Di un torrent [torrent] dà il link locale;
+/// i suoi errori sono testi da mostrare.
 Future<FlussoEstratto?> risolviSorgente(
   SorgenteStream s, {
   Future<FlussoEstratto?> Function(String) estrai = risolviPagina,
+  Future<String> Function(String magnet)? torrent,
 }) async {
+  if (eTorrent(s.url)) {
+    return torrent == null ? null : FlussoEstratto(await torrent(s.url!), {});
+  }
   for (final pagina in [s.url, s.externalUrl]) {
     if (!paginaEstrattore(pagina)) continue;
     try {

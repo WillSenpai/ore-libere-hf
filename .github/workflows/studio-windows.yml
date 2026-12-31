@@ -10,6 +10,7 @@ on:
       - 'app/strumenti/**'
       - 'app/pubspec.*'
       - 'core/**'
+      - 'motore_torrent/**'
       - '!**.md'
       - '.github/workflows/studio-windows.yml'
 
@@ -66,6 +67,11 @@ jobs:
         run: ./strumenti/vpn.ps1 -Cartella build/windows/x64/runner/Release
       - name: Aggiungi FFmpeg
         run: ./strumenti/ffmpeg.ps1 -Cartella build/windows/x64/runner/Release
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Aggiungi il motore dei torrent
+        run: ./strumenti/torrent.ps1 -Cartella build/windows/x64/runner/Release
       - name: Crea l'installer
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"

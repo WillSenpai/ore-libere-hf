@@ -6,9 +6,9 @@
     "semantic_hash": "11d73c9353a1f3166c1497f7011b10f0"
   },
   ".github/workflows/studio-windows.yml": {
-    "mtime": 1798499537.2613726,
-    "seen": 1798655729.4734557,
-    "ast_hash": "631023990668d2202c20f5dd513e2e78",
+    "mtime": 1798681664.8139443,
+    "seen": 1798682933.2781978,
+    "ast_hash": "3c83834236eb5b8aeb84349a5ae426d2",
     "semantic_hash": ""
   },
   "app/analysis_options.yaml": {
@@ -73,9 +73,9 @@
     "semantic_hash": "9894675fcb2c7e5ad3004e4f46b17049"
   },
   "app/lib/motore_video.dart": {
-    "mtime": 1798671773.437861,
-    "seen": 1798672157.488141,
-    "ast_hash": "e65a2291daec790a1cff4cbedb3f7af6",
+    "mtime": 1798681545.8432884,
+    "seen": 1798682933.2884,
+    "ast_hash": "fa708c681c6b17c84bad0213567840dc",
     "semantic_hash": ""
   },
   "app/lib/opzioni.dart": {
@@ -85,9 +85,9 @@
     "semantic_hash": ""
   },
   "app/lib/pagine/addon.dart": {
-    "mtime": 1798675057.9024408,
-    "seen": 1798676332.0774498,
-    "ast_hash": "b22102723e2ed57a5c60e4133bf4fa92",
+    "mtime": 1798681603.8965387,
+    "seen": 1798682933.2886217,
+    "ast_hash": "cfef637940d82927d5adc6f90a82331e",
     "semantic_hash": ""
   },
   "app/lib/pagine/benvenuto.dart": {
@@ -133,9 +133,9 @@
     "semantic_hash": "c3279ddc81b59dd95454b4d085d2ed4c"
   },
   "app/lib/pagine/player.dart": {
-    "mtime": 1798675057.903808,
-    "seen": 1798676332.0786078,
-    "ast_hash": "6dfa19087134380dcdce7b3c40077d30",
+    "mtime": 1798681564.2543392,
+    "seen": 1798682933.289813,
+    "ast_hash": "0ec5a60b024b52dbce3a2f13b4af8065",
     "semantic_hash": ""
   },
   "app/lib/pagine/scoperta.dart": {
@@ -235,9 +235,9 @@
     "semantic_hash": ""
   },
   "app/lib/stato.dart": {
-    "mtime": 1798673375.349858,
-    "seen": 1798674839.0882099,
-    "ast_hash": "f30d650cb84f1b6df1030e051ec5905b",
+    "mtime": 1798681564.2553399,
+    "seen": 1798682933.2928562,
+    "ast_hash": "17720647a59c827530dda6861c5109c5",
     "semantic_hash": ""
   },
   "app/lib/trasmissione.dart": {
@@ -307,9 +307,9 @@
     "semantic_hash": "99833ab5c36f72cd27185ff0261c9750"
   },
   "app/test/addon_test.dart": {
-    "mtime": 1798666199.5899255,
-    "seen": 1798669149.2953115,
-    "ast_hash": "765b95565cd00121ed5787d7ae5831f2",
+    "mtime": 1798682813.7997656,
+    "seen": 1798682933.2952535,
+    "ast_hash": "39f61c012a66da1032f07db0e3e0a619",
     "semantic_hash": ""
   },
   "app/test/aggiornamenti_test.dart": {
@@ -559,9 +559,9 @@
     "semantic_hash": ""
   },
   "core/src/stremio/mod.rs": {
-    "mtime": 1798677316.3739698,
-    "seen": 1798677705.8281314,
-    "ast_hash": "a9e83c853dfdf02147c5675719278441",
+    "mtime": 1798681436.5981152,
+    "seen": 1798682933.3033278,
+    "ast_hash": "f7a2c7279c19c7b342e0ce269099895f",
     "semantic_hash": ""
   },
   "core/src/tmdb.rs": {
@@ -607,9 +607,9 @@
     "semantic_hash": "777ced710bd52844e8d811dc45d9fff1"
   },
   "core/tests/stremio.rs": {
-    "mtime": 1798676995.4297402,
-    "seen": 1798677705.8299763,
-    "ast_hash": "a25e7b4453fd97bd21421c7652ac1b34",
+    "mtime": 1798681423.5710447,
+    "seen": 1798682933.304718,
+    "ast_hash": "d8ba81c3857bee7af0d04f3485e5b828",
     "semantic_hash": ""
   },
   "core/tests/tv.rs": {
@@ -3133,9 +3133,9 @@
     "semantic_hash": ""
   },
   "app/lib/flusso_rete.dart": {
-    "mtime": 1798674200.077054,
-    "seen": 1798674839.0852542,
-    "ast_hash": "e0da1eeece128d07a9e657b3e134e616",
+    "mtime": 1798681545.8432884,
+    "seen": 1798682933.2877216,
+    "ast_hash": "0df1c611cbf5c10e8a0bf8b8ee89c807",
     "semantic_hash": ""
   },
   "app/test/flusso_rete_test.dart": {
@@ -3178,6 +3178,48 @@
     "mtime": 1798675761.4127624,
     "seen": 1798676332.1234798,
     "ast_hash": "38c63716019709b8eb78d18111d90d6f",
+    "semantic_hash": ""
+  },
+  "app/lib/torrent.dart": {
+    "mtime": 1798681564.2563431,
+    "seen": 1798682933.2928588,
+    "ast_hash": "3f0d0b3a7d3521bfeac4ab694e46ce39",
+    "semantic_hash": ""
+  },
+  "app/strumenti/torrent.ps1": {
+    "mtime": 1798681633.2386565,
+    "seen": 1798682933.2950938,
+    "ast_hash": "9db9d1d6289c777d384e60d6be7a6488",
+    "semantic_hash": ""
+  },
+  "app/test/torrent_test.dart": {
+    "mtime": 1798681603.8405528,
+    "seen": 1798682933.2968314,
+    "ast_hash": "12af79f0fcfaa07eacec91795bb9d82e",
+    "semantic_hash": ""
+  },
+  "motore_torrent/prova_motore.py": {
+    "mtime": 1798682813.8007662,
+    "seen": 1798682933.3067863,
+    "ast_hash": "c0563a4e414d6bdccacc53c777b15770",
+    "semantic_hash": ""
+  },
+  "motore_torrent/studio_torrent.py": {
+    "mtime": 1798681545.8422873,
+    "seen": 1798682933.3067892,
+    "ast_hash": "71546010a509f917f870128b00e8e022",
+    "semantic_hash": ""
+  },
+  "motore_torrent/LICENZE.txt": {
+    "mtime": 1798681665.3802614,
+    "seen": 1798682933.3217614,
+    "ast_hash": "7d05317a1563c1a2ca6d6e6a3785db06",
+    "semantic_hash": ""
+  },
+  "motore_torrent/requisiti.txt": {
+    "mtime": 1798681633.0186527,
+    "seen": 1798682933.3217635,
+    "ast_hash": "e97fe13ca19adb5321bdbd2336274c8f",
     "semantic_hash": ""
   }
 }

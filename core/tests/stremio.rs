@@ -453,27 +453,50 @@ async fn solo_stream_niente_cataloghi_ne_richieste_inutili() {
 }
 
 #[tokio::test]
-async fn solo_stream_senza_torrent() {
+async fn torrent_per_il_motore() {
     let server = MockServer::start().await;
+    let hash = "ABCDEF0123456789abcdef0123456789abcdef01";
     Mock::given(path("/stream/movie/tt1.json"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(
-            r#"{"streams":[
-              {"name":"Torrent","infoHash":"abc"},
-              {"name":"Diretto","url":"https://h/x.m3u8",
-               "behaviorHints":{"proxyHeaders":{"request":{"Referer":"https://h/"}}}},
-              {"name":"Esterno","externalUrl":"https://h/pagina"}
-            ]}"#,
-        ))
+        .respond_with(ResponseTemplate::new(200).set_body_string(format!(
+            r#"{{"streams":[
+              {{"name":"Rotto","infoHash":"abc&tr=http://x"}},
+              {{"name":"Primo","infoHash":"{hash}","fileIdx":0,
+               "sources":["dht:{hash}","tracker:udp://t:1/announce","tracker:http://t/a?b=1&so=9"]}},
+              {{"name":"Pacchetto","infoHash":"{hash}","fileIdx":21}},
+              {{"name":"Senza file","infoHash":"{hash}","fileIdx":null}},
+              {{"name":"Negativo","infoHash":"{hash}","fileIdx":-1}},
+              {{"name":"Diretto","url":"https://h/x.m3u8",
+               "behaviorHints":{{"proxyHeaders":{{"request":{{"Referer":"https://h/"}}}}}}}},
+              {{"name":"Esterno","externalUrl":"https://h/pagina"}}
+            ]}}"#
+        )))
         .mount(&server)
         .await;
     let nuovo = Addon::nuovo("easystreams", "E", &server.uri(), &["movie"]);
     let rotto = MockServer::start().await;
     let rotto = Addon::nuovo("mammamia", "M", &rotto.uri(), &["movie"]);
-    let f = flussi_da(&[rotto, nuovo], "movie", "tt1").await.unwrap();
-    let nomi: Vec<_> = f.iter().map(|s| s.nome.as_deref().unwrap()).collect();
-    assert_eq!(nomi, ["Diretto", "Esterno"]);
-    assert_eq!(f[0].intestazioni.as_ref().unwrap()["Referer"], "https://h/");
-    // Per gli altri addon non cambia nulla.
-    let f = flussi(&addon(&server, &["movie"]), "movie", "tt1").await;
-    assert_eq!(f.unwrap().len(), 3);
+    let f = flussi_da(&[rotto, nuovo.clone()], "movie", "tt1").await.unwrap();
+    let url = |nome: &str| {
+        let s = f.iter().find(|s| s.nome.as_deref() == Some(nome));
+        s.and_then(|s| s.url.clone())
+    };
+    let base = format!("magnet:?xt=urn:btih:{}", hash.to_lowercase());
+    // Solo tracker web, e codificati: non possono cambiare il file scelto.
+    assert_eq!(
+        url("Primo").unwrap(),
+        format!("{base}&so=0&tr=http%3A%2F%2Ft%2Fa%3Fb%3D1%26so%3D9")
+    );
+    assert_eq!(url("Pacchetto").unwrap(), format!("{base}&so=21"));
+    assert_eq!(url("Senza file").unwrap(), base);
+    assert_eq!(url("Negativo").unwrap(), base);
+    assert_eq!(url("Diretto").unwrap(), "https://h/x.m3u8");
+    let primo = f.iter().find(|s| s.nome.as_deref() == Some("Primo")).unwrap();
+    assert!(primo.not_web_ready && !primo.diretto());
+    // Quelli illeggibili si scartano per gli addon solo stream, non per gli altri.
+    assert_eq!(f.len(), 6);
+    let altri = flussi(&addon(&server, &["movie"]), "movie", "tt1").await.unwrap();
+    assert_eq!(altri.len(), 7);
+    assert_eq!(altri[0].url, None);
+    let diretto = f.iter().find(|s| s.nome.as_deref() == Some("Diretto")).unwrap();
+    assert_eq!(diretto.intestazioni.as_ref().unwrap()["Referer"], "https://h/");
 }

@@ -10,6 +10,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart' as mkv;
 
 import '../attivita.dart';
+import '../estrattore.dart' show FlussoEstratto;
 import '../flusso_rete.dart';
 import '../motore_video.dart';
 import '../opzioni.dart';
@@ -19,7 +20,9 @@ import '../src/rust/servizi.dart';
 import '../src/rust/stremio.dart';
 import '../src/rust/tv.dart';
 import '../stato.dart';
+import '../torrent.dart';
 import '../trasmissione.dart';
+import 'addon.dart' show accettaTorrent;
 import 'trasmetti.dart';
 import 'tv.dart' show orario;
 
@@ -191,8 +194,20 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   int _indirizzo = 0;
   late Map<String, String>? _intestazioni = widget.opzioni.intestazioni;
   late List<SorgenteStream> _alternative = widget.opzioni.alternative
-      .where((s) => _web(s.url) || _web(s.externalUrl))
+      .where(
+        (s) =>
+            _web(s.url) ||
+            _web(s.externalUrl) ||
+            eTorrent(s.url) && _stato.torrent.pronto,
+      )
       .toList();
+
+  /// L'indirizzo aperto è quello del motore dei torrent.
+  bool get _torrent => _stato.torrent.mio(_indirizzi[_indirizzo]);
+
+  /// Aggiorna [_attesaTorrent] finché il video non parte.
+  Timer? _sonda;
+  String? _attesaTorrent;
 
   /// Da dove riprendere, anche passando all'indirizzo di riserva.
   Duration? _da;
@@ -223,6 +238,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
 
   /// La diretta è ferma perché sta passando alla TV.
   bool _ceduta = false;
+
+  /// Il torrent serve ancora alla TV: chiudendo il player non si ferma.
+  bool _ceduto = false;
   String? _errore;
   Map<String, String> _metriche = {};
 
@@ -343,12 +361,15 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       da: _da,
       intestazioni: _intestazioni,
       rete: _web(indirizzo),
+      pazienza: Duration(seconds: _torrent ? 120 : 5),
     );
     // Se intanto è fallito ci pensa già qualcun altro.
     if (!mounted || _motore != motore || _aperto != aperto) return;
     // Dalla rete il primo fotogramma può tardare, ma un server muto si scopre
     // prima: mpv da solo lo aspetterebbe per tutto il tempo.
-    if (_web(indirizzo) && leggero == null) {
+    if (_torrent) {
+      _seguiTorrent();
+    } else if (_web(indirizzo) && leggero == null) {
       _muto = Timer(const Duration(seconds: 5), () async {
         bool fermo() => mounted && _apertura && _aperto == aperto;
         if (!fermo() || await serverRisponde(indirizzo, _intestazioni)) return;
@@ -360,7 +381,13 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         }
       });
     }
-    final attesa = Duration(seconds: _web(indirizzo) ? 30 : 5);
+    final attesa = Duration(
+      seconds: _torrent
+          ? 90
+          : _web(indirizzo)
+          ? 30
+          : 5,
+    );
     _controllo = Timer(attesa, () async {
       if (await motore.uscitaVideoAttiva()) return;
       if (!mounted || _motore != motore) return;
@@ -369,6 +396,21 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         await _nonParte('Il video non si apre.');
       } else {
         await _spiega(motore);
+      }
+    });
+  }
+
+  void _seguiTorrent() {
+    _sonda?.cancel();
+    _sonda = Timer.periodic(const Duration(seconds: 1), (sonda) async {
+      if (!_apertura) {
+        sonda.cancel();
+        _attesaTorrent = null;
+        return;
+      }
+      final stato = await _stato.torrent.stato();
+      if (mounted && _apertura && sonda.isActive && stato != null) {
+        setState(() => _attesaTorrent = stato.testo);
       }
     });
   }
@@ -387,7 +429,9 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
 
   Future<void> _spiega(MotoreVideo motore) async {
     _aperto = null;
-    final motivo = await motivoDelFallimento(_indirizzi.first, _intestazioni);
+    final motivo = _torrent
+        ? await _stato.torrent.motivo()
+        : await motivoDelFallimento(_indirizzi.first, _intestazioni);
     if (mounted && _motore == motore) await _fallito(motivo);
   }
 
@@ -634,7 +678,11 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     final punto = _player?.state.position;
     await _segna();
     _da = punto;
-    await _fallito('Lo stream si è interrotto: il server non manda più dati.');
+    await _fallito(
+      _torrent
+          ? await _stato.torrent.motivo()
+          : 'Lo stream si è interrotto: il server non manda più dati.',
+    );
   }
 
   bool _chiede = false;
@@ -700,6 +748,16 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     });
     _avvisi.clear();
     await _chiudiMotore();
+    if (_torrent) {
+      // Il motore può essersi chiuso insieme alla VPN: il link cambia.
+      try {
+        final link = await _stato.torrent.riapri();
+        if (!mounted) return unawaited(_stato.torrent.ferma(link));
+        _indirizzi = [link];
+      } on String catch (motivo) {
+        return _fallito(motivo);
+      }
+    }
     // Si riparte da dove si era, anche se la registrazione è in pausa.
     final da = _da;
     await _avvia(da: da != null && da > const Duration(seconds: 5) ? da : null);
@@ -707,6 +765,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
 
   /// Passa a uno stream alternativo.
   Future<void> _riprovaCon(SorgenteStream s) async {
+    if (eTorrent(s.url) && !await accettaTorrent(context) || !mounted) return;
+    final prima = _indirizzi.first;
     setState(() {
       _errore = null;
       _apertura = true;
@@ -715,8 +775,15 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
           if (!identical(a, s)) a,
       ];
     });
-    final flusso = await risolviSorgente(s);
-    if (!mounted) return;
+    final FlussoEstratto? flusso;
+    try {
+      flusso = await risolviSorgente(s, torrent: _stato.torrent.apri);
+    } on String catch (motivo) {
+      return _fallito(motivo);
+    }
+    // Un torrent nuovo ha già preso il posto di quello di prima.
+    if (!mounted) return unawaited(_stato.torrent.ferma(flusso?.indirizzo));
+    unawaited(_stato.torrent.ferma(prima));
     if (flusso == null) {
       await _fallito('Questa sorgente non ha risposto.');
       return;
@@ -987,6 +1054,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       return;
     }
     if (sullaTv) {
+      if (_fuoriLibreria && _torrent) {
+        _ceduto = true;
+        _stato.torrentAllaTv(_indirizzi[_indirizzo]);
+      }
       Navigator.pop(context);
       return;
     }
@@ -1095,6 +1166,10 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
           ? MotoreVideo.chiudiRiquadro(nascondi: true)
           : MotoreVideo.impostaSchermoIntero(false),
     );
+    _sonda?.cancel();
+    if (_fuoriLibreria && !_ceduto) {
+      unawaited(_stato.torrent.ferma(_indirizzi[_indirizzo]));
+    }
     final manifesto = _manifesto;
     unawaited(_motore?.chiudi().whenComplete(() => _elimina(manifesto)));
     super.dispose();
@@ -1177,7 +1252,16 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
                 if (_pannello && !_riquadro)
                   _PannelloMetriche(metriche: _metriche),
                 if ((_diretta ? _connessione : _apertura) && _errore == null)
-                  const Center(child: CircularProgressIndicator()),
+                  Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 16,
+                      children: [
+                        const CircularProgressIndicator(),
+                        if (_attesaTorrent case final testo?) Text(testo),
+                      ],
+                    ),
+                  ),
                 if (_errore != null)
                   Center(
                     child: Text(
@@ -1675,7 +1759,7 @@ class _SceltaAlternativa extends StatelessWidget {
             final titolo = s.nome ?? s.url ?? s.externalUrl ?? 'Sorgente ${i + 1}';
             return ListTile(
               title: Text(titolo),
-              subtitle: Text(s.addon),
+              subtitle: Text(eTorrent(s.url) ? '${s.addon} · Torrent' : s.addon),
               onTap: () => Navigator.pop(context, s),
             );
           },
