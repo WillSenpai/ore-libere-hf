@@ -40,7 +40,7 @@ impl Tmdb {
         let mut auth =
             HeaderValue::from_str(&format!("Bearer {token}")).map_err(|_| Errore::Token)?;
         auth.set_sensitive(true);
-        let http = Client::builder()
+        let http = crate::rete::client()
             .default_headers(HeaderMap::from_iter([(AUTHORIZATION, auth)]))
             .user_agent(concat!("studio/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(5))
@@ -49,7 +49,7 @@ impl Tmdb {
         // TMDB tollera circa 40 richieste al secondo: si resta sotto.
         let quota = Quota::per_second(NonZeroU32::new(30).expect("30 non è zero"))
             .allow_burst(NonZeroU32::new(10).expect("10 non è zero"));
-        let immagini = Client::builder()
+        let immagini = crate::rete::client()
             .user_agent(concat!("studio/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(30))

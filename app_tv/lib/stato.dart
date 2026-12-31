@@ -1,0 +1,294 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:studio_comune/attivita.dart';
+import 'package:studio_comune/cataloghi.dart';
+import 'package:studio_comune/flusso.dart';
+import 'package:studio_comune/fonti.dart';
+import 'package:studio_comune/proxy_stream.dart';
+import 'package:studio_comune/core.dart';
+
+import 'ponte.dart';
+import 'stream.dart';
+
+/// Le scelte dell'utente, in un file accanto al catalogo.
+class Preferenze {
+  Preferenze(this.cartella) {
+    try {
+      final v = jsonDecode(_file.readAsStringSync());
+      if (v is Map<String, dynamic>) _valori = v;
+    } on Exception {
+      // Assente o illeggibile: valgono i valori predefiniti.
+    }
+  }
+
+  final String cartella;
+  Map<String, dynamic> _valori = {};
+
+  File get _file => File('$cartella/preferenze.json');
+
+  String get lingua => _valori['lingua'] as String? ?? 'it-IT';
+  set lingua(String v) => _scrivi('lingua', v);
+
+  List<Addon> get addon => [
+    for (final a in _valori['addon'] as List? ?? const [])
+      if (a case {
+        'nome': final String nome,
+        'base': final String base,
+        'tipi': final List<dynamic> tipi,
+      })
+        Addon(
+          id: base,
+          nome: nome,
+          base: base,
+          tipi: tipi.whereType<String>().toList(),
+        ),
+  ];
+  set addon(List<Addon> v) => _scrivi('addon', [
+    for (final a in v) {'nome': a.nome, 'base': a.base, 'tipi': a.tipi},
+  ]);
+
+  /// Scrive a parte e poi rinomina: una TV si spegne anche dalla spina.
+  void _scrivi(String chiave, Object valore) {
+    _valori[chiave] = valore;
+    Directory(cartella).createSync(recursive: true);
+    File('${_file.path}.nuovo')
+      ..writeAsStringSync(jsonEncode(_valori), flush: true)
+      ..renameSync(_file.path);
+  }
+}
+
+/// Stato condiviso. Ogni notifica significa: i dati locali sono cambiati.
+class StatoTv extends ChangeNotifier {
+  StatoTv(this.preferenze, this.ponte, this.capacita);
+
+  final Preferenze preferenze;
+  final Ponte ponte;
+  final Capacita capacita;
+
+  Studio? _studio;
+  Studio get studio => _studio!;
+  bool get pronto => _studio != null;
+
+  /// La prima configurazione è finita: si può mostrare la Home.
+  bool configurato = false;
+
+  /// Che cosa si è visto e iniziato, per i segni sulle locandine.
+  Segni segni = Segni(const []);
+  String? erroreRete;
+  bool aggiornamento = false;
+
+  final _voci = <String, CaricatoreVoci>{};
+
+  /// Falso se manca la chiave.
+  Future<bool> avvia() async {
+    final token = await tokenSalvato(cartellaDati: preferenze.cartella);
+    if (token == null || token.isEmpty) return false;
+    _usa(await _apri(token));
+    configurato = true;
+    notifyListeners();
+    return true;
+  }
+
+  Future<Studio> _apri(String token) => Studio.apri(
+    cartellaDati: preferenze.cartella,
+    token: token,
+    lingua: preferenze.lingua,
+  );
+
+  /// Verifica la chiave, la conserva e la usa.
+  Future<void> usaChiave(String token) async {
+    final nuovo = await _apri(token);
+    try {
+      await nuovo.conservaToken();
+    } catch (_) {
+      nuovo.dispose();
+      rethrow;
+    }
+    _usa(nuovo);
+  }
+
+  Future<void> cambiaLingua(String lingua) async {
+    preferenze.lingua = lingua;
+    await avvia();
+  }
+
+  void configura() {
+    configurato = true;
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void usaStudio(Studio studio) => _studio = studio;
+
+  void _usa(Studio nuovo) {
+    _studio = nuovo;
+    notifyListeners();
+    unawaited(aggiorna());
+  }
+
+  Future<void> aggiorna({bool forza = false}) async {
+    if (aggiornamento || !pronto) return;
+    aggiornamento = true;
+    final s = studio;
+    try {
+      erroreRete = await s.aggiornaHome(forza: forza);
+    } catch (e) {
+      erroreRete = '$e';
+    }
+    aggiornamento = false;
+    await attivitaCambiata();
+    // Chiave o lingua cambiate nel frattempo.
+    if (!identical(s, _studio)) await aggiorna();
+  }
+
+  /// L'attività salvata è cambiata: rilegge i segni e ridisegna. Con [completa]
+  /// riconosce prima i titoli aperti da un addon.
+  Future<void> attivitaCambiata({bool completa = false}) async {
+    try {
+      segni = Segni(await studio.stati());
+      if (completa) {
+        notifyListeners();
+        await studio.completaVisioni();
+        segni = Segni(await studio.stati());
+      }
+    } catch (e) {
+      debugPrint('Attività non letta: $e');
+    }
+    notifyListeners();
+  }
+
+  Future<void> segna(List<RifOpera> opere, bool visto) async {
+    await studio.segnaOpere(opere: opere, visto: visto);
+    await attivitaCambiata();
+  }
+
+  /// Aggiunge l'addon a [indirizzo], o lo rilegge se c'è già. Lancia un testo
+  /// da mostrare.
+  Future<String> aggiungiAddon(String indirizzo) async {
+    final nuovo = await leggiAddonStremio(indirizzo: indirizzo);
+    _cambiaAddon([
+      for (final a in preferenze.addon)
+        if (a.id != nuovo.id) a,
+      nuovo,
+    ]);
+    return nuovo.nome;
+  }
+
+  void togliAddon(Addon addon) => _cambiaAddon([
+    for (final a in preferenze.addon)
+      if (a.id != addon.id) a,
+  ]);
+
+  void _cambiaAddon(List<Addon> v) {
+    preferenze.addon = v;
+    // Le voci di un addon tolto non devono restare: si riparte da capo.
+    for (final c in _voci.values) {
+      c.dispose();
+    }
+    _voci.clear();
+    notifyListeners();
+  }
+
+  /// Le voci dei cataloghi per "movie" o "series", in comune tra le pagine:
+  /// sulla TV la memoria è poca.
+  CaricatoreVoci voci(String tipo) => _voci[tipo] ??= CaricatoreVoci(
+    tipo: tipo,
+    addons: () async => [
+      for (final a in [...await addonsStremio(), ...preferenze.addon, cinemeta])
+        if (a.tipi.contains(tipo)) a,
+    ],
+  )..carica(const FiltriVoci());
+
+  /// Gli stream apribili di un film o di un episodio.
+  Future<List<SorgenteStream>> stream(RifOpera o) async {
+    final addons = [...await addonsStremio(), ...preferenze.addon];
+    final tipo = o.tipo == Tipo.film ? 'movie' : 'series';
+    Future<List<SorgenteStream>> cerca(String id) async =>
+        ordinaStream(await flussiDaTutti(addons, tipo: tipo, id: id), capacita);
+    final trovati = await cerca(o.episodioId!);
+    if (trovati.isNotEmpty || o.tipo == Tipo.film || o.addonId == null) {
+      return trovati;
+    }
+    // Qualche addon usa per gli episodi un id tutto suo.
+    final episodi = await episodiDaTutti(
+      addons,
+      id: o.addonId!,
+    ).timeout(const Duration(seconds: 8), onTimeout: () => const []);
+    for (final e in episodi) {
+      if (e.stagione == o.stagione &&
+          e.numero == o.episodio &&
+          e.id != o.episodioId) {
+        return cerca(e.id);
+      }
+    }
+    return trovati;
+  }
+
+  /// Apre [s] nel player, dal punto salvato, e ricorda dove si arriva. Dà
+  /// "chiuso" o "finito"; lancia un testo da mostrare se non parte.
+  Future<String> guarda(RifOpera opera, SorgenteStream s) async {
+    final flusso = await risolviSorgente(s);
+    if (flusso == null) throw 'Questa sorgente non dà un link valido.';
+    final visione = await studio.visione(opera: opera);
+    final salvata = Duration(milliseconds: visione?.posizioneMs ?? 0);
+    final inizio = salvata > const Duration(seconds: 5)
+        ? salvata
+        : Duration.zero;
+    final registro = Registrazione(studio, opera: opera);
+    for (final indirizzo in indirizziDaProvare(flusso.indirizzo)) {
+      var partito = false;
+      final fine = await ponte.guarda(
+        indirizzo,
+        titolo: nomeOpera(opera),
+        lingua: preferenze.lingua.split('-').first,
+        intestazioni: flusso.intestazioni,
+        inizio: inizio,
+        segui: (posizione, durata, avanza) {
+          registro.scorre(avanza);
+          partito = partito || avanza;
+          if (partito && posizione > Duration.zero && durata > Duration.zero) {
+            unawaited(registro.salva(posizione, durata));
+          }
+        },
+      );
+      registro.scorre(false);
+      if (partito && fine.durata > Duration.zero) {
+        // Se il server smette di mandare dati non è un film visto.
+        final finito =
+            fine.esito == 'finito' &&
+            arrivatoInFondo(fine.posizione, fine.durata);
+        await registro.salva(
+          finito ? fine.durata : fine.posizione,
+          fine.durata,
+        );
+      }
+      if (partito) unawaited(attivitaCambiata(completa: true));
+      if (fine.esito != 'errore') return fine.esito;
+      if (partito) throw 'Il video si è interrotto: il punto è salvato.';
+      debugPrint('Player: ${fine.errore} ${fine.http ?? ''}');
+    }
+    throw await motivoDelFallimento(flusso.indirizzo, flusso.intestazioni);
+  }
+
+  @override
+  void dispose() {
+    for (final c in _voci.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+}
+
+class Ambito extends InheritedNotifier<StatoTv> {
+  const Ambito({super.key, required StatoTv stato, required super.child})
+    : super(notifier: stato);
+
+  static StatoTv di(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<Ambito>()!.notifier!;
+
+  static StatoTv osserva(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<Ambito>()!.notifier!;
+}

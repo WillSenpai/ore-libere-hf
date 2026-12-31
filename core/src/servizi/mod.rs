@@ -166,7 +166,7 @@ const VERSIONE: &str = env!("CARGO_PKG_VERSION");
 
 impl Cliente {
     pub fn nuovo(servizio: Servizio, indirizzi: Indirizzi, deposito: Deposito) -> Risultato<Self> {
-        let http = Client::builder()
+        let http = crate::rete::client()
             .user_agent(concat!("studio/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(5))
             // Una cronologia lunga può richiedere tempo.

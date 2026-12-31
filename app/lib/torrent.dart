@@ -8,8 +8,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 
-/// Vero se [indirizzo] è un torrent da dare al motore, non al player.
-bool eTorrent(String? indirizzo) => indirizzo?.startsWith('magnet:?') ?? false;
+export 'package:studio_comune/flusso.dart' show eTorrent;
 
 const vpnCaduta =
     'La VPN si è scollegata: il torrent è stato fermato. '

@@ -9,6 +9,7 @@ on:
       - 'app/windows/**'
       - 'app/strumenti/**'
       - 'app/pubspec.*'
+      - 'comune/**'
       - 'core/**'
       - 'motore_torrent/**'
       - '!**.md'

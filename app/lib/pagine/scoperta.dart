@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import '../cataloghi.dart';
 import '../elementi.dart';
 import '../fonti.dart';
-import '../genre.dart';
 import '../src/rust/api.dart';
 import '../src/rust/modelli.dart';
 import '../src/rust/stremio.dart';
@@ -24,39 +23,6 @@ Future<List<Addon>> addonsPerTipo(BuildContext context, String tipo) async {
     for (final a in [...integrati, ...ambito.preferenze.addon, cinemeta])
       if (a.tipi.contains(tipo)) a,
   ];
-}
-
-/// Applica i filtri e l'ordinamento alle voci. [FiltriVoci.genere] è un nome
-/// di [generiCanonici]: vale per ogni modo in cui gli addon lo scrivono.
-List<VoceFonte> filtraVoci(List<VoceFonte> voci, FiltriVoci filtri) {
-  final FiltriVoci(:genere, :anno, :piattaforma, :ordinamento) = filtri;
-  final uscite = [
-    for (final v in voci)
-      if (genere.isEmpty ||
-          v.voce.generi.any((g) => generiCanonici(g).contains(genere)))
-        if (anno.isEmpty || v.voce.anno?.toString() == anno)
-          if (piattaforma.isEmpty || v.fonti.contains(piattaforma)) v,
-  ];
-  int titolo(VoceFonte a, VoceFonte b) =>
-      (a.voce.nome ?? '').compareTo(b.voce.nome ?? '');
-  final int Function(VoceFonte, VoceFonte)? confronto = switch (ordinamento) {
-    'titolo' => titolo,
-    'anno-desc' => (a, b) => (b.voce.anno ?? 0).compareTo(a.voce.anno ?? 0),
-    'anno-asc' => (a, b) => (a.voce.anno ?? 99999).compareTo(
-      b.voce.anno ?? 99999,
-    ),
-    'valutazione' => (a, b) => (b.voce.nota ?? 0).compareTo(a.voce.nota ?? 0),
-    _ => null,
-  };
-  if (confronto != null) {
-    // A pari merito decide il titolo: l'ordine non balla mentre arrivano
-    // altre voci.
-    uscite.sort((a, b) {
-      final esito = confronto(a, b);
-      return esito != 0 ? esito : titolo(a, b);
-    });
-  }
-  return uscite;
 }
 
 /// Gli anni da proporre, dal più recente: tutti, non solo quelli delle voci

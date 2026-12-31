@@ -1846,6 +1846,7 @@ dependencies = [
  "thiserror",
  "tokio",
  "walkdir",
+ "webpki-root-certs",
  "wiremock",
 ]
 

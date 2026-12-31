@@ -344,7 +344,7 @@ fn voci(wire: CatalogoWire) -> Vec<VoceCanale> {
 }
 
 static CLIENT: LazyLock<Client> = LazyLock::new(|| {
-    Client::builder()
+    crate::rete::client()
         .timeout(Duration::from_secs(20))
         .build()
         .expect("client reqwest non costruibile")

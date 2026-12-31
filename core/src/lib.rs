@@ -12,6 +12,7 @@ mod libreria;
 pub mod modelli;
 mod nomi;
 mod segreti;
+mod rete;
 pub mod servizi;
 mod sincronia;
 pub mod stremio;

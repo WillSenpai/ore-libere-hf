@@ -301,7 +301,7 @@ async fn leggi_origine(origine: &str, massimo: usize) -> Risultato<Vec<u8>> {
         };
     }
     static HTTP: LazyLock<Option<Client>> = LazyLock::new(|| {
-        Client::builder()
+        crate::rete::client()
             .user_agent(concat!("studio/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(10))
             .read_timeout(Duration::from_secs(30))
