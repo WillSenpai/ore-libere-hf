@@ -44,6 +44,10 @@ class Ponte {
   /// Tiene acceso lo schermo: la TV si spegne se nessuno tocca il telecomando.
   Future<void> sveglia(bool si) => _canale.invokeMethod('sveglia', si);
 
+  /// Chiede un testo con la tastiera della TV; null se si annulla.
+  Future<String?> scrivi(String titolo, String iniziale) =>
+      _canale.invokeMethod('scrivi', {'titolo': titolo, 'iniziale': iniziale});
+
   /// Apre il player; termina quando si chiude.
   Future<EsitoVisione> guarda(
     String indirizzo, {

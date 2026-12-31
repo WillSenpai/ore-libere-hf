@@ -402,6 +402,16 @@ String _chiaveDoppione(VoceCanale v) {
   return 'titolo:$pulito|${v.anno ?? ''}';
 }
 
+/// Gli anni da proporre, dal più recente: tutti, non solo quelli delle voci
+/// già scaricate, perché scegliendone uno si cerca nel catalogo intero.
+List<String> anniDi(List<VoceFonte> voci) {
+  final anni = {
+    for (var a = DateTime.now().year; a >= 1920; a--) a,
+    for (final v in voci) ?v.voce.anno,
+  }.toList()..sort((a, b) => b.compareTo(a));
+  return [for (final a in anni) '$a'];
+}
+
 /// Applica i filtri e l'ordinamento alle voci. [FiltriVoci.genere] è un nome
 /// di [generiCanonici]: vale per ogni modo in cui gli addon lo scrivono.
 List<VoceFonte> filtraVoci(List<VoceFonte> voci, FiltriVoci filtri) {

@@ -25,16 +25,6 @@ Future<List<Addon>> addonsPerTipo(BuildContext context, String tipo) async {
   ];
 }
 
-/// Gli anni da proporre, dal più recente: tutti, non solo quelli delle voci
-/// già scaricate, perché scegliendone uno si cerca nel catalogo intero.
-List<String> anniDi(List<VoceFonte> voci) {
-  final anni = {
-    for (var a = DateTime.now().year; a >= 1920; a--) a,
-    for (final v in voci) ?v.voce.anno,
-  }.toList()..sort((a, b) => b.compareTo(a));
-  return [for (final a in anni) '$a'];
-}
-
 /// I titoli dei cataloghi degli addon, con i filtri: uno sliver, cosi si
 /// costruiscono solo le copertine vicine allo schermo anche quando i titoli
 /// sono migliaia.

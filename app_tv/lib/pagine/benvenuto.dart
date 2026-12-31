@@ -132,7 +132,7 @@ class _DalTelefonoState extends State<DalTelefono> {
 
   Future<void> _scrivi() async {
     final stato = Ambito.di(context);
-    final v = await chiediTesto(context, 'Chiave TMDB');
+    final v = (await stato.ponte.scrivi('Chiave TMDB', ''))?.trim();
     if (v == null || v.isEmpty) return;
     try {
       await stato.usaChiave(v);

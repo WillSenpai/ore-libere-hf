@@ -265,9 +265,21 @@ fn nota(raw: Option<Value>) -> Option<f64> {
     v.as_f64().or_else(|| v.as_str()?.trim().parse().ok())
 }
 
-#[derive(Debug, Clone, serde::Deserialize)]
-struct CatalogoWire {
+#[derive(serde::Deserialize)]
+struct PaginaRaw {
     metas: Option<Vec<Value>>,
+}
+
+/// Una pagina di catalogo, ridotta subito a ciò che si mostra: gli addon
+/// mandano anche trame, cast e trailer, e in cache le pagine sono centinaia.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(from = "PaginaRaw")]
+struct CatalogoWire(Vec<VoceCanale>);
+
+impl From<PaginaRaw> for CatalogoWire {
+    fn from(grezzo: PaginaRaw) -> Self {
+        Self(voci(grezzo.metas))
+    }
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -329,8 +341,8 @@ fn pieno(testo: Option<String>) -> Option<String> {
     testo.filter(|t| !t.trim().is_empty())
 }
 
-fn voci(wire: CatalogoWire) -> Vec<VoceCanale> {
-    leggibili::<MetaRaw>(wire.metas)
+fn voci(metas: Option<Vec<Value>>) -> Vec<VoceCanale> {
+    leggibili::<MetaRaw>(metas)
         .into_iter()
         .map(|m| VoceCanale {
             id: m.id,
@@ -591,8 +603,8 @@ pub async fn canali(
         }
     }
     url.push_str(".json");
-    let wire = get_cached(&url, &CACHE_CATALOGHI, TTL_CATALOGO, &addon.nome).await?;
-    Ok(voci(wire))
+    let pagina = get_cached(&url, &CACHE_CATALOGHI, TTL_CATALOGO, &addon.nome).await?;
+    Ok(pagina.0)
 }
 
 /// Gli episodi di una serie, in ordine; gli speciali (stagione 0) in fondo.
@@ -640,11 +652,11 @@ pub async fn cerca_canali(
     if !stato.is_success() {
         return Err(Errore::StatoAddon(addon.nome.clone(), stato.as_u16()));
     }
-    let corpo = risposta
+    let corpo: CatalogoWire = risposta
         .json()
         .await
         .map_err(|e| Errore::AddonFormato(addon.nome.clone(), e))?;
-    Ok(voci(corpo))
+    Ok(corpo.0)
 }
 
 /// Percent-encoding minimo: lascia passare solo i caratteri non riservati.

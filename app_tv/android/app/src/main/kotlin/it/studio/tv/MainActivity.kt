@@ -1,12 +1,20 @@
 package it.studio.tv
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.GradientDrawable
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
 import android.os.Bundle
+import android.text.InputType
+import android.view.ContextThemeWrapper
+import android.view.Gravity
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -47,6 +55,11 @@ class MainActivity : FlutterActivity() {
                         else window.clearFlags(tieni)
                         esito.success(null)
                     }
+                    "scrivi" -> scrivi(
+                        chiamata.argument<String>("titolo").orEmpty(),
+                        chiamata.argument<String>("iniziale").orEmpty(),
+                        esito,
+                    )
                     "guarda" -> {
                         val intestazioni = Bundle()
                         chiamata.argument<Map<String, String>>("intestazioni")
@@ -65,6 +78,51 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Chiede un testo con un campo di Android: in quelli di Flutter le frecce
+     * del telecomando non raggiungono la tastiera della TV.
+     */
+    private fun scrivi(titolo: String, iniziale: String, esito: MethodChannel.Result) {
+        var testo: String? = null
+        val campo = EditText(ContextThemeWrapper(this, R.style.FinestraTesto)).apply {
+            setText(iniziale)
+            setSelection(text.length)
+            isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            // Scendendo si arriva a "Conferma", non ad "Annulla".
+            nextFocusDownId = android.R.id.button1
+        }
+        val bordo = (20 * resources.displayMetrics.density).toInt()
+        val finestra = AlertDialog.Builder(this, R.style.FinestraTesto)
+            .setTitle(titolo)
+            .setView(FrameLayout(this).apply {
+                setPadding(bordo, bordo / 2, bordo, 0)
+                addView(campo)
+            })
+            .setPositiveButton("Conferma") { _, _ -> testo = campo.text.toString() }
+            .setNegativeButton("Annulla", null)
+            // Si passa sempre di qui, anche con Indietro: chi aspetta riceve
+            // una risposta sola.
+            .setOnDismissListener { esito.success(testo) }
+            .create()
+        campo.setOnEditorActionListener { _, _, _ ->
+            testo = campo.text.toString()
+            finestra.dismiss()
+            true
+        }
+        finestra.window?.apply {
+            setGravity(Gravity.TOP)
+            setBackgroundDrawable(GradientDrawable().apply {
+                setColor(getColor(R.color.rialzo))
+                cornerRadius = bordo / 2f
+            })
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        }
+        finestra.show()
+        campo.requestFocus()
     }
 
     /** Quello che il chip video regge: il software non basterebbe. */

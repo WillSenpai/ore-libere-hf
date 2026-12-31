@@ -23,24 +23,102 @@ class PaginaGriglia extends StatefulWidget {
 }
 
 class _PaginaGrigliaState extends State<PaginaGriglia> {
-  String _genere = '';
+  FiltriVoci _filtri = const FiltriVoci();
+  final _ordina = FocusNode(debugLabel: 'Ordina');
   final _scorri = ScrollController();
 
   @override
   void dispose() {
     _scorri.dispose();
+    _ordina.dispose();
     super.dispose();
   }
 
-  Future<void> _scegliGenere(CaricatoreVoci c) async {
-    final g = await scegli(context, 'Genere', [
-      ('', 'Tutti'),
-      for (final g in c.generi) (g, g),
-    ], scelta: _genere);
-    if (g == null || g == _genere || !mounted) return;
-    setState(() => _genere = g);
+  void _filtra(CaricatoreVoci c, FiltriVoci filtri) {
+    setState(() => _filtri = filtri);
     if (_scorri.hasClients) _scorri.jumpTo(0);
-    c.carica(FiltriVoci(genere: g));
+    c.carica(filtri);
+  }
+
+  /// Un filtro: mostra il valore scelto e apre l'elenco da cui cambiarlo.
+  Widget _filtro(
+    CaricatoreVoci c,
+    String nome,
+    String attuale,
+    Map<String, String> valori,
+    FiltriVoci Function(String) con, {
+    String nessuno = 'Tutti',
+    IconData? icona,
+    FocusNode? nodo,
+  }) => Pulsante(
+    '$nome: ${attuale.isEmpty ? nessuno.toLowerCase() : valori[attuale] ?? attuale}',
+    icona: icona,
+    nodo: nodo,
+    onTap: () async {
+      final v = await scegli(context, nome, [
+        ('', nessuno),
+        for (final MapEntry(:key, :value) in valori.entries) (key, value),
+      ], scelta: attuale);
+      if (v != null && v != attuale && mounted) _filtra(c, con(v));
+    },
+  );
+
+  Widget _barra(CaricatoreVoci c) {
+    final FiltriVoci(:genere, :anno, :piattaforma, :ordinamento) = _filtri;
+    FiltriVoci con({String? g, String? a, String? p, String? o}) => FiltriVoci(
+      genere: g ?? genere,
+      anno: a ?? anno,
+      piattaforma: p ?? piattaforma,
+      ordinamento: o ?? ordinamento,
+    );
+    Map<String, String> uguali(List<String> l) => {for (final v in l) v: v};
+    return Wrap(
+      spacing: 12,
+      runSpacing: 10,
+      children: [
+        _filtro(
+          c,
+          'Genere',
+          genere,
+          uguali(c.generi),
+          (v) => con(g: v),
+          icona: Icons.filter_list,
+        ),
+        _filtro(c, 'Anno', anno, uguali(anniDi(c.voci)), (v) => con(a: v)),
+        _filtro(
+          c,
+          'Piattaforma',
+          piattaforma,
+          uguali(c.piattaforme),
+          (v) => con(p: v),
+          nessuno: 'Tutte',
+        ),
+        _filtro(
+          c,
+          'Ordina',
+          ordinamento,
+          const {
+            'titolo': 'Titolo (A-Z)',
+            'anno-desc': 'Più recente',
+            'anno-asc': 'Meno recente',
+            'valutazione': 'Valutazione',
+          },
+          (v) => con(o: v),
+          nessuno: 'Predefinito',
+          nodo: _ordina,
+        ),
+        if (_filtri.attivi)
+          Pulsante(
+            'Cancella filtri',
+            icona: Icons.filter_alt_off,
+            onTap: () {
+              // Questo pulsante sparisce: la selezione passa a quello accanto.
+              _ordina.requestFocus();
+              _filtra(c, const FiltriVoci());
+            },
+          ),
+      ],
+    );
   }
 
   @override
@@ -56,38 +134,32 @@ class _PaginaGrigliaState extends State<PaginaGriglia> {
                   c.errore == null
                       ? 'Nessun titolo. Aggiungi un addon dalle Impostazioni.'
                       : 'Impossibile leggere i cataloghi.\n${c.errore}',
-                  azione: Pulsante(
-                    'Riprova',
-                    onTap: () => c.carica(FiltriVoci(genere: _genere)),
-                  ),
+                  azione: Pulsante('Riprova', onTap: () => c.carica(_filtri)),
                 );
         }
-        final voci = filtraVoci(c.voci, FiltriVoci(genere: _genere));
+        final voci = filtraVoci(c.voci, _filtri);
         return CustomScrollView(
           controller: _scorri,
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(24, 28, margine, 16),
-                child: Row(
-                  spacing: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 12,
                   children: [
-                    Pulsante(
-                      _genere.isEmpty ? 'Genere: tutti' : 'Genere: $_genere',
-                      icona: Icons.filter_list,
-                      onTap: () => _scegliGenere(c),
-                    ),
-                    Expanded(
-                      child: Text(
-                        [
-                          if (_genere.isNotEmpty || !c.inCorso)
-                            '${voci.length} titoli',
-                          if (c.inCorso) 'cerco ancora…',
-                          if (!c.inCorso && c.errore != null)
-                            'alcuni cataloghi non hanno risposto',
-                        ].join(' · '),
-                        style: const TextStyle(color: Colors.white60),
-                      ),
+                    _barra(c),
+                    Text(
+                      [
+                        if (_filtri.attivi || !c.inCorso)
+                          voci.length == 1
+                              ? '1 titolo'
+                              : '${voci.length} titoli',
+                        if (c.inCorso) 'cerco ancora…',
+                        if (!c.inCorso && c.errore != null)
+                          'alcuni cataloghi non hanno risposto',
+                      ].join(' · '),
+                      style: const TextStyle(color: Colors.white60),
                     ),
                   ],
                 ),

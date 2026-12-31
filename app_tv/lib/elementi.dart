@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:studio_comune/core.dart';
@@ -117,6 +118,7 @@ class Pulsante extends StatelessWidget {
     this.icona,
     required this.onTap,
     this.autofocus = false,
+    this.nodo,
     this.pieno = false,
   });
 
@@ -124,6 +126,7 @@ class Pulsante extends StatelessWidget {
   final IconData? icona;
   final VoidCallback? onTap;
   final bool autofocus;
+  final FocusNode? nodo;
   final bool pieno;
 
   @override
@@ -134,6 +137,7 @@ class Pulsante extends StatelessWidget {
     return Selezionabile(
       onTap: onTap,
       autofocus: autofocus,
+      nodo: nodo,
       colore: pieno && onTap != null ? oro : rialzo,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
@@ -485,88 +489,52 @@ class RigaTv extends StatelessWidget {
   );
 }
 
+const _altezzaVoce = 56.0;
+
 /// Un elenco da cui scegliere, a tutto schermo; null se si torna indietro.
 Future<T?> scegli<T>(
   BuildContext context,
   String titolo,
   List<(T, String)> voci, {
   T? scelta,
-}) => Navigator.push<T>(
-  context,
-  MaterialPageRoute(
-    builder: (context) => Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(margine, 32, margine, 12),
-            child: Text(titolo, style: const TextStyle(fontSize: 24)),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(margine, 4, 420, 32),
-              children: [
-                for (final (i, (valore, testo)) in voci.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Pulsante(
-                      testo,
-                      icona: valore == scelta ? Icons.check : null,
-                      autofocus: scelta == null ? i == 0 : valore == scelta,
-                      onTap: () => Navigator.pop(context, valore),
-                    ),
-                  ),
-              ],
+}) {
+  final attuale = voci.indexWhere((v) => v.$1 == scelta);
+  // La voce scelta può essere lontana: l'elenco parte da lì, altrimenti non
+  // esisterebbe ancora e nulla sarebbe selezionato.
+  final scorri = ScrollController(
+    initialScrollOffset: _altezzaVoce * max(0, attuale - 2),
+  );
+  return Navigator.push<T>(
+    context,
+    MaterialPageRoute(
+      builder: (context) => Scaffold(
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(margine, 32, margine, 12),
+              child: Text(titolo, style: const TextStyle(fontSize: 24)),
             ),
-          ),
-        ],
-      ),
-    ),
-  ),
-);
-
-/// Chiede un testo con la tastiera della TV. Sta in una pagina a parte: dentro
-/// un campo le frecce muovono il cursore e non si uscirebbe più.
-Future<String?> chiediTesto(
-  BuildContext context,
-  String titolo, {
-  String iniziale = '',
-}) => Navigator.push<String>(
-  context,
-  MaterialPageRoute(builder: (_) => _Testo(titolo, iniziale)),
-);
-
-class _Testo extends StatefulWidget {
-  const _Testo(this.titolo, this.iniziale);
-
-  final String titolo;
-  final String iniziale;
-
-  @override
-  State<_Testo> createState() => _TestoState();
-}
-
-class _TestoState extends State<_Testo> {
-  late final _testo = TextEditingController(text: widget.iniziale);
-
-  @override
-  void dispose() {
-    _testo.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Padding(
-      padding: const EdgeInsets.fromLTRB(margine, 32, margine, 0),
-      child: TextField(
-        controller: _testo,
-        autofocus: true,
-        textInputAction: TextInputAction.search,
-        onSubmitted: (v) => Navigator.pop(context, v.trim()),
-        decoration: InputDecoration(
-          labelText: widget.titolo,
-          border: const OutlineInputBorder(),
+            Expanded(
+              child: ListView(
+                controller: scorri,
+                itemExtent: _altezzaVoce,
+                padding: const EdgeInsets.fromLTRB(margine, 4, 420, 32),
+                children: [
+                  for (final (i, (valore, testo)) in voci.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Pulsante(
+                        testo,
+                        icona: valore == scelta ? Icons.check : null,
+                        autofocus: i == max(0, attuale),
+                        onTap: () => Navigator.pop(context, valore),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     ),

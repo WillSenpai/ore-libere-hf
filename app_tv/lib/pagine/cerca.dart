@@ -20,13 +20,13 @@ class _PaginaCercaState extends State<PaginaCerca> {
   String? _errore;
 
   Future<void> _cerca() async {
-    final testo = await chiediTesto(
-      context,
+    final stato = Ambito.di(context);
+    final testo = (await stato.ponte.scrivi(
       'Cerca un film o una serie',
-      iniziale: _testo,
-    );
+      _testo,
+    ))?.trim();
     if (testo == null || testo.isEmpty || !mounted) return;
-    final studio = Ambito.di(context).studio;
+    final studio = stato.studio;
     setState(() {
       _testo = testo;
       _inCorso = true;
