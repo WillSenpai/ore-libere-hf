@@ -7,7 +7,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 
 import 'controllo.dart' show agentePredefinito;
 
@@ -514,6 +514,9 @@ class Conversione {
     final giro = _giro;
     if (giro != null && giro.prossimo > _chiesto + _scorta) giro.sospendi();
   }
+
+  @visibleForTesting
+  Directory get cartella => _cartella;
 
   Future<void> chiudi() async {
     if (_chiusa) return;

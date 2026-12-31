@@ -117,16 +117,11 @@ void main() {
     });
 
     test('chiudendo non lascia nulla', () async {
-      Set<String> cartelle() => {
-        for (final d in Directory.systemTemp.listSync())
-          if (d.path.contains('studio-conversione-')) d.path,
-      };
-      final prima = cartelle();
       final file = await crea('c.mkv', 'testsrc2=s=640x360:r=24:d=120');
       final x = await prepara(file, Formato.allunga, Qualita.hd);
-      expect(cartelle().difference(prima), hasLength(1));
+      expect(x.cartella.existsSync(), isTrue);
       await x.chiudi();
-      expect(cartelle().difference(prima), isEmpty);
+      expect(x.cartella.existsSync(), isFalse);
       expect(await x.pezzo(0), isNull);
     });
 
