@@ -24,18 +24,20 @@ const _vpsProxy = 'https://tvvoo.online/proxy';
 
 /// True se [url] punta a una pagina degli estrattori dell'addon.
 bool paginaEstrattore(String? url) {
-  if (url == null) return false;
-  final u = Uri.tryParse(url);
-  return u != null && u.pathSegments.contains('extractor');
+  return _parti(url).contains('extractor');
 }
+
+/// Le parti del percorso, senza decodificarle: `pathSegments` lancia un errore
+/// se l'indirizzo, che decide l'addon, contiene un "%FF".
+List<String> _parti(String? url) =>
+    Uri.tryParse(url ?? '')?.path.split('/') ?? const [];
 
 /// Le pagine che un player non può aprire: una porta a una verifica visiva che
 /// deve fare una persona, dell'altra non si conosce la catena di richieste.
 bool paginaChiusa(String? url) {
-  if (!paginaEstrattore(url)) return false;
-  final parti = Uri.parse(url!).pathSegments;
+  final parti = _parti(url);
   final i = parti.indexOf('extractor') + 1;
-  return i < parti.length && const {'cl6', 'dd'}.contains(parti[i]);
+  return i > 0 && i < parti.length && const {'cl6', 'dd'}.contains(parti[i]);
 }
 
 /// Risolve in modo nativo la pagina di estrattore [url], replicando la

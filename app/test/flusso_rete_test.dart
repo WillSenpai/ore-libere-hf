@@ -184,6 +184,9 @@ void main() {
     expect(paginaChiusa('https://h/x/extractor'), isFalse);
     expect(paginaChiusa('https://h/dd/v.mp4'), isFalse);
     expect(paginaChiusa(null), isFalse);
+    // Un addon con un indirizzo malformato non deve fermare gli altri.
+    expect(paginaChiusa('https://h/%FF/v.mp4'), isFalse);
+    expect(paginaChiusa('https://h/%FF/extractor/dd'), isTrue);
   });
 
   test("dall'estrattore si accettano solo indirizzi web", () async {
