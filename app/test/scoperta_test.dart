@@ -158,6 +158,10 @@ class _Stato extends Stato {
   _Stato(super.preferenze, super.motore);
   @override
   final Studio studio = _Studio();
+
+  /// Da vero mostra anche il catalogo integrato.
+  @override
+  bool pronto = false;
 }
 
 void main() {
@@ -485,6 +489,15 @@ void main() {
       await t.tap(find.text('Cancella tutti'));
       await t.pumpAndSettle();
       expect(find.byType(VoceAddonCard), findsNWidgets(3));
+    });
+
+    testWidgets('senza addon basta il catalogo integrato', (t) async {
+      api.cataloghi = {};
+      (stato as _Stato).pronto = true;
+      await apri(t);
+      expect(find.text('Film 0'), findsOneWidget);
+      await scegli(t, 2, 'HBO Max');
+      expect(find.text('450 titoli'), findsOneWidget);
     });
 
     testWidgets('senza risultati i filtri restano a portata', (t) async {

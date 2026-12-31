@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "app/lib/pagine/scoperta.dart": {
-    "mtime": 1798713847.300777,
-    "seen": 1798714999.9996214,
-    "ast_hash": "b2b835430c005ba22ecd5ddae9daa505",
+    "mtime": 1798721253.6396222,
+    "seen": 1798722059.8221586,
+    "ast_hash": "d7793a58b3d97e8f45647c5ffc69d546",
     "semantic_hash": ""
   },
   "app/lib/pagine/serie_tv.dart": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "app/lib/stato.dart": {
-    "mtime": 1798681564.2553399,
-    "seen": 1798682933.2928562,
-    "ast_hash": "17720647a59c827530dda6861c5109c5",
+    "mtime": 1798721253.6396222,
+    "seen": 1798722059.8248434,
+    "ast_hash": "1da15b83aeb42cc6cce22c762a9b1a29",
     "semantic_hash": ""
   },
   "app/lib/trasmissione.dart": {
@@ -270,9 +270,9 @@
     "semantic_hash": "326a85d68857137fdfe8698a0c071baf"
   },
   "app/pubspec.yaml": {
-    "mtime": 1798718756.2854884,
-    "seen": 1798718830.9598017,
-    "ast_hash": "484fe554f8ec5cda8e145b967fa2e684",
+    "mtime": 1798721281.7558067,
+    "seen": 1798722059.8264828,
+    "ast_hash": "3825abd299ddbd0684f2beb50ee6a0b0",
     "semantic_hash": ""
   },
   "app/strumenti/prova_installer.ps1": {
@@ -294,9 +294,9 @@
     "semantic_hash": "99833ab5c36f72cd27185ff0261c9750"
   },
   "app/test/addon_test.dart": {
-    "mtime": 1798682813.7997656,
-    "seen": 1798682933.2952535,
-    "ast_hash": "39f61c012a66da1032f07db0e3e0a619",
+    "mtime": 1798721253.641622,
+    "seen": 1798722059.8277633,
+    "ast_hash": "30b92bf33aab8294d8cf0021d77cd745",
     "semantic_hash": ""
   },
   "app/test/aggiornamenti_test.dart": {
@@ -1068,9 +1068,9 @@
     "semantic_hash": ""
   },
   "app/test/scoperta_test.dart": {
-    "mtime": 1798720345.6405232,
-    "seen": 1798721078.569803,
-    "ast_hash": "de79d70f4a19c6ec269a57265652ddc4",
+    "mtime": 1798721253.641622,
+    "seen": 1798722059.8297157,
+    "ast_hash": "4829d721c2c15826b3e7942cbdbe442e",
     "semantic_hash": ""
   },
   "crea_vault_obsidian.py": {
@@ -3270,9 +3270,9 @@
     "semantic_hash": ""
   },
   "app_tv/lib/pagine/impostazioni.dart": {
-    "mtime": 1798705741.9563198,
-    "seen": 1798705766.9759831,
-    "ast_hash": "47e3f990d36cdec9fbdeefbca99d9d18",
+    "mtime": 1798721281.71918,
+    "seen": 1798722059.8350413,
+    "ast_hash": "37682c04ed4ed2323f500d1515afb061",
     "semantic_hash": ""
   },
   "app_tv/lib/pagine/principale.dart": {
@@ -3396,9 +3396,9 @@
     "semantic_hash": ""
   },
   "comune/lib/fonti.dart": {
-    "mtime": 1798716333.559523,
-    "seen": 1798716727.2351012,
-    "ast_hash": "91e8de56cfdb3be54853c7c76b4bb7a6",
+    "mtime": 1798721253.640622,
+    "seen": 1798722059.8402207,
+    "ast_hash": "30631e8c9f5e05d071e5805cdac67050",
     "semantic_hash": ""
   },
   "comune/lib/genre.dart": {

@@ -162,12 +162,20 @@ void main() {
     expect(find.text('Titolo top a'), findsOneWidget);
   });
 
-  testWidgets('senza addon basta il catalogo integrato', (t) async {
-    api.addons = [];
-    await apri(t, const PaginaFilm());
-    // Il catalogo di Cinemeta è sempre disponibile: senza addon configurati
-    // la pagina mostra comunque dei titoli invece di rimanere muta.
-    expect(find.text('Titolo top cinemeta'), findsOneWidget);
+  test('il vecchio Studio Catalogo salvato si ignora', () {
+    stato.preferenze.addon = [
+      for (final base in [
+        'http://127.0.0.1:7979',
+        'http://localhost:7979',
+        'http://127.0.0.1:79790',
+        'https://sito.it',
+      ])
+        Addon(id: base, nome: 'x', base: base, tipi: const ['movie']),
+    ];
+    expect(
+      [for (final a in stato.preferenze.addon) a.base],
+      ['http://127.0.0.1:79790', 'https://sito.it'],
+    );
   });
 
   testWidgets('tutti i cataloghi si caricano insieme', (t) async {

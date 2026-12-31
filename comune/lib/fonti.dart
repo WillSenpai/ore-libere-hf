@@ -2,16 +2,6 @@ import 'estrattore.dart';
 import 'src/rust/api.dart';
 import 'src/rust/stremio.dart';
 
-/// Catalogo integrato: non chiede chiave né configurazione e fornisce i
-/// cataloghi di film e serie (i più noti, tra cui "Top") senza dipendere da
-/// addon che l'utente deve aggiungere.
-const Addon cinemeta = Addon(
-  id: 'cinemeta',
-  nome: 'Cinemeta',
-  base: 'https://v3-cinemeta.strem.io',
-  tipi: ['movie', 'series'],
-);
-
 /// Interroga tutti [addons] in parallelo e unisce i risultati, togliendo i
 /// duplicati. Un errore di una singola fonte non affonda le altre: quella
 /// fonte semplicemente non contribuisce. Non compaiono gli stream che nessun

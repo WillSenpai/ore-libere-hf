@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cataloghi.dart';
 import '../elementi.dart';
-import '../fonti.dart';
 import '../src/rust/api.dart';
 import '../src/rust/modelli.dart';
 import '../src/rust/stremio.dart';
@@ -20,7 +19,7 @@ Future<List<Addon>> addonsPerTipo(BuildContext context, String tipo) async {
   final ambito = Ambito.di(context);
   final integrati = await addonsStremio();
   return [
-    for (final a in [...integrati, ...ambito.preferenze.addon, cinemeta])
+    for (final a in [...integrati, ...ambito.preferenze.addon])
       if (a.tipi.contains(tipo)) a,
   ];
 }
@@ -67,8 +66,10 @@ class _GrigliaVociState extends State<GrigliaVoci> {
   @override
   void initState() {
     super.initState();
+    final stato = Ambito.di(context);
     _caricatore = CaricatoreVoci(
       tipo: widget.tipo,
+      studio: stato.pronto ? () => stato.studio : null,
       addons: () => addonsPerTipo(context, widget.tipo),
     );
     _caricatore.carica(_filtri);

@@ -81,14 +81,15 @@ class Preferenze {
       List<int>.from(_valori['riquadro'] as List? ?? const []);
   set riquadro(List<int> v) => _scrivi('riquadro', v);
 
-  /// Addon Stremio aggiunti dall'utente.
+  /// Addon Stremio aggiunti dall'utente. Studio Catalogo, che girava a parte
+  /// su questo PC, ora è integrato: chi lo aveva aggiunto non lo vede più.
   List<Addon> get addon => [
     for (final a in _valori['addon'] as List? ?? const [])
       if (a case {
         'nome': final String nome,
         'base': final String base,
         'tipi': final List<dynamic> tipi,
-      })
+      } when !_vecchioCatalogo.hasMatch(base))
         Addon(
           id: base,
           nome: nome,
@@ -99,6 +100,10 @@ class Preferenze {
   set addon(List<Addon> v) => _scrivi('addon', [
     for (final a in v) {'nome': a.nome, 'base': a.base, 'tipi': a.tipi},
   ]);
+
+  static final _vecchioCatalogo = RegExp(
+    r'^http://(127\.0\.0\.1|localhost):7979(/|$)',
+  );
 
   void _scrivi(String chiave, Object valore) {
     _valori[chiave] = valore;

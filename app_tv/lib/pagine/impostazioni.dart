@@ -112,7 +112,8 @@ class PaginaImpostazioni extends StatelessWidget {
         sezione('Informazioni'),
         const Text(
           'Studio per la TV. Questo prodotto usa le API di TMDB ma non è '
-          'approvato né certificato da TMDB.',
+          'approvato né certificato da TMDB. Disponibilità in streaming fornita '
+          'da JustWatch.',
           style: TextStyle(color: Colors.white60),
         ),
       ],
