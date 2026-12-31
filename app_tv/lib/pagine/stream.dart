@@ -11,7 +11,7 @@ void apriStream(BuildContext context, RifOpera opera) => Navigator.push(
   MaterialPageRoute<void>(builder: (_) => PaginaStream(opera)),
 );
 
-/// Gli stream tra cui scegliere. Se uno non parte si resta qui, sul seguente.
+/// Gli stream tra cui scegliere. Se uno non va si prova da soli il seguente.
 class PaginaStream extends StatefulWidget {
   const PaginaStream(this.opera, {super.key});
 
@@ -36,29 +36,45 @@ class _PaginaStreamState extends State<PaginaStream> {
     super.dispose();
   }
 
-  Future<void> _apri(List<SorgenteStream> tutti, int i) async {
+  /// Apre lo stream [scelto]; se non va passa da solo ai successivi, poi a
+  /// quelli prima. Con Indietro ci si ferma.
+  Future<void> _apri(List<SorgenteStream> tutti, int scelto) async {
     if (_apertura != null) return;
     final stato = Ambito.di(context);
-    setState(() {
-      _apertura = i;
-      _errore = null;
-    });
-    String? esito;
-    String? errore;
-    try {
-      esito = await stato.guarda(widget.opera, tutti[i]);
-    } on String catch (testo) {
-      errore = testo;
-    } catch (e) {
-      errore = 'Il video non si apre: $e';
+    setState(() => _errore = null);
+    for (var n = 0; n < tutti.length; n++) {
+      final i = (scelto + n) % tutti.length;
+      setState(() => _apertura = i);
+      _nodi[i]?.requestFocus();
+      String? errore;
+      var insisti = true;
+      try {
+        final esito = await stato.guarda(
+          widget.opera,
+          tutti[i],
+          ancora: () => mounted,
+        );
+        if (!mounted) return;
+        if (esito == 'finito') return Navigator.pop(context);
+      } on VideoInterrotto catch (e) {
+        errore = '$e';
+        insisti = false;
+      } catch (e) {
+        errore = e is String ? e : 'Il video non si apre: $e';
+      }
+      if (!mounted) return;
+      if (errore == null) return setState(() => _apertura = null);
+      final altre = insisti && n + 1 < tutti.length;
+      setState(() {
+        _errore = altre
+            ? '$errore Provo la sorgente successiva…'
+            : insisti && n > 0
+            ? '$errore Nessuna sorgente funziona, per ora.'
+            : errore;
+        if (!altre) _apertura = null;
+      });
+      if (!altre) return;
     }
-    if (!mounted) return;
-    if (esito == 'finito') return Navigator.pop(context);
-    setState(() {
-      _apertura = null;
-      _errore = errore;
-    });
-    if (errore != null) (_nodi[i + 1] ?? _nodi[i])?.requestFocus();
   }
 
   @override
@@ -78,7 +94,7 @@ class _PaginaStreamState extends State<PaginaStream> {
               ),
               if (_errore != null)
                 Text(
-                  '$_errore Prova un\'altra sorgente.',
+                  _errore!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
             ],

@@ -3288,9 +3288,9 @@
     "semantic_hash": ""
   },
   "app_tv/lib/pagine/stream.dart": {
-    "mtime": 1798705741.9818554,
-    "seen": 1798705766.9759862,
-    "ast_hash": "422ef7d4f78538df2079b999eb846ddd",
+    "mtime": 1798717231.8854904,
+    "seen": 1798717427.0573182,
+    "ast_hash": "4e567312bfcdcdf332ded6bab580a6d0",
     "semantic_hash": ""
   },
   "app_tv/lib/ponte.dart": {
@@ -3300,9 +3300,9 @@
     "semantic_hash": ""
   },
   "app_tv/lib/stato.dart": {
-    "mtime": 1798716333.5605242,
-    "seen": 1798716727.2329705,
-    "ast_hash": "02256440a9a83a08d1f01c03dc2e464b",
+    "mtime": 1798717252.9762223,
+    "seen": 1798717427.0575647,
+    "ast_hash": "e8253615aa0f2b482a3b5cc8e1e09496",
     "semantic_hash": ""
   },
   "app_tv/lib/stream.dart": {
@@ -3336,9 +3336,9 @@
     "semantic_hash": ""
   },
   "app_tv/test/guarda_test.dart": {
-    "mtime": 1798705742.0015824,
-    "seen": 1798705766.9759955,
-    "ast_hash": "ac1e46dfff45c5f6cc9261e3d7705312",
+    "mtime": 1798717251.7529066,
+    "seen": 1798717427.058591,
+    "ast_hash": "00eaf0d61daa97a1cf7e38f767ef4547",
     "semantic_hash": ""
   },
   "app_tv/test/navigazione_test.dart": {
@@ -3537,6 +3537,12 @@
     "mtime": 1798713867.6099846,
     "seen": 1798715000.0112994,
     "ast_hash": "689ffb2deb2c2cc41a2ef41963e65563",
+    "semantic_hash": ""
+  },
+  "app_tv/test/sorgenti_test.dart": {
+    "mtime": 1798717251.7834413,
+    "seen": 1798717427.0587516,
+    "ast_hash": "30805fa6f1e09d483ee265e2e0b725bc",
     "semantic_hash": ""
   }
 }

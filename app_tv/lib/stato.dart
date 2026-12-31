@@ -60,6 +60,14 @@ class Preferenze {
   }
 }
 
+/// La rete è caduta durante il video: cambiare sorgente non servirebbe.
+class VideoInterrotto implements Exception {
+  const VideoInterrotto();
+
+  @override
+  String toString() => 'Il video si è interrotto: il punto è salvato.';
+}
+
 /// Stato condiviso. Ogni notifica significa: i dati locali sono cambiati.
 class StatoTv extends ChangeNotifier {
   StatoTv(this.preferenze, this.ponte, this.capacita);
@@ -83,6 +91,10 @@ class StatoTv extends ChangeNotifier {
   int _tentativi = 0;
 
   final _voci = <String, CaricatoreVoci>{};
+
+  /// Gli stream con un errore del server, finché l'app resta aperta: vanno in
+  /// fondo, così riprendendo un video si parte da quello che funziona.
+  final _rotti = <String>{};
 
   /// Falso se manca la chiave.
   Future<bool> avvia() async {
@@ -218,8 +230,9 @@ class StatoTv extends ChangeNotifier {
   Future<List<SorgenteStream>> stream(RifOpera o) async {
     final addons = [...await addonsStremio(), ...preferenze.addon];
     final tipo = o.tipo == Tipo.film ? 'movie' : 'series';
-    Future<List<SorgenteStream>> cerca(String id) async =>
-        ordinaStream(await flussiDaTutti(addons, tipo: tipo, id: id), capacita);
+    Future<List<SorgenteStream>> cerca(String id) async => rottiInFondo(
+      ordinaStream(await flussiDaTutti(addons, tipo: tipo, id: id), capacita),
+    );
     final trovati = await cerca(o.episodioId!);
     if (trovati.isNotEmpty || o.tipo == Tipo.film || o.addonId == null) {
       return trovati;
@@ -240,8 +253,14 @@ class StatoTv extends ChangeNotifier {
   }
 
   /// Apre [s] nel player, dal punto salvato, e ricorda dove si arriva. Dà
-  /// "chiuso" o "finito"; lancia un testo da mostrare se non parte.
-  Future<String> guarda(RifOpera opera, SorgenteStream s) async {
+  /// "chiuso" o "finito"; lancia un testo da mostrare se la sorgente non va, e
+  /// [VideoInterrotto] se è caduta la rete. Se nel frattempo [ancora] diventa
+  /// falso non apre nulla.
+  Future<String> guarda(
+    RifOpera opera,
+    SorgenteStream s, {
+    bool Function()? ancora,
+  }) async {
     final flusso = await risolviSorgente(s);
     if (flusso == null) throw 'Questa sorgente non dà un link valido.';
     final visione = await studio.visione(opera: opera);
@@ -249,6 +268,7 @@ class StatoTv extends ChangeNotifier {
     final inizio = salvata > const Duration(seconds: 5)
         ? salvata
         : Duration.zero;
+    if (ancora != null && !ancora()) return 'chiuso';
     final registro = Registrazione(studio, opera: opera);
     // Il video ha bisogno della memoria più delle locandine.
     PaintingBinding.instance.imageCache
@@ -284,7 +304,12 @@ class StatoTv extends ChangeNotifier {
       }
       if (partito) unawaited(attivitaCambiata(completa: true));
       if (fine.esito != 'errore') return fine.esito;
-      if (partito) throw 'Il video si è interrotto: il punto è salvato.';
+      final rotto = (fine.http ?? 0) >= 400;
+      if (rotto) _rotti.add(_chiave(s));
+      if (partito) {
+        if (!rotto) throw const VideoInterrotto();
+        throw 'Il video si è interrotto: sul server mancano dei pezzi.';
+      }
       codice = fine.http ?? codice;
       debugPrint('Player: ${fine.errore} ${fine.http ?? ''}');
     }
@@ -294,6 +319,16 @@ class StatoTv extends ChangeNotifier {
       nelVideo: codice,
     );
   }
+
+  static String _chiave(SorgenteStream s) => s.url ?? s.externalUrl ?? '';
+
+  /// [tutti], con in fondo quelli che si sono già rivelati rotti.
+  List<SorgenteStream> rottiInFondo(List<SorgenteStream> tutti) => [
+    for (final s in tutti)
+      if (!_rotti.contains(_chiave(s))) s,
+    for (final s in tutti)
+      if (_rotti.contains(_chiave(s))) s,
+  ];
 
   @override
   void dispose() {

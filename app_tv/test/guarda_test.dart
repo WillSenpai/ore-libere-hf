@@ -147,6 +147,35 @@ void main() {
     expect(studio.salvati, isEmpty);
   });
 
+  test('una sorgente rotta a metà va in fondo, la rete caduta no', () async {
+    const altra = SorgenteStream(
+      addon: 'A',
+      url: 'http://127.0.0.1:9/altro.mp4',
+      notWebReady: false,
+    );
+    EsitoVisione caduta(_Segui segui, int? http) {
+      segui(_s * 10, _s * 100, true);
+      return EsitoVisione('errore', _s * 30, _s * 100, errore: 'X', http: http);
+    }
+
+    ponte.copione = (segui) => caduta(segui, null);
+    await expectLater(
+      stato.guarda(opera, stream),
+      throwsA(isA<VideoInterrotto>()),
+    );
+    expect(stato.rottiInFondo([stream, altra]), [stream, altra]);
+    ponte.copione = (segui) => caduta(segui, 500);
+    await expectLater(stato.guarda(opera, stream), throwsA(isA<String>()));
+    expect(stato.rottiInFondo([stream, altra]), [altra, stream]);
+    expect(studio.salvati.last, (30000, 100000));
+  });
+
+  test('chi torna indietro mentre si cerca non si ritrova il video', () async {
+    ponte.copione = (_) => throw StateError('aperto');
+    expect(await stato.guarda(opera, stream, ancora: () => false), 'chiuso');
+    expect(ponte.inizi, isEmpty);
+  });
+
   test('le preferenze restano dopo il riavvio e un file rotto non blocca', () {
     final cartella = stato.preferenze.cartella;
     stato.preferenze
