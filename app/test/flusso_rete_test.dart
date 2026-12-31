@@ -177,6 +177,41 @@ void main() {
     }
   });
 
+  test('lo stream è danneggiato quando mancano due pezzi', () {
+    final pezzi = PezziMancanti();
+    List<bool> prova(String errore, int volte) => [
+      for (var i = 0; i < volte; i++) pezzi.conta(errore),
+    ];
+    // Un pezzo solo si tollera, e così i tentativi poi riusciti.
+    expect(prova('Failed to open https://s/1.ts.', 6), everyElement(isFalse));
+    expect(prova('Failed to open https://s/2.ts.', 2), everyElement(isFalse));
+    expect(prova('Failed to open sub.srt.', 9), everyElement(isFalse));
+    expect(prova('Failed to open https://s/3.ts.', 4), [
+      false,
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  test('da soli si passa solo a sorgenti web, nell’ordine', () {
+    const torrent = SorgenteStream(
+      addon: 'a',
+      url: 'magnet:?xt=urn:btih:x',
+      notWebReady: true,
+    );
+    const uno = SorgenteStream(addon: 'a', url: 'https://1', notWebReady: true);
+    const due = SorgenteStream(
+      addon: 'a',
+      externalUrl: 'https://2',
+      notWebReady: true,
+    );
+    expect(prossimaDaSola([torrent, uno, due]), uno);
+    expect(prossimaDaSola([torrent, due]), due);
+    expect(prossimaDaSola([torrent]), isNull);
+    expect(prossimaDaSola([]), isNull);
+  });
+
   test('le pagine che nessun player può aprire non si propongono', () {
     expect(paginaChiusa('https://h/x/extractor/cl6?t=1'), isTrue);
     expect(paginaChiusa('https://h/x/extractor/dd'), isTrue);

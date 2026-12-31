@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:studio_comune/flusso.dart';
 
+import 'src/rust/stremio.dart';
+
 export 'package:studio_comune/flusso.dart'
     show
         arrivatoInFondo,
@@ -14,6 +16,11 @@ export 'package:studio_comune/flusso.dart'
         risolviSorgente,
         serverMuto,
         serverRisponde;
+
+/// La sorgente da provare da soli se quella aperta non va. Mai un torrent:
+/// comporta inviare dati ad altri, e lo decide chi guarda.
+SorgenteStream? prossimaDaSola(List<SorgenteStream> alternative) =>
+    alternative.where((s) => !eTorrent(s.url)).firstOrNull;
 
 /// Con più sottotitoli di così l'avvio diventa lento.
 const _sottotitoliTollerati = 4;
@@ -24,6 +31,20 @@ const _lingueUtili = {'it', 'ita', 'en', 'eng'};
 bool aperturaFallita(String errore, String aperto) =>
     errore.trim() == 'Failed to open $aperto.' ||
     errore.startsWith('Failed to recognize file format');
+
+/// Riconosce uno stream a cui mancano dei pezzi. Per mpv non è un errore: dopo
+/// qualche tentativo salta avanti. Gli avvisi di FFmpeg lo direbbero, ma
+/// arrivano a un solo motore alla volta: si contano i tentativi falliti.
+class PezziMancanti {
+  final _falliti = <String, int>{};
+
+  /// Vero quando [errore] di mpv conferma che i pezzi persi sono almeno due.
+  bool conta(String errore) {
+    if (!errore.startsWith('Failed to open http')) return false;
+    final volte = _falliti.update(errore, (n) => n + 1, ifAbsent: () => 1);
+    return volte == 3 && _falliti.values.where((n) => n >= 3).length >= 2;
+  }
+}
 
 /// Toglie da un manifesto HLS i sottotitoli nelle lingue che non servono.
 /// FFmpeg legge tutte le playlist elencate prima del primo fotogramma: con

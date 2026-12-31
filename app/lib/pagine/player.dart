@@ -341,6 +341,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
     _controllo?.cancel();
     _muto?.cancel();
     _prima = null;
+    _pezzi = PezziMancanti();
     final indirizzo = _indirizzi[_indirizzo];
     // Da un addon arrivano solo indirizzi web: un file o una cartella di rete
     // non si aprono mai, da qualunque strada vengano.
@@ -610,6 +611,8 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
         final aperto = _aperto;
         if (_apertura && aperto != null && aperturaFallita(e, aperto)) {
           unawaited(_apriRiserva());
+        } else if (_fuoriLibreria && _pezzi.conta(e)) {
+          unawaited(_danneggiato());
         }
       }),
       player.stream.position.listen((p) {
@@ -675,25 +678,67 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
       if (_aperto != null) await _apriRiserva();
       return;
     }
+    final motore = _motore;
     final punto = _player?.state.position;
     await _segna();
     _da = punto;
-    await _fallito(
-      _torrent
-          ? await _stato.torrent.motivo()
-          : 'Lo stream si è interrotto: il server non manda più dati.',
-    );
+    // Se il server tace può essere caduta la rete: cambiare non servirebbe.
+    final cambia =
+        !_torrent && await serverRisponde(_indirizzi.first, _intestazioni);
+    final motivo = _torrent
+        ? await _stato.torrent.motivo()
+        : 'Lo stream si è interrotto: il server non manda più dati.';
+    if (_motore == motore) await _fallito(motivo, cambia: cambia);
+  }
+
+  /// I pezzi che mancano nello stream aperto.
+  var _pezzi = PezziMancanti();
+
+  /// Sul server mancano dei pezzi: si cambia sorgente, se ce n'è un'altra.
+  /// Altrimenti meglio un video con qualche salto che nessun video.
+  Future<void> _danneggiato() async {
+    if (_chiede || _torrent || prossimaDaSola(_alternative) == null) return;
+    final motore = _motore;
+    // Senza rete mancano i pezzi di qualunque sorgente.
+    if (!await serverRisponde(_indirizzi.first, _intestazioni)) return;
+    if (!mounted || _motore != motore) return;
+    if (!_apertura) {
+      _da = _player?.state.position;
+      await _segna();
+      if (!mounted || _motore != motore) return;
+    }
+    await _fallito('Il video è danneggiato: sul server mancano dei pezzi.');
   }
 
   bool _chiede = false;
 
-  /// Lo stream in rete non va: lo dice e lascia decidere. Da solo non riprova
+  /// L'ultima sorgente scelta tra le alternative.
+  SorgenteStream? _scelta;
+
+  /// Lo stream in rete non va: passa alla sorgente successiva o, se non ce ne
+  /// sono o [cambia] è falso, lo dice e lascia decidere. Da solo non riprova
   /// mai lo stesso indirizzo.
-  Future<void> _fallito(String motivo) async {
+  Future<void> _fallito(String motivo, {bool cambia = true}) async {
     if (!mounted || _chiede) return;
     _controllo?.cancel();
     _muto?.cancel();
     _aperto = null;
+    final altra = cambia && !eTorrent(_scelta?.url) && !_torrent
+        ? prossimaDaSola(_alternative)
+        : null;
+    if (altra != null) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text('$motivo Provo la sorgente successiva…')),
+        );
+      // Finché il motore si chiude possono arrivare altri suoi errori.
+      _chiede = true;
+      await _chiudiMotore();
+      _chiede = false;
+      if (mounted) await _riprovaCon(altra);
+      return;
+    }
     setState(() {
       _apertura = false;
       _errore = motivo;
@@ -767,6 +812,7 @@ class _PaginaPlayerState extends State<PaginaPlayer> {
   Future<void> _riprovaCon(SorgenteStream s) async {
     if (eTorrent(s.url) && !await accettaTorrent(context) || !mounted) return;
     final prima = _indirizzi.first;
+    _scelta = s;
     setState(() {
       _errore = null;
       _apertura = true;
