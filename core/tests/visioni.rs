@@ -501,6 +501,32 @@ fn migrazione_con_copia_di_sicurezza() {
     }
     assert!(!cartella.join("cronologia.json.importata").exists());
     assert!(cartella.join("cronologia.json").exists());
+    // Copie di versioni senza coda, o senza libreria: si puliscono lo stesso.
+    let vecchia = |n: usize| cartella.join(format!("studio.db.v{n}"));
+    for n in 1..=2 {
+        let db = rusqlite::Connection::open(vecchia(n)).unwrap();
+        for m in 1..=n {
+            db.execute_batch(&fs::read_to_string(format!("migrazioni/00{m}.sql")).unwrap())
+                .unwrap();
+        }
+    }
+    rusqlite::Connection::open(vecchia(2))
+        .unwrap()
+        .execute_batch(
+            "INSERT INTO cartelle VALUES (1, 'x');
+             INSERT INTO video (cartella_id, percorso, nome, tipo, guardato_il)
+             VALUES (1, 'x/a', 'A', 'film', 1000);",
+        )
+        .unwrap();
+    // Una rovinata si segnala, ma il resto si cancella comunque.
+    fs::write(
+        vecchia(4),
+        "non è un database, ma è lungo abbastanza".repeat(50),
+    )
+    .unwrap();
+    assert!(c.cancella_attivita(None).is_err());
+    assert_eq!(guardati(&vecchia(2)), 0);
+    fs::remove_file(vecchia(4)).unwrap();
     c.cancella_attivita(None).unwrap();
     for f in [&file, &copia] {
         assert_eq!(guardati(f), 0);

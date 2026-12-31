@@ -107,8 +107,6 @@ impl Catalogo {
     /// che aspetta di partire. Quello che è già su Trakt e Simkl resta lì.
     pub fn cancella_attivita(&self, titolo: Option<&RifOpera>) -> Risultato<()> {
         let mut archivio = self.archivio();
-        // Prima le copie: se una non si può pulire lo si sa subito.
-        pulisci_copie(&archivio.db, titolo)?;
         archivio.db.pragma_update(None, "secure_delete", true)?;
         let tx = archivio.db.transaction()?;
         dimentica(&tx, titolo)?;
@@ -120,7 +118,9 @@ impl Catalogo {
             None => tx.execute("DELETE FROM visioni", [])?,
         };
         tx.commit()?;
-        svuota_registro(&archivio.db)
+        svuota_registro(&archivio.db)?;
+        // Per ultime: una copia rovinata si segnala, ma non ferma il resto.
+        pulisci_copie(&archivio.db, titolo)
     }
 
     /// Lo stato di un film o di tutti gli episodi conosciuti di una serie.
@@ -977,6 +977,10 @@ pub(crate) fn copia_di_sicurezza(
 /// chieste a mano restano: servono proprio a togliere.
 fn dimentica(db: &Connection, titolo: Option<&RifOpera>) -> Risultato<()> {
     const AZZERA: &str = "UPDATE video SET visto = 0, posizione_ms = 0, guardato_il = NULL";
+    // Le copie più vecchie non hanno ancora tutte le tabelle.
+    if !db.table_exists(None, "video")? {
+        return Ok(());
+    }
     match titolo {
         Some(o) => db.execute(
             &format!("{AZZERA} WHERE tipo = ?1 AND tmdb_id = ?2"),
@@ -984,15 +988,20 @@ fn dimentica(db: &Connection, titolo: Option<&RifOpera>) -> Risultato<()> {
         )?,
         None => db.execute(AZZERA, [])?,
     };
+    if !db.table_exists(None, "coda")? {
+        return Ok(());
+    }
     let sua = |o: &Opera| titolo.is_none_or(|t| t.tipo == o.tipo && t.tmdb_id == Some(o.id));
     let coda: Vec<(i64, String)> = db
         .prepare("SELECT id, operazione FROM coda")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<Result<_, _>>()?;
     for (id, json) in coda {
-        let resta = match serde_json::from_str(&json)? {
-            Operazione::Riproduzione { opera, .. } if sua(&opera) => None,
-            Operazione::Visti(mut v) if v.iter().any(|(o, _)| sua(o)) => {
+        let resta = match serde_json::from_str(&json) {
+            // Illeggibile: non si potrebbe nemmeno spedire.
+            Err(_) => None,
+            Ok(Operazione::Riproduzione { opera, .. }) if sua(&opera) => None,
+            Ok(Operazione::Visti(mut v)) if v.iter().any(|(o, _)| sua(o)) => {
                 v.retain(|(o, _)| !sua(o));
                 (!v.is_empty()).then_some(Operazione::Visti(v))
             }
@@ -1024,26 +1033,31 @@ fn pulisci_copie(db: &Connection, titolo: Option<&RifOpera>) -> Risultato<()> {
         return Ok(());
     };
     let prefisso = format!("{}.v", nome.to_string_lossy());
+    let mut esito = Ok(());
     for voce in std::fs::read_dir(cartella)? {
         let voce = voce?;
         let nome = voce.file_name().to_string_lossy().into_owned();
         let versione = nome.strip_prefix(&prefisso);
         if versione.is_some_and(|v| v.parse::<u32>().is_ok()) {
-            let mut copia = Connection::open(voce.path())?;
-            copia.pragma_update(None, "secure_delete", true)?;
-            let tx = copia.transaction()?;
-            dimentica(&tx, titolo)?;
-            tx.commit()?;
-            svuota_registro(&copia)?;
+            esito = esito.and(pulisci_copia(&voce.path(), titolo));
         } else if versione.is_some_and(|v| v.ends_with(".parziale"))
             || nome == "cronologia.json.importata"
             // Non ancora importata: tornerebbe al prossimo avvio.
             || (titolo.is_none() && nome == "cronologia.json")
         {
-            std::fs::remove_file(voce.path())?;
+            esito = esito.and(std::fs::remove_file(voce.path()).map_err(Into::into));
         }
     }
-    Ok(())
+    esito
+}
+
+fn pulisci_copia(percorso: &std::path::Path, titolo: Option<&RifOpera>) -> Risultato<()> {
+    let mut copia = Connection::open(percorso)?;
+    copia.pragma_update(None, "secure_delete", true)?;
+    let tx = copia.transaction()?;
+    dimentica(&tx, titolo)?;
+    tx.commit()?;
+    svuota_registro(&copia)
 }
 
 /// Porta nel database ciò che è ancora nel registro delle scritture, e lo
