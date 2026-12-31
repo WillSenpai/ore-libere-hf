@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studio/estrattore.dart' show FlussoEstratto;
+import 'package:studio/estrattore.dart' show FlussoEstratto, unpackPacker;
 import 'package:studio/flusso_rete.dart';
 import 'package:studio/src/rust/stremio.dart';
 
@@ -151,6 +151,17 @@ void main() {
       expect(f.readAsStringSync(), contains('$indirizzo/x/v/1080.m3u8'));
       expect(await manifestoLeggero('$indirizzo/v.mp4', null), isNull);
     });
+  });
+
+  test('uno script compresso ostile non blocca', () {
+    String script(String base, String quante) =>
+        "eval(function(p,a,c,k,e,d){return p}('0 1=2',$base,$quante,"
+        "'var|wurl|x'.split('|')))";
+    expect(unpackPacker(script('62', '3')), 'var wurl=x');
+    expect(unpackPacker(script('62', '99999999999999999999')), 'var wurl=x');
+    for (final base in ['0', '1', '63', '99999999999999999999']) {
+      expect(unpackPacker(script(base, '3')), isNull, reason: base);
+    }
   });
 
   test("dall'estrattore si accettano solo indirizzi web", () async {

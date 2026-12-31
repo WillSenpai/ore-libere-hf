@@ -79,6 +79,8 @@ class StatoTv extends ChangeNotifier {
   Segni segni = Segni(const []);
   String? erroreRete;
   bool aggiornamento = false;
+  Timer? _riprovaDopo;
+  int _tentativi = 0;
 
   final _voci = <String, CaricatoreVoci>{};
 
@@ -140,6 +142,16 @@ class StatoTv extends ChangeNotifier {
     }
     aggiornamento = false;
     await attivitaCambiata();
+    _riprovaDopo?.cancel();
+    if (erroreRete == null) {
+      _tentativi = 0;
+      for (final c in _voci.values) {
+        if (c.voci.isEmpty && c.errore != null) c.carica(const FiltriVoci());
+      }
+    } else if (_tentativi++ < 5) {
+      // All'accensione della TV il Wi-Fi arriva spesso dopo l'app.
+      _riprovaDopo = Timer(const Duration(seconds: 20), aggiorna);
+    }
     // Chiave o lingua cambiate nel frattempo.
     if (!identical(s, _studio)) await aggiorna();
   }
@@ -238,6 +250,10 @@ class StatoTv extends ChangeNotifier {
         ? salvata
         : Duration.zero;
     final registro = Registrazione(studio, opera: opera);
+    // Il video ha bisogno della memoria più delle locandine.
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages();
     for (final indirizzo in indirizziDaProvare(flusso.indirizzo)) {
       var partito = false;
       final fine = await ponte.guarda(
@@ -275,6 +291,7 @@ class StatoTv extends ChangeNotifier {
 
   @override
   void dispose() {
+    _riprovaDopo?.cancel();
     for (final c in _voci.values) {
       c.dispose();
     }

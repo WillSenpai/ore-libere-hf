@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 /// Flusso diretto risolto da una pagina di estrattore: indirizzo del
 /// media e intestazioni che il server pretenda per consegnarlo.
 class FlussoEstratto {
@@ -321,7 +323,8 @@ Future<String?> _provaPlaylist(
 /// Decodifica un blocco JavaScript compresso con l'algoritmo P.A.C.K.E.R.
 /// Restituisce il codice sorgente decodificato, o null se il pattern non è
 /// trovato.
-String? _unpackPacker(String packed) {
+@visibleForTesting
+String? unpackPacker(String packed) {
   // Pattern completo con eval
   var m = RegExp(
     r"""eval\(function\(p,a,c,k,e,d\)\{[\s\S]*?\}\(\s*'((?:\\.|[^'\\])*)'\s*,\s*(\d+|\[\])\s*,\s*(\d+)\s*,\s*'((?:\\.|[^'\\])*)'\s*\.split\(['"]\|['"]\)""",
@@ -334,8 +337,10 @@ String? _unpackPacker(String packed) {
 
   final p =
       m.group(1)!.replaceAll(r"\'", "'").replaceAll(r'\\', r'\');
-  final a = m.group(2) == '[]' ? 62 : int.parse(m.group(2)!);
-  final c = int.parse(m.group(3)!);
+  final a = m.group(2) == '[]' ? 62 : int.tryParse(m.group(2)!) ?? 0;
+  // La pagina è di altri: una base assurda non finirebbe mai. Il conteggio che
+  // dichiara (c) non serve, contano le parole che ci sono davvero.
+  if (a < 2 || a > 62) return null;
   final k = m.group(4)!.split('|');
 
   const alpha =
@@ -347,9 +352,9 @@ String? _unpackPacker(String packed) {
   }
 
   final dict = <String, String>{};
-  for (var i = 0; i < c; i++) {
+  for (var i = 0; i < k.length; i++) {
     final key = toBaseN(i);
-    dict[key] = (i < k.length && k[i].isNotEmpty) ? k[i] : key;
+    dict[key] = k[i].isNotEmpty ? k[i] : key;
   }
 
   // Sostituzione con regex su word boundary
@@ -432,7 +437,7 @@ Future<FlussoEstratto?> _gx(Map<String, dynamic> params) async {
           intestazioni: {'Referer': 'https://$host/'},
         );
         // Se il JS è compresso con P.A.C.K.E.R, lo decodifichiamo
-        final unpacked = _unpackPacker(html) ?? html;
+        final unpacked = unpackPacker(html) ?? html;
         final streamUrl = _extractMdStream(unpacked);
         if (streamUrl != null) {
           // MixDrop emette un cookie di sessione con la pagina embed: senza

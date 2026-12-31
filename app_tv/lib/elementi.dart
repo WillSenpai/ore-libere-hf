@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -255,10 +256,39 @@ class Figura extends StatefulWidget {
 class _FiguraState extends State<Figura> {
   String? _file;
 
+  /// Tenendo premuta una freccia le righe passano in un attimo: non vale la
+  /// pena di scaricarne le locandine.
+  bool _ferma = false;
+  late Timer _attesa;
+
   @override
   void initState() {
     super.initState();
+    _aspetta();
+  }
+
+  void _aspetta() => _attesa = Timer(const Duration(milliseconds: 150), () {
+    if (_scorre()) return _aspetta();
+    setState(() => _ferma = true);
     _carica();
+  });
+
+  /// La riga o la pagina che la contiene si sta muovendo.
+  bool _scorre() {
+    for (
+      var s = Scrollable.maybeOf(context);
+      s != null;
+      s = Scrollable.maybeOf(s.context)
+    ) {
+      if (s.position.isScrollingNotifier.value) return true;
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _attesa.cancel();
+    super.dispose();
   }
 
   @override
@@ -266,7 +296,7 @@ class _FiguraState extends State<Figura> {
     super.didUpdateWidget(prima);
     if (prima.tmdb != widget.tmdb) {
       _file = null;
-      _carica();
+      if (_ferma) _carica();
     }
   }
 
@@ -296,7 +326,7 @@ class _FiguraState extends State<Figura> {
         : null;
     return ColoredBox(
       color: rialzo,
-      child: immagine == null
+      child: immagine == null || !_ferma
           ? const SizedBox.expand()
           : Image(
               image: ResizeImage(
@@ -305,6 +335,8 @@ class _FiguraState extends State<Figura> {
                 policy: ResizeImagePolicy.fit,
               ),
               fit: BoxFit.cover,
+              // È già alla misura giusta: un filtro migliore costa e basta.
+              filterQuality: FilterQuality.low,
               width: double.infinity,
               height: double.infinity,
               errorBuilder: (_, _, _) => const SizedBox.expand(),

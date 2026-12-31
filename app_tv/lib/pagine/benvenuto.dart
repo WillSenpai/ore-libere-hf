@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../elementi.dart';
+import '../ponte.dart';
 import '../stato.dart';
 import '../telefono.dart';
 
@@ -65,7 +66,9 @@ class DalTelefono extends StatefulWidget {
 }
 
 class _DalTelefonoState extends State<DalTelefono> {
-  late final _ponte = Ambito.di(context).ponte;
+  late final Ponte _ponte;
+  late final AppLifecycleListener _vista;
+  bool _nascosta = false;
   ServerTelefono? _server;
   String? _indirizzo;
   late String? _errore = widget.errore;
@@ -73,7 +76,26 @@ class _DalTelefonoState extends State<DalTelefono> {
   @override
   void initState() {
     super.initState();
+    _ponte = Ambito.di(context).ponte;
+    // Col tasto Home la pagina resta in memoria: il server no.
+    _vista = AppLifecycleListener(
+      onHide: () {
+        _nascosta = true;
+        _chiudi();
+      },
+      onShow: () {
+        _nascosta = false;
+        _apri();
+      },
+    );
     _apri();
+  }
+
+  void _chiudi() {
+    _server?.chiudi();
+    _server = null;
+    _indirizzo = null;
+    _ponte.sveglia(false);
   }
 
   Future<void> _apri() async {
@@ -90,7 +112,7 @@ class _DalTelefonoState extends State<DalTelefono> {
         },
       );
       final indirizzo = await server.indirizzo();
-      if (!mounted) return await server.chiudi();
+      if (!mounted || _nascosta) return await server.chiudi();
       setState(() {
         _server = server;
         _indirizzo = indirizzo;
@@ -103,8 +125,8 @@ class _DalTelefonoState extends State<DalTelefono> {
 
   @override
   void dispose() {
-    _server?.chiudi();
-    _ponte.sveglia(false);
+    _vista.dispose();
+    _chiudi();
     super.dispose();
   }
 
@@ -193,7 +215,7 @@ class _DalTelefonoState extends State<DalTelefono> {
                         'Nuovo codice',
                         autofocus: true,
                         onTap: () {
-                          server.chiudi();
+                          _chiudi();
                           _apri();
                         },
                       ),

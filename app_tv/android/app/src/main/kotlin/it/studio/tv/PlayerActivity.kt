@@ -36,6 +36,9 @@ class PlayerActivity : Activity() {
     private val orologio = Handler(Looper.getMainLooper())
     private var concluso = false
 
+    /** I comandi sono apparsi per un salto: le frecce continuano a saltare. */
+    private var saltando = false
+
     /** Molti addon non dicono il formato: se l'indirizzo non basta si prova. */
     private val formati = ArrayDeque(listOf(null, MimeTypes.APPLICATION_M3U8, MimeTypes.APPLICATION_MPD))
 
@@ -45,6 +48,9 @@ class PlayerActivity : Activity() {
             orologio.postDelayed(this, 10_000)
         }
     }
+
+    /** Un server che non manda nulla non deve lasciare lo schermo nero. */
+    private val resa = Runnable { chiudi("errore") }
 
     override fun onCreate(stato: Bundle?) {
         super.onCreate(stato)
@@ -79,6 +85,7 @@ class PlayerActivity : Activity() {
             override fun onIsPlayingChanged(avanza: Boolean) = riferisci()
 
             override fun onPlaybackStateChanged(stato: Int) {
+                if (stato == Player.STATE_READY) orologio.removeCallbacks(resa)
                 if (stato == Player.STATE_ENDED) chiudi("finito")
             }
 
@@ -108,7 +115,10 @@ class PlayerActivity : Activity() {
             setShadowLayer(6f, 0f, 0f, Color.BLACK)
         }
         vista.setControllerVisibilityListener(
-            PlayerView.ControllerVisibilityListener { titolo.visibility = it },
+            PlayerView.ControllerVisibilityListener {
+                titolo.visibility = it
+                if (it != View.VISIBLE) saltando = false
+            },
         )
         val margine = (32 * resources.displayMetrics.density).toInt()
         // I comandi di Media3 toccano i bordi, che le TV tagliano.
@@ -133,6 +143,7 @@ class PlayerActivity : Activity() {
         player.seekTo(intent.getLongExtra("inizio", 0))
         apri()
         orologio.postDelayed(battito, 10_000)
+        orologio.postDelayed(resa, 40_000)
     }
 
     private fun apri() {
@@ -152,8 +163,10 @@ class PlayerActivity : Activity() {
             KeyEvent.KEYCODE_DPAD_RIGHT -> 1
             else -> 0
         }
-        if (verso != 0 && !vista.isControllerFullyVisible) {
+        if (verso == 0) saltando = false
+        if (verso != 0 && (saltando || !vista.isControllerFullyVisible)) {
             if (tasto.action == KeyEvent.ACTION_DOWN) {
+                saltando = true
                 if (verso > 0) player.seekForward() else player.seekBack()
                 vista.showController()
             }

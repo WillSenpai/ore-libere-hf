@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show ExternalLibrary;
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,7 @@ import 'stato.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides.global = PocheConnessioni();
   PaintingBinding.instance.imageCache
     ..maximumSizeBytes = 40 << 20
     ..maximumSize = 200;
@@ -23,6 +26,14 @@ Future<void> main() async {
   runApp(
     App(StatoTv(Preferenze('$cartella/dati'), ponte, await ponte.capacita())),
   );
+}
+
+/// Ogni connessione cifrata costa: su una TV aprirne decine insieme per le
+/// locandine ferma lo scorrimento.
+class PocheConnessioni extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      super.createHttpClient(context)..maxConnectionsPerHost = 4;
 }
 
 class App extends StatelessWidget {

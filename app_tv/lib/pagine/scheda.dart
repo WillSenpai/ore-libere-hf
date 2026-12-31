@@ -262,110 +262,106 @@ class _SchedaState extends State<_Scheda> {
         0;
     final visto = !_serie && widget.visioni.any((v) => v.visto);
     final apribile = daGuardare.episodioId != null;
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        SizedBox(
-          height: 330,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Figura(tmdb: t.sfondo, formato: Immagine.sfondo, larghezza: 640),
-              const ColoredBox(color: Color(0xC812110F)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(margine, 32, margine, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+    final testa = SizedBox(
+      height: 330,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Figura(tmdb: t.sfondo, formato: Immagine.sfondo, larghezza: 640),
+          const ColoredBox(color: Color(0xC812110F)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(margine, 32, margine, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.titolo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  [
+                    if (t.anno != null) '${t.anno}',
+                    if (d.durataMinuti != null) '${d.durataMinuti} min',
+                    ...d.generi,
+                    if (t.voto > 0)
+                      'TMDB ${t.voto.toStringAsFixed(1).replaceAll('.', ',')}',
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: SizedBox(
+                    width: 640,
+                    child: Text(
+                      t.trama.isEmpty
+                          ? 'Trama non disponibile in questa lingua.'
+                          : t.trama,
+                      maxLines: 6,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(height: 1.4),
+                    ),
+                  ),
+                ),
+                Row(
+                  spacing: 12,
                   children: [
-                    Text(
-                      t.titolo,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w600,
+                    Pulsante(
+                      !apribile
+                          ? 'Nessuna fonte'
+                          : [
+                              iniziata ? 'Riprendi' : 'Guarda',
+                              ?siglaOpera(daGuardare),
+                            ].join(' '),
+                      icona: Icons.play_arrow,
+                      pieno: true,
+                      autofocus: true,
+                      onTap: apribile
+                          ? () => apriStream(context, daGuardare)
+                          : null,
+                    ),
+                    Pulsante(
+                      'Da vedere',
+                      icona: widget.inLista ? Icons.check : Icons.add,
+                      autofocus: !apribile,
+                      onTap: _lista,
+                    ),
+                    if (!_serie)
+                      Pulsante(
+                        visto ? 'Visto' : 'Segna come visto',
+                        icona: visto
+                            ? Icons.check_circle
+                            : Icons.check_circle_outline,
+                        onTap: () =>
+                            Ambito.di(context).segna([_opera(0, 0)], !visto),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      [
-                        if (t.anno != null) '${t.anno}',
-                        if (d.durataMinuti != null) '${d.durataMinuti} min',
-                        ...d.generi,
-                        if (t.voto > 0)
-                          'TMDB ${t.voto.toStringAsFixed(1).replaceAll('.', ',')}',
-                      ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: SizedBox(
-                        width: 640,
-                        child: Text(
-                          t.trama.isEmpty
-                              ? 'Trama non disponibile in questa lingua.'
-                              : t.trama,
-                          maxLines: 6,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(height: 1.4),
-                        ),
-                      ),
-                    ),
-                    Row(
-                      spacing: 12,
-                      children: [
-                        Pulsante(
-                          !apribile
-                              ? 'Nessuna fonte'
-                              : [
-                                  iniziata ? 'Riprendi' : 'Guarda',
-                                  ?siglaOpera(daGuardare),
-                                ].join(' '),
-                          icona: Icons.play_arrow,
-                          pieno: true,
-                          autofocus: true,
-                          onTap: apribile
-                              ? () => apriStream(context, daGuardare)
-                              : null,
-                        ),
-                        Pulsante(
-                          'Da vedere',
-                          icona: widget.inLista ? Icons.check : Icons.add,
-                          autofocus: !apribile,
-                          onTap: _lista,
-                        ),
-                        if (!_serie)
-                          Pulsante(
-                            visto ? 'Visto' : 'Segna come visto',
-                            icona: visto
-                                ? Icons.check_circle
-                                : Icons.check_circle_outline,
-                            onTap: () =>
-                                Ambito.di(context)
-                                    .segna([_opera(0, 0)], !visto),
-                          ),
-                      ],
-                    ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        if (_episodi != null) _elenco(),
-      ],
+        ],
+      ),
     );
+    return _episodi == null ? ListView(children: [testa]) : _elenco(testa);
   }
 
-  Widget _elenco() => FutureBuilder<List<Episodio>>(
-    key: ValueKey(_stagione),
+  /// Certe stagioni hanno centinaia di episodi: si costruiscono solo le righe
+  /// vicine allo schermo.
+  Widget _elenco(Widget testa) => FutureBuilder<List<Episodio>>(
     future: _episodi,
     builder: (context, s) {
-      final episodi = s.data ?? const <Episodio>[];
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(margine, 16, margine, 32),
+      final pronti = s.connectionState == ConnectionState.done;
+      final episodi = (pronti ? s.data : null) ?? const <Episodio>[];
+      final barra = Padding(
+        padding: const EdgeInsets.fromLTRB(margine, 16, margine, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -386,13 +382,21 @@ class _SchedaState extends State<_Scheda> {
               ],
             ),
             const SizedBox(height: 16),
-            if (s.connectionState != ConnectionState.done)
+            if (!pronti)
               const LinearProgressIndicator()
             else if (s.hasError)
               Text('Episodi non disponibili: ${s.error}'),
-            for (final e in episodi) _episodio(e),
           ],
         ),
+      );
+      return ListView.builder(
+        padding: const EdgeInsets.only(bottom: 24),
+        itemCount: episodi.length + 2,
+        itemBuilder: (_, i) => switch (i) {
+          0 => testa,
+          1 => barra,
+          _ => _episodio(episodi[i - 2]),
+        },
       );
     },
   );
@@ -402,7 +406,7 @@ class _SchedaState extends State<_Scheda> {
     final visto = v?.visto ?? false;
     final o = _opera(_stagione, e.numero);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(margine, 0, margine, 8),
       child: Row(
         spacing: 8,
         children: [
