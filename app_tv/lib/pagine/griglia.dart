@@ -12,7 +12,8 @@ const delegatoGriglia = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisSpacing: 14,
 );
 
-/// Tutti i titoli dei cataloghi degli addon per "movie" o "series".
+/// Tutti i titoli per "movie" o "series": di TMDB, delle piattaforme e dei
+/// cataloghi degli addon.
 class PaginaGriglia extends StatefulWidget {
   const PaginaGriglia(this.tipo, {super.key});
 
@@ -132,7 +133,7 @@ class _PaginaGrigliaState extends State<PaginaGriglia> {
               ? const Center(child: CircularProgressIndicator())
               : Messaggio(
                   c.errore == null
-                      ? 'Nessun titolo. Aggiungi un addon dalle Impostazioni.'
+                      ? 'Nessun titolo.'
                       : 'Impossibile leggere i cataloghi.\n${c.errore}',
                   azione: Pulsante('Riprova', onTap: () => c.carica(_filtri)),
                 );

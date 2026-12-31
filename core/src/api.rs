@@ -106,6 +106,27 @@ impl Studio {
         self.catalogo.cerca_locale(&testo_cercato).map_err(testo)
     }
 
+    /// I cataloghi integrati, senza addon: tutti i titoli di TMDB e le
+    /// piattaforme di streaming italiane.
+    pub async fn cataloghi_tmdb(&self, tipo: Tipo) -> Esito<Vec<CatalogoAddon>> {
+        self.catalogo.cataloghi_tmdb(tipo).await.map_err(testo)
+    }
+
+    /// Cento voci di un catalogo di [`Studio::cataloghi_tmdb`], da `salta`.
+    pub async fn voci_tmdb(
+        &self,
+        tipo: Tipo,
+        catalogo: String,
+        genere: Option<String>,
+        anno: Option<u32>,
+        salta: u32,
+    ) -> Esito<Vec<VoceCanale>> {
+        let esito = self
+            .catalogo
+            .voci_tmdb(tipo, &catalogo, genere.as_deref(), anno, salta);
+        esito.await.map_err(testo)
+    }
+
     pub async fn dettaglio(&self, tipo: Tipo, id: i64) -> Esito<Dettaglio> {
         self.catalogo.dettaglio(tipo, id).await.map_err(testo)
     }

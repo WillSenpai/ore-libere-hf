@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1047552510;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 617802034;
 
 // Section: executor
 
@@ -750,6 +750,63 @@ fn wire__crate__api__Studio_cartelle_impl(
                     let output_ok = crate::api::Studio::cartelle(&*api_that_guard)?;
                     std::result::Result::Ok(output_ok)
                 })())
+            }
+        },
+    )
+}
+fn wire__crate__api__Studio_cataloghi_tmdb_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_cataloghi_tmdb",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_tipo = <crate::modelli::Tipo>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok =
+                            crate::api::Studio::cataloghi_tmdb(&*api_that_guard, api_tipo).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
             }
         },
     )
@@ -2884,6 +2941,74 @@ fn wire__crate__api__Studio_visioni_di_impl(
         },
     )
 }
+fn wire__crate__api__Studio_voci_tmdb_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Studio_voci_tmdb",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>,
+            >>::sse_decode(&mut deserializer);
+            let api_tipo = <crate::modelli::Tipo>::sse_decode(&mut deserializer);
+            let api_catalogo = <String>::sse_decode(&mut deserializer);
+            let api_genere = <Option<String>>::sse_decode(&mut deserializer);
+            let api_anno = <Option<u32>>::sse_decode(&mut deserializer);
+            let api_salta = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_that_guard =
+                                        Some(api_that.lockable_decode_async_ref().await)
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::Studio::voci_tmdb(
+                            &*api_that_guard,
+                            api_tipo,
+                            api_catalogo,
+                            api_genere,
+                            api_anno,
+                            api_salta,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__addons_stremio_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4250,63 +4375,65 @@ fn pde_ffi_dispatcher_primary_impl(
         11 => wire__crate__api__Studio_canali_impl(port, ptr, rust_vec_len, data_len),
         12 => wire__crate__api__Studio_cancella_attivita_impl(port, ptr, rust_vec_len, data_len),
         13 => wire__crate__api__Studio_cartelle_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__Studio_cerca_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__Studio_cerca_locale_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__Studio_collega_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__Studio_completa_visioni_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__Studio_conserva_token_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__Studio_continua_a_guardare_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__Studio_dettaglio_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__Studio_episodi_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__Studio_esporta_canali_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__Studio_home_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__Studio_immagine_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__Studio_importa_cronologia_impl(port, ptr, rust_vec_len, data_len),
-        26 => {
+        14 => wire__crate__api__Studio_cataloghi_tmdb_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__Studio_cerca_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__Studio_cerca_locale_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__Studio_collega_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__Studio_completa_visioni_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__Studio_conserva_token_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__Studio_continua_a_guardare_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__Studio_dettaglio_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__Studio_episodi_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__Studio_esporta_canali_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__Studio_home_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__Studio_immagine_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__Studio_importa_cronologia_impl(port, ptr, rust_vec_len, data_len),
+        27 => {
             wire__crate__api__Studio_imposta_gruppi_canale_impl(port, ptr, rust_vec_len, data_len)
         }
-        27 => wire__crate__api__Studio_imposta_guida_tv_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__Studio_imposta_lista_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__Studio_imposta_registra_attivita_impl(
+        28 => wire__crate__api__Studio_imposta_guida_tv_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__Studio_imposta_lista_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__Studio_imposta_registra_attivita_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__Studio_in_lista_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__Studio_invia_modifiche_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__Studio_libreria_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__Studio_lista_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__Studio_liste_tv_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__Studio_nascondi_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__Studio_non_abbinati_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__Studio_preferisci_canale_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__Studio_registra_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__Studio_registra_attivita_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__Studio_rimuovi_canale_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__Studio_rimuovi_cartella_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__Studio_rimuovi_lista_tv_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__Studio_ripristina_canali_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__Studio_scollega_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__Studio_segna_opere_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__Studio_segna_visto_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__Studio_segnala_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__Studio_sincronizza_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__Studio_stati_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__Studio_stato_servizi_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__Studio_video_di_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__Studio_visione_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__Studio_visioni_di_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__addons_stremio_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__canali_stremio_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__cataloghi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__conserva_vpn_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__episodi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__flussi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__inizializza_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__leggi_addon_stremio_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__token_salvato_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__vpn_salvata_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__Studio_in_lista_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__Studio_invia_modifiche_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__Studio_libreria_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__Studio_lista_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__Studio_liste_tv_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__Studio_nascondi_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__Studio_non_abbinati_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__Studio_preferisci_canale_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__Studio_registra_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__Studio_registra_attivita_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__Studio_rimuovi_canale_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__Studio_rimuovi_cartella_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__Studio_rimuovi_lista_tv_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__Studio_ripristina_canali_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__Studio_scollega_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__Studio_segna_opere_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__Studio_segna_visto_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__Studio_segnala_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__Studio_sincronizza_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__Studio_stati_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__Studio_stato_servizi_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__Studio_video_di_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__Studio_visione_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__Studio_visioni_di_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__Studio_voci_tmdb_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__addons_stremio_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__canali_stremio_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__cataloghi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__conserva_vpn_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__episodi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__flussi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__inizializza_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__leggi_addon_stremio_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__token_salvato_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__vpn_salvata_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5662,14 +5789,14 @@ mod io {
     flutter_rust_bridge::frb_generated_boilerplate_io!();
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_studio_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    pub extern "C" fn frbgen_studio_comune_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>::increment_strong_count(ptr as _);
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_studio_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
+    pub extern "C" fn frbgen_studio_comune_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>::decrement_strong_count(ptr as _);

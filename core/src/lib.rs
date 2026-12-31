@@ -5,14 +5,15 @@ pub mod api;
 mod archivio;
 mod catalogo;
 mod errore;
+mod esplora;
 #[rustfmt::skip]
 #[allow(clippy::all)]
 mod frb_generated;
 mod libreria;
 pub mod modelli;
 mod nomi;
-mod segreti;
 mod rete;
+mod segreti;
 pub mod servizi;
 mod sincronia;
 pub mod stremio;

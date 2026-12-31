@@ -18,17 +18,19 @@ import 'package:studio/src/rust/modelli.dart';
 import 'package:studio/src/rust/stremio.dart';
 import 'package:studio/src/rust/tv.dart';
 import 'package:studio/stato.dart';
+import 'package:studio_comune/titolo_voce.dart';
 
 final _oggi = DateTime.now().year;
 
 VoceCanale voce(
   String id, {
+  String? nome,
   List<String> generi = const [],
   int? anno,
   double? nota,
 }) => VoceCanale(
   id: id,
-  nome: 'Film $id',
+  nome: nome ?? 'Film $id',
   generi: generi,
   anno: anno,
   nota: nota,
@@ -102,6 +104,29 @@ class _Finta implements CoreApi {
 
 /// Un catalogo principale vuoto o quasi: qui contano solo gli addon.
 class _Studio implements Studio {
+  final richieste = <String>[];
+
+  @override
+  Future<List<CatalogoAddon>> cataloghiTmdb({required Tipo tipo}) async => [
+    for (final (id, nome) in [('tutti', 'Tutti i titoli'), ('hbo', 'HBO Max')])
+      CatalogoAddon(id: id, nome: nome, generi: const ['Azione', 'Dramma']),
+  ];
+
+  @override
+  Future<List<VoceCanale>> vociTmdb({
+    required Tipo tipo,
+    required String catalogo,
+    String? genere,
+    int? anno,
+    required int salta,
+  }) async {
+    richieste.add('$catalogo|${genere ?? ''}|${anno ?? ''}|$salta');
+    return [
+      for (var i = salta; i < min(salta + 100, 450); i++)
+        voce('tmdb:$i', nome: 'Film $i', generi: ['Azione'], anno: anno ?? 2000),
+    ];
+  }
+
   @override
   Future<List<VoceContinua>> continuaAGuardare() async => const [];
   @override
@@ -336,6 +361,69 @@ void main() {
       expect(api.richieste.length, lessThan(12));
       expect(c.inCorso, isFalse);
     });
+  });
+
+  group('catalogo integrato', () {
+    late _Studio studio;
+    Future<CaricatoreVoci> carica(FiltriVoci filtri) async {
+      studio = _Studio();
+      final c = CaricatoreVoci(
+        tipo: 'movie',
+        addons: api.crateApiAddonsStremio,
+        studio: () => studio,
+      );
+      addTearDown(c.dispose);
+      await c.carica(filtri);
+      return c;
+    }
+
+    test('le piattaforme si leggono solo se scelte', () async {
+      final c = await carica(const FiltriVoci());
+      expect(c.voci, hasLength(300));
+      expect(c.piattaforme, ['HBO Max']);
+      expect(studio.richieste, everyElement(startsWith('tutti|')));
+      studio.richieste.clear();
+      const hbo = FiltriVoci(piattaforma: 'HBO Max');
+      await c.carica(hbo);
+      expect(studio.richieste, everyElement(startsWith('hbo|')));
+      expect(filtraVoci(c.voci, hbo), hasLength(450));
+    });
+
+    test('genere e anno li filtra TMDB, anche dopo aver scorso tutto', () async {
+      final c = await carica(const FiltriVoci(ordinamento: 'titolo'));
+      expect(c.voci, hasLength(450));
+      studio.richieste.clear();
+      await c.carica(const FiltriVoci(genere: 'Azione', anno: '1999'));
+      expect(studio.richieste, contains('tutti|Azione|1999|0'));
+      studio.richieste.clear();
+      await c.carica(const FiltriVoci(genere: 'Noir'));
+      expect(studio.richieste, isEmpty);
+    });
+
+    test('id diversi dello stesso film fanno una voce sola', () async {
+      api.cataloghi = {
+        'Netflix': _Catalogo([
+          voce('tt1', nome: 'FILM 1!', anno: 2000),
+          voce('tt2', nome: 'Film 2', anno: 1950),
+          voce('tt3', nome: 'Omonimo', anno: 2000),
+          voce('tt4', nome: 'Omonimo', anno: 2000),
+        ]),
+      };
+      final c = await carica(const FiltriVoci());
+      expect(c.voci, hasLength(303));
+      final uno = c.voci.firstWhere((v) => v.voce.id == 'tmdb:1');
+      expect(uno.fonti, contains('Netflix'));
+    });
+  });
+
+  test("con l'id di TMDB la scheda si apre senza cercare il nome", () async {
+    final t = await titoloDiVoce(
+      (_) => throw 'non serve',
+      cartella: '',
+      tipo: 'series',
+      voce: voce('tmdb:42', nome: 'Dune'),
+    );
+    expect((t!.tipo, t.tmdbId, t.titolo), (Tipo.serie, 42, 'Dune'));
   });
 
   group('pagina', () {

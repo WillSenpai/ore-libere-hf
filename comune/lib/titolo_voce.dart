@@ -15,6 +15,20 @@ Future<Titolo?> titoloDiVoce(
 }) async {
   final wanted = tipo == 'movie' ? Tipo.film : Tipo.serie;
   final nome = (voce.nome ?? '').trim();
+  // Il resto lo carica la scheda.
+  Titolo titolo(int id) => Titolo(
+    tipo: wanted,
+    tmdbId: id,
+    titolo: nome,
+    titoloOriginale: nome,
+    trama: '',
+    voto: 0,
+    popolarita: 0,
+  );
+
+  // Con l'id di TMDB non c'è niente da cercare: il nome può trarre in inganno.
+  final suo = RegExp(r'^tmdb:(\d+)$').firstMatch(voce.id);
+  if (suo != null) return titolo(int.parse(suo[1]!));
 
   // 1) Con l'id IMDb, TMDB lo traduce col proprio endpoint di ricerca.
   if (RegExp(r'^tt\d+').hasMatch(voce.id)) {
@@ -23,15 +37,7 @@ Future<Titolo?> titoloDiVoce(
       if (token != null && token.isNotEmpty) {
         final id = await _trovaIdImdb(token, voce.id);
         if (id != null) {
-          return Titolo(
-            tipo: wanted,
-            tmdbId: id,
-            titolo: nome,
-            titoloOriginale: nome,
-            trama: '',
-            voto: 0,
-            popolarita: 0,
-          );
+          return titolo(id);
         }
       }
     } catch (_) {

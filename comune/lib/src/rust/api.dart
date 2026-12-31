@@ -129,6 +129,10 @@ abstract class Studio implements RustOpaqueInterface {
 
   Future<List<String>> cartelle();
 
+  /// I cataloghi integrati, senza addon: tutti i titoli di TMDB e le
+  /// piattaforme di streaming italiane.
+  Future<List<CatalogoAddon>> cataloghiTmdb({required Tipo tipo});
+
   Future<List<Titolo>> cerca({required String testoCercato});
 
   Future<List<Titolo>> cercaLocale({required String testoCercato});
@@ -248,6 +252,15 @@ abstract class Studio implements RustOpaqueInterface {
     required Tipo tipo,
     PlatformInt64? tmdbId,
     String? addonId,
+  });
+
+  /// Cento voci di un catalogo di [`Studio::cataloghi_tmdb`], da `salta`.
+  Future<List<VoceCanale>> vociTmdb({
+    required Tipo tipo,
+    required String catalogo,
+    String? genere,
+    int? anno,
+    required int salta,
   });
 }
 

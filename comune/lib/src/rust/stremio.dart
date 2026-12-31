@@ -105,10 +105,11 @@ class SorgenteStream {
   /// Nome e descrizione dati dall'addon, su più righe: qualità, lingua.
   final String? nome;
 
-  /// URL HTTP/HTTPS/HLS: il player lo riproduce direttamente.
+  /// URL HTTP/HTTPS/HLS: il player lo riproduce direttamente. Per un torrent
+  /// è il `magnet:` da dare al motore, che ne ricava un link locale.
   final String? url;
 
-  /// Torrent: riproducibile solo con un Debrid o un client torrent.
+  /// Presente se è un torrent.
   final String? infoHash;
 
   /// Link esterno da aprire nel browser.

@@ -139,6 +139,8 @@ class StatoTv extends ChangeNotifier {
 
   void _usa(Studio nuovo) {
     _studio = nuovo;
+    // Titoli e generi sono nella lingua di prima.
+    _dimenticaVoci();
     notifyListeners();
     unawaited(aggiorna());
   }
@@ -209,19 +211,24 @@ class StatoTv extends ChangeNotifier {
   void _cambiaAddon(List<Addon> v) {
     preferenze.addon = v;
     // Le voci di un addon tolto non devono restare: si riparte da capo.
+    _dimenticaVoci();
+    notifyListeners();
+  }
+
+  void _dimenticaVoci() {
     for (final c in _voci.values) {
       c.dispose();
     }
     _voci.clear();
-    notifyListeners();
   }
 
   /// Le voci dei cataloghi per "movie" o "series", in comune tra le pagine:
   /// sulla TV la memoria è poca.
   CaricatoreVoci voci(String tipo) => _voci[tipo] ??= CaricatoreVoci(
     tipo: tipo,
+    studio: () => studio,
     addons: () async => [
-      for (final a in [...await addonsStremio(), ...preferenze.addon, cinemeta])
+      for (final a in [...await addonsStremio(), ...preferenze.addon])
         if (a.tipi.contains(tipo)) a,
     ],
   )..carica(const FiltriVoci());

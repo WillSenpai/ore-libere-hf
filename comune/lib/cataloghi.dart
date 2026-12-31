@@ -1,4 +1,5 @@
-// Le voci dei cataloghi degli addon, scaricate quanto serve ai filtri.
+// Le voci dei cataloghi, degli addon e integrato, scaricate quanto serve ai
+// filtri.
 //
 // Senza filtri bastano le prime pagine di ogni catalogo. Con un filtro si
 // scorrono i cataloghi fino in fondo, cosi si vedono tutti i titoli che
@@ -11,6 +12,7 @@ import 'package:flutter/foundation.dart';
 
 import 'genre.dart';
 import 'src/rust/api.dart';
+import 'src/rust/modelli.dart';
 import 'src/rust/stremio.dart';
 
 /// Una voce del catalogo con i cataloghi (Netflix, Prime Video, ecc.) in cui
@@ -87,6 +89,14 @@ String? servizioDiCatalogo(String nomeCatalogo) {
   return null;
 }
 
+/// Fa da addon per i cataloghi che il core legge direttamente da TMDB.
+const _integrato = Addon(
+  id: 'studio.integrato',
+  nome: 'Studio',
+  base: '',
+  tipi: ['movie', 'series'],
+);
+
 /// Un catalogo con l'addon a cui chiederlo.
 class _Catalogo {
   _Catalogo(this.addon, this.dati)
@@ -100,8 +110,13 @@ class _Catalogo {
   /// Il nome mostrato nel filtro "Piattaforma".
   final String etichetta;
 
-  String chiave(String? genere) =>
-      '${addon.id}|${addon.base}|${dati.id}|${genere ?? ''}';
+  bool get integrato => identical(addon, _integrato);
+
+  /// Una piattaforma integrata: i suoi titoli sono già in "Tutti i titoli".
+  bool get piattaformaIntegrata => integrato && dati.id != 'tutti';
+
+  String chiave(String? genere, String anno) =>
+      '${addon.id}|${addon.base}|${dati.id}|${genere ?? ''}|$anno';
 }
 
 /// Poche richieste alla volta, qualunque sia il numero di cataloghi: gli
@@ -137,11 +152,17 @@ final _fila = _Fila();
 /// Le voci scaricate restano: cambiare filtro non svuota mai l'elenco,
 /// aggiunge soltanto quello che manca.
 class CaricatoreVoci extends ChangeNotifier {
-  CaricatoreVoci({required this.tipo, required this.addons});
+  CaricatoreVoci({required this.tipo, required this.addons, this.studio});
 
   /// Nome del protocollo: "movie" o "series".
   final String tipo;
   final Future<List<Addon>> Function() addons;
+
+  /// Se c'è, si aggiungono i cataloghi integrati: tutti i titoli di TMDB e le
+  /// piattaforme di streaming.
+  final Studio Function()? studio;
+
+  Tipo get _tipo => tipo == 'movie' ? Tipo.film : Tipo.serie;
 
   /// Pagine per catalogo quando non c'è nessun filtro.
   static const pagineIniziali = 3;
@@ -153,6 +174,9 @@ class CaricatoreVoci extends ChangeNotifier {
   static const _ritmo = Duration(milliseconds: 400);
 
   final _raccolta = <String, VoceFonte>{};
+
+  /// Da ogni id e titolo già visto alla sua chiave in [_raccolta].
+  final _chiavi = <String, String>{};
   final _cataloghi = <(String, String), List<_Catalogo>>{};
   final _completi = <String>{};
   int _giro = 0;
@@ -192,13 +216,15 @@ class CaricatoreVoci extends ChangeNotifier {
 
   /// I cataloghi di ogni addon; un addon che non risponde non ferma gli altri.
   Future<List<_Catalogo>> _elenca(bool Function() attivo) async {
-    final tutti = await addons();
+    final tutti = [if (studio != null) _integrato, ...await addons()];
     await Future.wait([
       for (final a in tutti)
         if (!_cataloghi.containsKey((a.id, a.base)))
           () async {
             try {
-              final trovati = await cataloghiStremio(addon: a, tipo: tipo);
+              final trovati = identical(a, _integrato)
+                  ? await studio!().cataloghiTmdb(tipo: _tipo)
+                  : await cataloghiStremio(addon: a, tipo: tipo);
               _cataloghi[(a.id, a.base)] = [
                 for (final c in trovati) _Catalogo(a, c),
               ];
@@ -218,17 +244,19 @@ class CaricatoreVoci extends ChangeNotifier {
     // quale catalogo ha risposto per primo.
     final gruppi = await Future.wait([
       for (final c in cataloghi)
-        () async {
-          final arrivate = <VoceCanale>[];
-          await _scorri(
-            c,
-            null,
-            attivo,
-            arrivate.addAll,
-            pagine: pagineIniziali,
-          );
-          return (c, arrivate);
-        }(),
+        if (!c.piattaformaIntegrata)
+          () async {
+            final arrivate = <VoceCanale>[];
+            await _scorri(
+              c,
+              null,
+              '',
+              attivo,
+              arrivate.addAll,
+              pagine: pagineIniziali,
+            );
+            return (c, arrivate);
+          }(),
     ]);
     for (final (c, arrivate) in gruppi) {
       _aggiungi(c, arrivate);
@@ -243,9 +271,14 @@ class CaricatoreVoci extends ChangeNotifier {
     final orologio = Stopwatch()..start();
     await Future.wait([
       for (final c in cataloghi)
-        if (filtri.piattaforma.isEmpty || c.etichetta == filtri.piattaforma)
+        if (filtri.piattaforma.isEmpty
+            ? !c.piattaformaIntegrata
+            : c.etichetta == filtri.piattaforma)
           for (final genere in _richieste(c, filtri.genere))
-            _scorri(c, genere, attivo, (arrivate) {
+            // Gli addon non sanno filtrare per anno, TMDB sì.
+            _scorri(c, genere, c.integrato ? filtri.anno : '', attivo, (
+              arrivate,
+            ) {
               _aggiungi(c, arrivate);
               if (attivo() && orologio.elapsed > _ritmo) {
                 orologio.reset();
@@ -264,26 +297,30 @@ class CaricatoreVoci extends ChangeNotifier {
       for (final g in c.dati.generi)
         if (generiCanonici(g).contains(genere)) g,
     ];
-    return adatti.isEmpty ? const [null] : adatti;
+    // TMDB conosce i suoi generi: se manca, non c'è niente da scorrere.
+    return adatti.isEmpty && !c.integrato ? const [null] : adatti;
   }
 
   /// Scorre un catalogo pagina per pagina: fino in fondo, o per [pagine].
   Future<void> _scorri(
     _Catalogo c,
     String? genere,
+    String anno,
     bool Function() attivo,
     void Function(List<VoceCanale>) consegna, {
     int? pagine,
   }) async {
-    if (_completi.contains(c.chiave(genere)) ||
-        _completi.contains(c.chiave(null))) {
+    if (_completi.contains(c.chiave(genere, anno)) ||
+        // TMDB dà al massimo 10.000 titoli per ricerca: averli scorsi senza
+        // filtri non vuol dire averli tutti.
+        !c.integrato && _completi.contains(c.chiave(null, anno))) {
       return;
     }
-    final prima = await _pagina(c, genere, 0, attivo);
+    final prima = await _pagina(c, genere, anno, 0, attivo);
     if (prima == null) return;
     consegna(prima);
     if (prima.isEmpty) {
-      _completi.add(c.chiave(genere));
+      _completi.add(c.chiave(genere, anno));
       return;
     }
     String id(VoceCanale v) => v.id.isNotEmpty ? v.id : 'nome:${v.nome}';
@@ -298,7 +335,7 @@ class CaricatoreVoci extends ChangeNotifier {
     for (var skip = passo; skip < _skipMassimo; skip += passo * insieme) {
       final blocco = await Future.wait([
         for (var i = 0; i < insieme; i++)
-          _pagina(c, genere, skip + i * passo, attivo),
+          _pagina(c, genere, anno, skip + i * passo, attivo),
       ]);
       if (!attivo()) return;
       for (final pagina in blocco) {
@@ -315,7 +352,7 @@ class CaricatoreVoci extends ChangeNotifier {
         // Cento posizioni senza niente di nuovo: il catalogo è finito, o
         // l'addon ignora lo skip e ripete le stesse voci.
         if (senzaNovita >= 100) {
-          if (fallite == 0) _completi.add(c.chiave(genere));
+          if (fallite == 0) _completi.add(c.chiave(genere, anno));
           return;
         }
       }
@@ -327,6 +364,7 @@ class CaricatoreVoci extends ChangeNotifier {
   Future<List<VoceCanale>?> _pagina(
     _Catalogo c,
     String? genere,
+    String anno,
     int skip,
     bool Function() attivo,
   ) async {
@@ -338,6 +376,15 @@ class CaricatoreVoci extends ChangeNotifier {
       try {
         return await _fila.esegui(() async {
           if (!attivo()) return null;
+          if (c.integrato) {
+            return studio!().vociTmdb(
+              tipo: _tipo,
+              catalogo: c.dati.id,
+              genere: genere,
+              anno: int.tryParse(anno),
+              salta: skip,
+            );
+          }
           return canaliStremio(
             addon: c.addon,
             tipo: tipo,
@@ -359,11 +406,31 @@ class CaricatoreVoci extends ChangeNotifier {
   void _aggiungi(_Catalogo c, List<VoceCanale> arrivate) {
     for (final v in arrivate) {
       _raccolta.update(
-        _chiaveDoppione(v),
+        _chiave(v),
         (gia) => gia.unita(v, c.etichetta),
         ifAbsent: () => VoceFonte(v, c.etichetta),
       );
     }
+  }
+
+  /// La chiave di [v], la stessa per tutte le copie: chi usa l'id di IMDb e
+  /// chi quello di TMDB si riconoscono dal titolo con l'anno.
+  String _chiave(VoceCanale v) {
+    final id = _idCanonico(v), titolo = _chiaveTitolo(v);
+    var chiave = _chiavi[id];
+    if (chiave == null && _chiavi[titolo] != null) {
+      final altro = _idCanonico(_raccolta[_chiavi[titolo]]!.voce);
+      // Due id diversi dello stesso archivio sono due opere omonime.
+      final omonimi =
+          id != null &&
+          altro != null &&
+          id.startsWith('tt') == altro.startsWith('tt');
+      if (!omonimi) chiave = _chiavi[titolo];
+    }
+    chiave ??= id ?? titolo!;
+    if (id != null) _chiavi[id] = chiave;
+    if (titolo != null) _chiavi.putIfAbsent(titolo, () => chiave!);
+    return chiave;
   }
 
   void _pubblica() {
@@ -377,7 +444,10 @@ class CaricatoreVoci extends ChangeNotifier {
       for (final v in voci)
         for (final g in v.voce.generi) ...generiCanonici(g),
     }.toList())..sort();
-    piattaforme = {for (final c in cataloghi) c.etichetta}.toList()..sort();
+    piattaforme = {
+      for (final c in cataloghi)
+        if (!c.integrato || c.piattaformaIntegrata) c.etichetta,
+    }.toList()..sort();
     notifyListeners();
   }
 
@@ -388,17 +458,19 @@ class CaricatoreVoci extends ChangeNotifier {
   }
 }
 
-final _imdb = RegExp(r'tt\d+');
+final _canonico = RegExp(r'tt\d+|tmdb:\d+');
 final _simboli = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
-/// Chiave per riconoscere i doppioni: l'id canonico (tt…) se l'addon lo usa,
-/// altrimenti il titolo normalizzato con l'anno.
-String _chiaveDoppione(VoceCanale v) {
-  final id = v.id.toLowerCase();
-  final imdb = _imdb.firstMatch(id);
-  if (imdb != null) return 'id:${imdb[0]}';
+/// L'id di IMDb (tt…) o di TMDB (tmdb:…), se l'addon ne usa uno.
+String? _idCanonico(VoceCanale v) =>
+    _canonico.firstMatch(v.id.toLowerCase())?[0];
+
+/// Il titolo normalizzato con l'anno. Null se c'è un id e l'anno manca: il
+/// titolo da solo confonderebbe un film con il suo rifacimento.
+String? _chiaveTitolo(VoceCanale v) {
+  if (v.anno == null && _idCanonico(v) != null) return null;
   final pulito = (v.nome ?? '').toLowerCase().replaceAll(_simboli, ' ').trim();
-  if (pulito.isEmpty) return 'nome:$id';
+  if (pulito.isEmpty) return 'nome:${v.id.toLowerCase()}';
   return 'titolo:$pulito|${v.anno ?? ''}';
 }
 

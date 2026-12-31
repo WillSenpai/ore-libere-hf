@@ -16,6 +16,7 @@ use crate::{
     libreria, nomi,
     segreti::Deposito,
     servizi::{Cliente, Indirizzi, Servizio},
+    stremio::{CatalogoAddon, VoceCanale},
     url_immagine,
 };
 
@@ -177,6 +178,23 @@ impl Catalogo {
         let titoli = self.tmdb.cerca(testo).await?;
         self.archivio().salva_titoli(&titoli, (self.ora)())?;
         Ok(titoli)
+    }
+
+    /// I cataloghi integrati: tutti i titoli e le piattaforme.
+    pub async fn cataloghi_tmdb(&self, tipo: Tipo) -> Risultato<Vec<CatalogoAddon>> {
+        self.tmdb.cataloghi(tipo).await
+    }
+
+    /// Cento voci di un catalogo di [`Catalogo::cataloghi_tmdb`].
+    pub async fn voci_tmdb(
+        &self,
+        tipo: Tipo,
+        catalogo: &str,
+        genere: Option<&str>,
+        anno: Option<u32>,
+        salta: u32,
+    ) -> Risultato<Vec<VoceCanale>> {
+        self.tmdb.voci(tipo, catalogo, genere, anno, salta).await
     }
 
     /// Scheda completa: dalla cache se recente, altrimenti da TMDB. Senza rete

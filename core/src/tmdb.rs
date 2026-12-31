@@ -9,6 +9,7 @@ use reqwest::{
     header::{AUTHORIZATION, HeaderMap, HeaderValue, RETRY_AFTER},
 };
 use serde_json::Value;
+use tokio::sync::OnceCell;
 
 use crate::{Errore, Risultato, Sorgente, Tipo, Titolo};
 
@@ -23,6 +24,8 @@ pub struct Tmdb {
     base: String,
     lingua: String,
     limite: DefaultDirectRateLimiter,
+    /// I generi di film e serie, con il loro numero: non cambiano mai.
+    generi: [OnceCell<Vec<(i64, String)>>; 2],
 }
 
 impl Tmdb {
@@ -60,6 +63,7 @@ impl Tmdb {
             base: base.trim_end_matches('/').to_owned(),
             lingua: lingua.to_owned(),
             limite: RateLimiter::direct(quota),
+            generi: Default::default(),
         })
     }
 
@@ -164,7 +168,25 @@ impl Tmdb {
         .await
     }
 
-    async fn leggi(&self, percorso: &str, query: &[(&str, &str)]) -> Risultato<Value> {
+    pub(crate) async fn generi(&self, tipo: Tipo) -> Risultato<&[(i64, String)]> {
+        let cella = &self.generi[usize::from(tipo == Tipo::Serie)];
+        let letti = cella.get_or_try_init(async || {
+            let v = self
+                .leggi(&format!("/genre/{}/list", tipo.tmdb()), &[])
+                .await?;
+            Ok::<_, Errore>(
+                v["genres"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|g| Some((g["id"].as_i64()?, g["name"].as_str()?.to_owned())))
+                    .collect(),
+            )
+        });
+        Ok(letti.await?)
+    }
+
+    pub(crate) async fn leggi(&self, percorso: &str, query: &[(&str, &str)]) -> Risultato<Value> {
         let url = format!("{}{percorso}", self.base);
         let mut tentativo = 0;
         loop {
