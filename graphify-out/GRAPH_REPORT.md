@@ -1,17 +1,17 @@
 # Graph Report - Studio  (2026-12-31)
 
 ## Corpus Check
-- 212 files · ~573,153 words
+- 212 files · ~573,181 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 32 file(s) not represented in the graph (top: (none) 14, .cmake 4, .m3u8 2)
 
 ## Summary
-- 5530 nodes · 9780 edges · 206 communities (146 shown, 60 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 208 edges (avg confidence: 0.84)
+- 5530 nodes · 9770 edges · 207 communities (147 shown, 60 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 198 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8cf307fa`
+- Built from commit: `dad689ea`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -193,6 +193,7 @@
 - wire__crate__api__Studio_continua_a_guardare_impl
 - Ricevitore
 - pde_ffi_dispatcher_primary_impl
+- src/libreria.rs
 
 ## God Nodes (most connected - your core abstractions)
 1. `_` - 261 edges
@@ -207,16 +208,16 @@
 10. `Archivio` - 44 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `canali_parsing_del_catalogo()` --references--> `path`  [INFERRED]
-  core/tests/stremio.rs → .github/workflows/studio-windows.yml
-- `cerca_canali_codifica_il_testo_della_ricerca()` --references--> `path`  [INFERRED]
-  core/tests/stremio.rs → .github/workflows/studio-windows.yml
-- `flussi_da_combina_fonti_e_ignora_i_mal_attenti()` --references--> `path`  [INFERRED]
-  core/tests/stremio.rs → .github/workflows/studio-windows.yml
-- `flussi_errore_di_stato_e_cache_in_memoria()` --references--> `path`  [INFERRED]
-  core/tests/stremio.rs → .github/workflows/studio-windows.yml
-- `flussi_parsing_e_ordine_dei_diretti()` --references--> `path`  [INFERRED]
-  core/tests/stremio.rs → .github/workflows/studio-windows.yml
+- `wWinMain()` --calls--> `CreateAndAttachConsole()`  [INFERRED]
+  prototipi/player_desktop/windows/runner/main.cpp → prototipi/player_desktop/windows/runner/utils.cpp
+- `wWinMain()` --references--> `VideoWindow`  [INFERRED]
+  app/windows/runner/main.cpp → app/windows/runner/video_window.h
+- `VideoWindow::SyncOverlay()` --references--> `Win32Window`  [INFERRED]
+  app/windows/runner/video_window.cpp → app/windows/runner/win32_window.h
+- `FlutterWindow::OnCreate()` --calls--> `RegisterPlugins()`  [INFERRED]
+  prototipi/player_desktop/windows/runner/flutter_window.cpp → prototipi/player_desktop/windows/flutter/generated_plugin_registrant.cc
+- `FlutterWindow::OnCreate()` --calls--> `RegisterPlugins()`  [INFERRED]
+  app/windows/runner/flutter_window.cpp → app/windows/flutter/generated_plugin_registrant.cc
 
 ## Import Cycles
 - 3-file cycle: `core/src/catalogo.rs -> core/src/nomi.rs -> core/src/lib.rs -> core/src/catalogo.rs`
@@ -225,7 +226,7 @@
 - 4-file cycle: `core/src/archivio.rs -> core/src/nomi.rs -> core/src/lib.rs -> core/src/catalogo.rs -> core/src/archivio.rs`
 - 4-file cycle: `core/src/catalogo.rs -> core/src/servizi/mod.rs -> core/src/segreti.rs -> core/src/lib.rs -> core/src/catalogo.rs`
 
-## Communities (206 total, 60 thin omitted)
+## Communities (207 total, 60 thin omitted)
 
 ### Community 0 - "frb_generated.dart"
 Cohesion: 0.00
@@ -253,7 +254,7 @@ Nodes (88): Collega, _Finestra, _FinestraState, PaginaPlayer, _PaginaPlayerState
 
 ### Community 6 - "stremio/mod.rs"
 Cohesion: 0.05
-Nodes (74): Addon, anno(), CACHE_CATALOGHI, CACHE_FLUSSI, CACHE_MANIFEST, CACHE_META, canali(), cataloghi() (+66 more)
+Nodes (73): Addon, anno(), CACHE_CATALOGHI, CACHE_FLUSSI, CACHE_MANIFEST, CACHE_META, canali(), cataloghi() (+65 more)
 
 ### Community 7 - "trasmissione.dart"
 Cohesion: 0.02
@@ -320,8 +321,8 @@ Cohesion: 0.07
 Nodes (22): ChiaveVisto, Opera, Operazione, Lista, NonVisto, Riproduzione, Visti, applica_sospeso() (+14 more)
 
 ### Community 23 - "nomi.rs"
-Cohesion: 0.06
-Nodes (42): scansiona(), Scansione, scegli(), confrontabile(), dalla_cartella(), e_un_video(), ESTENSIONI, film() (+34 more)
+Cohesion: 0.07
+Nodes (38): dalla_cartella(), e_un_video(), ESTENSIONI, film(), legge_gli_episodi(), legge_i_film(), leggi(), regex! (+30 more)
 
 ### Community 24 - "anteprima.dart"
 Cohesion: 0.05
@@ -329,7 +330,7 @@ Nodes (38): _accoda, apri, _ascolti, _attesa, _avvia, build, _canale, chiudi (+3
 
 ### Community 25 - "release"
 Cohesion: 0.05
-Nodes (40): concurrency, cancel-in-progress, group, run, GH_REPO, GH_TOKEN, defaults, runs-on (+32 more)
+Nodes (41): concurrency, cancel-in-progress, group, run, GH_REPO, GH_TOKEN, defaults, runs-on (+33 more)
 
 ### Community 26 - "servizi.rs"
 Cohesion: 0.15
@@ -492,7 +493,7 @@ Cohesion: 0.10
 Nodes (20): Attesa, cambiato(), Cliente, CodiceAccesso, Credenziali, INDIRIZZO_RITORNO, intero(), Istantanea (+12 more)
 
 ### Community 69 - "tv.rs"
-Cohesion: 0.21
+Cohesion: 0.19
 Nodes (14): Banco, canali_inseriti_a_mano(), categoria_e_rimozione_resistono_alla_rilettura(), esportazione_si_reimporta_uguale(), GUIDA, guida_sbagliata_non_toglie_i_canali(), gz(), LISTA (+6 more)
 
 ### Community 70 - "player_desktop/pubspec.yaml"
@@ -811,25 +812,29 @@ Nodes (5): _canonici, _generi, generiCanonici, _giaVisti, _separatori
 Cohesion: 0.09
 Nodes (16): pde_ffi_dispatcher_primary_impl(), wire__crate__api__Studio_aggiungi_canale_impl(), wire__crate__api__Studio_aggiungi_cartella_impl(), wire__crate__api__Studio_aggiungi_lista_tv_impl(), wire__crate__api__Studio_cartelle_impl(), wire__crate__api__Studio_cerca_locale_impl(), wire__crate__api__Studio_conserva_token_impl(), wire__crate__api__Studio_imposta_registra_attivita_impl() (+8 more)
 
+### Community 204 - "src/libreria.rs"
+Cohesion: 0.32
+Nodes (4): scansiona(), Scansione, scegli(), confrontabile()
+
 ## Knowledge Gaps
-- **2506 isolated node(s):** `_sottotitoliTollerati`, `_lingueUtili`, `serverMuto`, `_web`, `risolviSorgente` (+2501 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 3134 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **2506 isolated node(s):** `abbina`, `aggiornaHome`, `aggiornaLibreria`, `aggiornaTv`, `aggiungiCanale` (+2501 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 3135 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **60 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `()` connect `Community 71` to `SseDecode`, `IntoIntoDart`, `wWinMain`, `lib.rs`, `api.rs`, `PlatformGeneralizedUint8ListPtr`, `Servizio`, `MessagePort`, `Studio`, `Esito`, `wire__crate__api__Studio_episodi_impl`, `wire__crate__api__Studio_immagine_impl`, `wire__crate__api__Studio_continua_a_guardare_impl`, `pde_ffi_dispatcher_primary_impl`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
-- **What connects `_sottotitoliTollerati`, `_lingueUtili`, `serverMuto` to the rest of the system?**
+  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+- **What connects `abbina`, `aggiornaHome`, `aggiornaLibreria` to the rest of the system?**
   _2506 weakly-connected nodes found - possible missing edges._
 - **Should `frb_generated.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.0045045045045045045 - nodes in this community are weakly interconnected._
-- **Why does `Risultato` connect `Archivio` to `stremio/mod.rs`, `Risultato`, `segreti.rs`, `Servizio`, `Tmdb`, `lib.rs`, `Errore`, `tv/mod.rs`, `src/visioni.rs`, `servizi/mod.rs`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+- **Why does `_` connect `_` to `frb_generated.io.dart`, `api.dart`, `dettaglio.dart`, `dart:async`, `dart:io`, `rust/servizi.dart`, `CoreApiImplPlatform`, `CoreWasmModule`, `CoreWire`?**
+  _High betweenness centrality (0.087) - this node is a cross-community bridge._
 - **Should `frb_generated.io.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.00796812749003984 - nodes in this community are weakly interconnected._
-- **Why does `_` connect `_` to `frb_generated.io.dart`, `api.dart`, `dettaglio.dart`, `dart:async`, `dart:io`, `rust/servizi.dart`, `CoreApiImplPlatform`, `CoreWasmModule`, `CoreWire`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **Why does `Risultato` connect `Archivio` to `stremio/mod.rs`, `Risultato`, `segreti.rs`, `Servizio`, `Tmdb`, `lib.rs`, `Errore`, `tv/mod.rs`, `src/visioni.rs`, `servizi/mod.rs`?**
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **Should `_` be split into smaller, more focused modules?**
   _Cohesion score 0.008032128514056224 - nodes in this community are weakly interconnected._

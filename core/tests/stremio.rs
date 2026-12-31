@@ -456,7 +456,9 @@ async fn solo_stream_niente_cataloghi_ne_richieste_inutili() {
 async fn torrent_per_il_motore() {
     let server = MockServer::start().await;
     let hash = "ABCDEF0123456789abcdef0123456789abcdef01";
-    Mock::given(path("/stream/movie/tt1.json"))
+    // Un id solo di questa prova: i server finti riusano le porte e la cache in
+    // memoria, comune a tutte, risponderebbe con gli stream di un'altra.
+    Mock::given(path("/stream/movie/tt7.json"))
         .respond_with(ResponseTemplate::new(200).set_body_string(format!(
             r#"{{"streams":[
               {{"name":"Rotto","infoHash":"abc&tr=http://x"}},
@@ -475,7 +477,7 @@ async fn torrent_per_il_motore() {
     let nuovo = Addon::nuovo("easystreams", "E", &server.uri(), &["movie"]);
     let rotto = MockServer::start().await;
     let rotto = Addon::nuovo("mammamia", "M", &rotto.uri(), &["movie"]);
-    let f = flussi_da(&[rotto, nuovo.clone()], "movie", "tt1").await.unwrap();
+    let f = flussi_da(&[rotto, nuovo.clone()], "movie", "tt7").await.unwrap();
     let url = |nome: &str| {
         let s = f.iter().find(|s| s.nome.as_deref() == Some(nome));
         s.and_then(|s| s.url.clone())
@@ -494,7 +496,7 @@ async fn torrent_per_il_motore() {
     assert!(primo.not_web_ready && !primo.diretto());
     // Quelli illeggibili si scartano per gli addon solo stream, non per gli altri.
     assert_eq!(f.len(), 6);
-    let altri = flussi(&addon(&server, &["movie"]), "movie", "tt1").await.unwrap();
+    let altri = flussi(&addon(&server, &["movie"]), "movie", "tt7").await.unwrap();
     assert_eq!(altri.len(), 7);
     assert_eq!(altri[0].url, None);
     let diretto = f.iter().find(|s| s.nome.as_deref() == Some("Diretto")).unwrap();
