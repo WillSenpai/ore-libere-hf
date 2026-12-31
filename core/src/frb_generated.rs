@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 617802034;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1651130153;
 
 // Section: executor
 
@@ -3041,6 +3041,45 @@ fn wire__crate__api__addons_stremio_impl(
         },
     )
 }
+fn wire__crate__api__apri_magnet_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "apri_magnet",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_magnet = <String>::sse_decode(&mut deserializer);
+            let api_proxy = <Option<String>>::sse_decode(&mut deserializer);
+            let api_cartella = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, String>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::apri_magnet(api_magnet, api_proxy, api_cartella).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__canali_stremio_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -3195,6 +3234,43 @@ fn wire__crate__api__episodi_stremio_impl(
         },
     )
 }
+fn wire__crate__api__ferma_torrent_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ferma_torrent",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>({
+                            crate::api::ferma_torrent().await;
+                        })?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__flussi_stremio_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -3296,6 +3372,73 @@ fn wire__crate__api__leggi_addon_stremio_impl(
                 transform_result_sse::<_, String>(
                     (move || async move {
                         let output_ok = crate::api::leggi_addon_stremio(api_indirizzo).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__stato_magnet_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stato_magnet_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::StatoMagnet::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__stato_torrent_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stato_torrent",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, ()>(
+                    (move || async move {
+                        let output_ok = Ok::<_, ()>(crate::api::stato_torrent().await)?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -4163,6 +4306,26 @@ impl SseDecode for crate::modelli::Stagione {
     }
 }
 
+impl SseDecode for crate::api::StatoMagnet {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_attivo = <bool>::sse_decode(deserializer);
+        let mut var_trovato = <bool>::sse_decode(deserializer);
+        let mut var_pronto = <bool>::sse_decode(deserializer);
+        let mut var_utenti = <u32>::sse_decode(deserializer);
+        let mut var_velocita = <u32>::sse_decode(deserializer);
+        let mut var_errore = <Option<String>>::sse_decode(deserializer);
+        return crate::api::StatoMagnet {
+            attivo: var_attivo,
+            trovato: var_trovato,
+            pronto: var_pronto,
+            utenti: var_utenti,
+            velocita: var_velocita,
+            errore: var_errore,
+        };
+    }
+}
+
 impl SseDecode for crate::modelli::StatoServizio {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4425,15 +4588,19 @@ fn pde_ffi_dispatcher_primary_impl(
         54 => wire__crate__api__Studio_visioni_di_impl(port, ptr, rust_vec_len, data_len),
         55 => wire__crate__api__Studio_voci_tmdb_impl(port, ptr, rust_vec_len, data_len),
         56 => wire__crate__api__addons_stremio_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__canali_stremio_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__cataloghi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__conserva_vpn_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__episodi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__flussi_stremio_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__inizializza_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__leggi_addon_stremio_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__token_salvato_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__vpn_salvata_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__apri_magnet_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__canali_stremio_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__cataloghi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__conserva_vpn_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__episodi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__ferma_torrent_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__flussi_stremio_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__inizializza_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__leggi_addon_stremio_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__stato_magnet_default_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__stato_torrent_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__token_salvato_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__vpn_salvata_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4845,6 +5012,26 @@ impl flutter_rust_bridge::IntoDart for crate::modelli::Stagione {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::modelli::Stagione {}
 impl flutter_rust_bridge::IntoIntoDart<crate::modelli::Stagione> for crate::modelli::Stagione {
     fn into_into_dart(self) -> crate::modelli::Stagione {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::StatoMagnet {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.attivo.into_into_dart().into_dart(),
+            self.trovato.into_into_dart().into_dart(),
+            self.pronto.into_into_dart().into_dart(),
+            self.utenti.into_into_dart().into_dart(),
+            self.velocita.into_into_dart().into_dart(),
+            self.errore.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::StatoMagnet {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::StatoMagnet> for crate::api::StatoMagnet {
+    fn into_into_dart(self) -> crate::api::StatoMagnet {
         self
     }
 }
@@ -5631,6 +5818,18 @@ impl SseEncode for crate::modelli::Stagione {
         <String>::sse_encode(self.nome, serializer);
         <i64>::sse_encode(self.episodi, serializer);
         <Option<String>>::sse_encode(self.poster, serializer);
+    }
+}
+
+impl SseEncode for crate::api::StatoMagnet {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.attivo, serializer);
+        <bool>::sse_encode(self.trovato, serializer);
+        <bool>::sse_encode(self.pronto, serializer);
+        <u32>::sse_encode(self.utenti, serializer);
+        <u32>::sse_encode(self.velocita, serializer);
+        <Option<String>>::sse_encode(self.errore, serializer);
     }
 }
 

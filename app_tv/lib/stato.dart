@@ -9,9 +9,11 @@ import 'package:studio_comune/flusso.dart';
 import 'package:studio_comune/fonti.dart';
 import 'package:studio_comune/proxy_stream.dart';
 import 'package:studio_comune/core.dart';
+import 'package:studio_comune/vpn.dart';
 
 import 'ponte.dart';
 import 'stream.dart';
+import 'torrent.dart';
 
 /// Le scelte dell'utente, in un file accanto al catalogo.
 class Preferenze {
@@ -31,6 +33,14 @@ class Preferenze {
 
   String get lingua => _valori['lingua'] as String? ?? 'it-IT';
   set lingua(String v) => _scrivi('lingua', v);
+
+  /// La VPN è accesa: ci si collega quando serve, cioè per un torrent.
+  bool get vpn => _valori['vpn'] == true;
+  set vpn(bool v) => _scrivi('vpn', v);
+
+  /// Si è letto l'avviso sui torrent.
+  bool get torrentAccettati => _valori['torrent'] == true;
+  set torrentAccettati(bool v) => _scrivi('torrent', v);
 
   List<Addon> get addon => [
     for (final a in _valori['addon'] as List? ?? const [])
@@ -70,11 +80,30 @@ class VideoInterrotto implements Exception {
 
 /// Stato condiviso. Ogni notifica significa: i dati locali sono cambiati.
 class StatoTv extends ChangeNotifier {
-  StatoTv(this.preferenze, this.ponte, this.capacita);
+  StatoTv(this.preferenze, this.ponte, this.capacita, {this.programmi = ''});
 
   final Preferenze preferenze;
   final Ponte ponte;
   final Capacita capacita;
+  final String programmi;
+
+  late final Vpn vpn = Vpn(
+    cartella: preferenze.cartella,
+    programma: '$programmi/libstudio_vpn.so',
+    android: true,
+    cambiata: () {
+      torrent.vpnCambiata();
+      notifyListeners();
+    },
+  );
+  late final Torrent torrent = Torrent(
+    cartella: preferenze.cartella,
+    proxy: () => vpn.socks,
+    collega: collegaVpn,
+  );
+
+  /// C'è una configurazione della VPN importata.
+  bool vpnPronta = false;
 
   Studio? _studio;
   Studio get studio => _studio!;
@@ -101,6 +130,11 @@ class StatoTv extends ChangeNotifier {
     final token = await tokenSalvato(cartellaDati: preferenze.cartella);
     if (token == null || token.isEmpty) return false;
     _usa(await _apri(token));
+    try {
+      vpnPronta = await vpnSalvata(cartellaDati: preferenze.cartella) != null;
+    } catch (e) {
+      debugPrint('VPN: $e');
+    }
     configurato = true;
     notifyListeners();
     return true;
@@ -191,6 +225,42 @@ class StatoTv extends ChangeNotifier {
     await attivitaCambiata();
   }
 
+  /// Conserva la configurazione e comincia a collegarsi. Lancia un testo da
+  /// mostrare.
+  Future<void> importaVpn(String testo) async {
+    if (!ConfigurazioneVpn(testo).conDns) {
+      throw 'Nel file manca il DNS: senza, i nomi dei server si cercherebbero '
+          'fuori dalla VPN.';
+    }
+    // Può arrivare prima della chiave TMDB, quando non c'è ancora nulla.
+    Directory(preferenze.cartella).createSync(recursive: true);
+    await conservaVpn(cartellaDati: preferenze.cartella, configurazione: testo);
+    vpnPronta = true;
+    preferenze.vpn = true;
+    notifyListeners();
+    unawaited(vpn.collega(testo));
+  }
+
+  /// Si collega, se la VPN è accesa e non lo è già.
+  Future<void> collegaVpn() async {
+    if (!preferenze.vpn || vpn.socks != null) return;
+    final testo = await vpnSalvata(cartellaDati: preferenze.cartella);
+    if (testo != null) await vpn.collega(testo);
+  }
+
+  Future<void> usaVpn(bool accesa) async {
+    preferenze.vpn = accesa;
+    notifyListeners();
+    await (accesa ? collegaVpn() : vpn.ferma());
+  }
+
+  Future<void> togliVpn() async {
+    await usaVpn(false);
+    await conservaVpn(cartellaDati: preferenze.cartella);
+    vpnPronta = false;
+    notifyListeners();
+  }
+
   /// Aggiunge l'addon a [indirizzo], o lo rilegge se c'è già. Lancia un testo
   /// da mostrare.
   Future<String> aggiungiAddon(String indirizzo) async {
@@ -241,7 +311,9 @@ class StatoTv extends ChangeNotifier {
       ordinaStream(await flussiDaTutti(addons, tipo: tipo, id: id), capacita),
     );
     final trovati = await cerca(o.episodioId!);
-    if (trovati.isNotEmpty || o.tipo == Tipo.film || o.addonId == null) {
+    if (trovati.any((s) => !eTorrent(s.url)) ||
+        o.tipo == Tipo.film ||
+        o.addonId == null) {
       return trovati;
     }
     // Qualche addon usa per gli episodi un id tutto suo.
@@ -253,7 +325,8 @@ class StatoTv extends ChangeNotifier {
       if (e.stagione == o.stagione &&
           e.numero == o.episodio &&
           e.id != o.episodioId) {
-        return cerca(e.id);
+        final altri = await cerca(e.id);
+        return altri.isEmpty ? trovati : altri;
       }
     }
     return trovati;
@@ -262,13 +335,35 @@ class StatoTv extends ChangeNotifier {
   /// Apre [s] nel player, dal punto salvato, e ricorda dove si arriva. Dà
   /// "chiuso" o "finito"; lancia un testo da mostrare se la sorgente non va, e
   /// [VideoInterrotto] se è caduta la rete. Se nel frattempo [ancora] diventa
-  /// falso non apre nulla.
+  /// falso non apre nulla. Di un torrent [segui] dice a che punto è.
   Future<String> guarda(
     RifOpera opera,
     SorgenteStream s, {
     bool Function()? ancora,
+    void Function(String)? segui,
   }) async {
-    final flusso = await risolviSorgente(s);
+    if (!eTorrent(s.url)) return _guarda(opera, s, ancora);
+    try {
+      return await _guarda(
+        opera,
+        s,
+        ancora,
+        torrent: (magnet) => torrent.apri(magnet, ancora: ancora, segui: segui),
+      );
+    } on TorrentInterrotto {
+      return 'chiuso';
+    } finally {
+      await torrent.ferma();
+    }
+  }
+
+  Future<String> _guarda(
+    RifOpera opera,
+    SorgenteStream s,
+    bool Function()? ancora, {
+    Future<String> Function(String magnet)? torrent,
+  }) async {
+    final flusso = await risolviSorgente(s, torrent: torrent);
     if (flusso == null) throw 'Questa sorgente non dà un link valido.';
     final visione = await studio.visione(opera: opera);
     final salvata = Duration(milliseconds: visione?.posizioneMs ?? 0);
@@ -282,7 +377,10 @@ class StatoTv extends ChangeNotifier {
       ..clear()
       ..clearLiveImages();
     int? codice;
-    for (final indirizzo in indirizziDaProvare(flusso.indirizzo)) {
+    for (final indirizzo
+        in torrent == null
+            ? indirizziDaProvare(flusso.indirizzo)
+            : [flusso.indirizzo]) {
       var partito = false;
       final fine = await ponte.guarda(
         indirizzo,
@@ -290,6 +388,7 @@ class StatoTv extends ChangeNotifier {
         lingua: preferenze.lingua.split('-').first,
         intestazioni: flusso.intestazioni,
         inizio: inizio,
+        paziente: torrent != null,
         segui: (posizione, durata, avanza) {
           registro.scorre(avanza);
           partito = partito || avanza;
@@ -311,6 +410,7 @@ class StatoTv extends ChangeNotifier {
       }
       if (partito) unawaited(attivitaCambiata(completa: true));
       if (fine.esito != 'errore') return fine.esito;
+      if (torrent != null) throw await this.torrent.motivo();
       final rotto = (fine.http ?? 0) >= 400;
       if (rotto) _rotti.add(_chiave(s));
       if (partito) {
@@ -340,6 +440,7 @@ class StatoTv extends ChangeNotifier {
   @override
   void dispose() {
     _riprovaDopo?.cancel();
+    unawaited(vpn.ferma());
     for (final c in _voci.values) {
       c.dispose();
     }

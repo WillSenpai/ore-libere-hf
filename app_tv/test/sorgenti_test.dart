@@ -12,7 +12,7 @@ import 'package:studio_tv/stream.dart';
 class _Stato extends StatoTv {
   _Stato(this.esiti)
     : super(
-        Preferenze(Directory.systemTemp.path),
+        Preferenze(Directory.systemTemp.createTempSync('studio_tv').path),
         Ponte(),
         const Capacita(quattroK: false, av1: false),
       );
@@ -27,7 +27,7 @@ class _Stato extends StatoTv {
       SorgenteStream(
         addon: 'A',
         nome: n,
-        url: 'https://h/$n',
+        url: n.startsWith('T') ? 'magnet:?xt=$n' : 'https://h/$n',
         notWebReady: false,
       ),
   ];
@@ -37,8 +37,10 @@ class _Stato extends StatoTv {
     RifOpera opera,
     SorgenteStream s, {
     bool Function()? ancora,
+    void Function(String)? segui,
   }) async {
     aperte.add(s.nome!);
+    segui?.call('A che punto è');
     await Future<void>.delayed(const Duration(milliseconds: 50));
     final e = esiti[s.nome]!;
     if (e is String && !e.startsWith('!')) return e;
@@ -92,6 +94,38 @@ void main() {
     final s = await apri(t, {'a': '!1', 'b': '!2', 'c': '!3'}, giu: 1);
     expect(s.aperte, ['b', 'c', 'a']);
     expect(find.textContaining('Nessuna sorgente funziona'), findsOneWidget);
+  });
+
+  testWidgets('un torrent non si apre mai da solo', (t) async {
+    final s = await apri(t, {'a': '!1', 'b': '!2', 'T': 'chiuso'});
+    expect(s.aperte, ['a', 'b']);
+    expect(find.textContaining('Nessuna sorgente funziona'), findsOneWidget);
+  });
+
+  testWidgets('un torrent si apre dopo l’avviso, e se non va dice perché', (
+    t,
+  ) async {
+    final s = await apri(t, {'T1': '!Serve la VPN', 'T2': 'chiuso', 'a': ''});
+    expect(s.aperte, isEmpty);
+    expect(find.textContaining('altri utenti'), findsOneWidget);
+    // La prima voce è Annulla.
+    await t.sendKeyEvent(LogicalKeyboardKey.select);
+    await t.pumpAndSettle();
+    expect(s.aperte, isEmpty);
+    expect(s.preferenze.torrentAccettati, isFalse);
+    await t.sendKeyEvent(LogicalKeyboardKey.select);
+    await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pumpAndSettle();
+    await t.sendKeyEvent(LogicalKeyboardKey.select);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 10));
+    expect(find.text('A che punto è'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(s.aperte, ['T1']);
+    expect(find.text('!Serve la VPN'), findsOneWidget);
+    expect(find.text('A che punto è'), findsNothing);
+    expect(s.preferenze.torrentAccettati, isTrue);
   });
 
   testWidgets('se cade la rete si ferma', (t) async {

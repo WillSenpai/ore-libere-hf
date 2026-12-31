@@ -9,12 +9,20 @@ publish = false
 [lib]
 crate-type = ["rlib", "cdylib"]
 
+[features]
+# Il motore torrent: serve solo alla TV, Windows ne ha uno suo.
+torrent = ["dep:anyhow", "dep:fs4", "dep:librqbit", "dep:rand", "dep:tokio-util", "tokio/io-util", "tokio/net", "tokio/sync"]
+
 [dependencies]
+anyhow = { version = "1", optional = true }
 flutter_rust_bridge = "=2.13.0"
 flate2 = "1"
+fs4 = { version = "0.13", default-features = false, features = ["sync"], optional = true }
 futures = { version = "0.3", default-features = false, features = ["std"] }
 governor = "0.10"
+librqbit = { version = "9.1", default-features = false, features = ["rust-tls"], optional = true }
 quick-xml = "0.43"
+rand = { version = "0.10", optional = true }
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "query", "form", "http2", "system-proxy"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
@@ -22,6 +30,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+tokio-util = { version = "0.7", features = ["rt"], optional = true }
 walkdir = "2"
 
 [target.'cfg(windows)'.dependencies]

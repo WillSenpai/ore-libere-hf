@@ -36,6 +36,10 @@ class Ponte {
   Future<String> cartella() async =>
       (await _canale.invokeMethod<String>('cartella'))!;
 
+  /// Dove Android tiene i programmi dell'app: gli unici che si possono avviare.
+  Future<String> programmi() async =>
+      (await _canale.invokeMethod<String>('programmi'))!;
+
   Future<Capacita> capacita() async {
     final m = await _canale.invokeMapMethod<String, bool>('capacita');
     return Capacita(quattroK: m?['4k'] ?? false, av1: m?['av1'] ?? false);
@@ -48,7 +52,8 @@ class Ponte {
   Future<String?> scrivi(String titolo, String iniziale) =>
       _canale.invokeMethod('scrivi', {'titolo': titolo, 'iniziale': iniziale});
 
-  /// Apre il player; termina quando si chiude.
+  /// Apre il player; termina quando si chiude. Con [paziente] aspetta a lungo i
+  /// dati che mancano: un torrent li deve ancora scaricare.
   Future<EsitoVisione> guarda(
     String indirizzo, {
     required String titolo,
@@ -57,6 +62,7 @@ class Ponte {
     required Duration inizio,
     required void Function(Duration posizione, Duration durata, bool avanza)
     segui,
+    bool paziente = false,
   }) async {
     final fine = _fine = Completer();
     _segui = segui;
@@ -66,6 +72,7 @@ class Ponte {
       'lingua': lingua,
       'intestazioni': intestazioni,
       'inizio': inizio.inMilliseconds,
+      'paziente': paziente,
     });
     return fine.future;
   }

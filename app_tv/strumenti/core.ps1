@@ -9,6 +9,6 @@ if (-not $env:ANDROID_NDK_HOME) {
 $uscita = Join-Path $PSScriptRoot '..\android\app\src\main\jniLibs'
 Push-Location (Join-Path $PSScriptRoot '..\..\core')
 try {
-    cargo ndk -t armeabi-v7a -t arm64-v8a -P 24 -o $uscita build --release --locked --lib
+    cargo ndk -t armeabi-v7a -t arm64-v8a -P 24 -o $uscita build --release --locked --lib --features torrent
     if ($LASTEXITCODE) { throw 'Il core non si compila.' }
 } finally { Pop-Location }

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 /// La pagina, sulla rete di casa, da cui il telefono manda alla TV la chiave
-/// TMDB e gli addon. Vive poco e risponde solo a chi conosce il codice.
+/// TMDB, gli addon e la VPN. Vive poco e risponde solo a chi conosce il codice.
 class ServerTelefono {
   ServerTelefono._(
     this._server,
@@ -12,6 +12,7 @@ class ServerTelefono {
     this._usaChiave,
     this._aggiungiAddon,
     this._addon,
+    this._importaVpn,
     this._cambiato,
     Duration durata,
   ) : porta = _server.port {
@@ -28,6 +29,9 @@ class ServerTelefono {
 
     /// Nome e indirizzo degli addon salvati.
     required List<(String, String)> Function() addon,
+
+    /// Conserva una configurazione WireGuard. La pagina non la mostra mai.
+    required Future<void> Function(String testo) importaVpn,
     required void Function() cambiato,
   }) async {
     final caso = Random.secure();
@@ -39,6 +43,7 @@ class ServerTelefono {
       usaChiave,
       aggiungiAddon,
       addon,
+      importaVpn,
       cambiato,
       durata,
     );
@@ -52,6 +57,7 @@ class ServerTelefono {
   final Future<void> Function(String) _usaChiave;
   final Future<String> Function(String) _aggiungiAddon;
   final List<(String, String)> Function() _addon;
+  final Future<void> Function(String) _importaVpn;
   final void Function() _cambiato;
   late final Timer _scadenza;
   int _errori = 0;
@@ -107,6 +113,11 @@ class ServerTelefono {
               r,
               (v) async => '${await _aggiungiAddon(v)} aggiunto.',
             );
+          case ('POST', 'vpn'):
+            await _esegui(r, (v) async {
+              await _importaVpn(v);
+              return 'VPN salvata: la TV si collega.';
+            });
           default:
             r.response.statusCode = HttpStatus.notFound;
         }
@@ -175,10 +186,13 @@ button{background:#e0a458;color:#12110f;border:0;font-weight:600}small,.n{color:
 <textarea rows="4" required autocomplete="off" spellcheck="false"></textarea><button>Salva la chiave</button><output></output></form>
 <form data-dove="addon"><h2>Addon</h2><p class="n">Usa addon con titoli che hai il diritto di vedere.</p><ul>$elenco</ul>
 <input type="url" required placeholder="https://…/manifest.json" autocomplete="off"><button>Aggiungi l'addon</button><output></output></form>
+<form data-dove="vpn"><h2>VPN</h2><p class="n">Serve solo per i torrent. Scegli o incolla un file WireGuard (.conf) creato apposta per la TV: lo stesso file su due dispositivi accesi insieme li scollega a vicenda.</p>
+<input type="file" accept=".conf,text/plain"><textarea rows="4" required autocomplete="off" spellcheck="false"></textarea><button>Salva la VPN</button><output></output></form>
 <p class="n">I dati passano in chiaro sulla tua rete di casa: non usare questa pagina su un Wi-Fi pubblico. Quando hai finito, premi Continua sulla TV.</p>
-<script>for(const f of document.forms)f.onsubmit=async e=>{e.preventDefault();const c=f.querySelector('textarea,input'),b=f.querySelector('button'),o=f.querySelector('output');
+<script>for(const f of document.forms)f.onsubmit=async e=>{e.preventDefault();const c=f.querySelector('textarea,input[type=url]'),b=f.querySelector('button'),o=f.querySelector('output');
 b.disabled=true;o.className='';o.textContent='Controllo…';try{const r=await fetch('/$codice/'+f.dataset.dove,{method:'POST',body:JSON.stringify({valore:c.value})});
 const d=r.ok?await r.json():{ok:false,testo:'Valore non valido.'};o.textContent=d.testo;o.className=d.ok?'':'no';if(d.ok)c.value=''}
-catch{o.textContent='La TV non risponde: riapri la pagina dal codice QR.';o.className='no'}b.disabled=false}</script></html>''';
+catch{o.textContent='La TV non risponde: riapri la pagina dal codice QR.';o.className='no'}b.disabled=false}
+const s=document.querySelector('input[type=file]');s.onchange=async()=>{if(s.files[0])s.form.querySelector('textarea').value=await s.files[0].text();s.value=''}</script></html>''';
   }
 }

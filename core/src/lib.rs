@@ -18,6 +18,7 @@ pub mod servizi;
 mod sincronia;
 pub mod stremio;
 mod tmdb;
+mod torrent;
 pub mod tv;
 mod visioni;
 

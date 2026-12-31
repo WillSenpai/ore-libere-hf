@@ -40,6 +40,15 @@ android {
         }
     }
 
+    // Il client della VPN è un programma, non una libreria: Android lo avvia solo
+    // se all'installazione lo copia fuori dall'apk.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols += "**/libstudio_vpn.so"
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("studio")

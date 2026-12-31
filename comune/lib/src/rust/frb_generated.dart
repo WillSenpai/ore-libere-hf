@@ -73,7 +73,7 @@ class Core extends BaseEntrypoint<CoreApi, CoreApiImpl, CoreWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 617802034;
+  int get rustContentHash => -1651130153;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -343,6 +343,12 @@ abstract class CoreApi extends BaseApi {
 
   Future<List<Addon>> crateApiAddonsStremio();
 
+  Future<String> crateApiApriMagnet({
+    required String magnet,
+    String? proxy,
+    required String cartella,
+  });
+
   Future<List<VoceCanale>> crateApiCanaliStremio({
     required Addon addon,
     required String tipo,
@@ -365,6 +371,8 @@ abstract class CoreApi extends BaseApi {
     required String id,
   });
 
+  Future<void> crateApiFermaTorrent();
+
   Future<List<SorgenteStream>> crateApiFlussiStremio({
     required Addon addon,
     required String tipo,
@@ -374,6 +382,10 @@ abstract class CoreApi extends BaseApi {
   Future<void> crateApiInizializza();
 
   Future<Addon> crateApiLeggiAddonStremio({required String indirizzo});
+
+  Future<StatoMagnet> crateApiStatoMagnetDefault();
+
+  Future<StatoMagnet> crateApiStatoTorrent();
 
   Future<String?> crateApiTokenSalvato({required String cartellaDati});
 
@@ -2452,6 +2464,42 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       const TaskConstMeta(debugName: "addons_stremio", argNames: []);
 
   @override
+  Future<String> crateApiApriMagnet({
+    required String magnet,
+    String? proxy,
+    required String cartella,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(magnet, serializer);
+          sse_encode_opt_String(proxy, serializer);
+          sse_encode_String(cartella, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 57,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiApriMagnetConstMeta,
+        argValues: [magnet, proxy, cartella],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiApriMagnetConstMeta => const TaskConstMeta(
+    debugName: "apri_magnet",
+    argNames: ["magnet", "proxy", "cartella"],
+  );
+
+  @override
   Future<List<VoceCanale>> crateApiCanaliStremio({
     required Addon addon,
     required String tipo,
@@ -2469,7 +2517,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 57,
+            funcId: 58,
             port: port_,
           );
         },
@@ -2503,7 +2551,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 58,
+            funcId: 59,
             port: port_,
           );
         },
@@ -2537,7 +2585,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 59,
+            funcId: 60,
             port: port_,
           );
         },
@@ -2571,7 +2619,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 60,
+            funcId: 61,
             port: port_,
           );
         },
@@ -2592,6 +2640,33 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<void> crateApiFermaTorrent() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 62,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiFermaTorrentConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiFermaTorrentConstMeta =>
+      const TaskConstMeta(debugName: "ferma_torrent", argNames: []);
+
+  @override
   Future<List<SorgenteStream>> crateApiFlussiStremio({
     required Addon addon,
     required String tipo,
@@ -2607,7 +2682,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 61,
+            funcId: 63,
             port: port_,
           );
         },
@@ -2636,7 +2711,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 62,
+            funcId: 64,
             port: port_,
           );
         },
@@ -2664,7 +2739,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 63,
+            funcId: 65,
             port: port_,
           );
         },
@@ -2685,6 +2760,60 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   );
 
   @override
+  Future<StatoMagnet> crateApiStatoMagnetDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 66,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_stato_magnet,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiStatoMagnetDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStatoMagnetDefaultConstMeta =>
+      const TaskConstMeta(debugName: "stato_magnet_default", argNames: []);
+
+  @override
+  Future<StatoMagnet> crateApiStatoTorrent() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 67,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_stato_magnet,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiStatoTorrentConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStatoTorrentConstMeta =>
+      const TaskConstMeta(debugName: "stato_torrent", argNames: []);
+
+  @override
   Future<String?> crateApiTokenSalvato({required String cartellaDati}) {
     return handler.executeNormal(
       NormalTask(
@@ -2694,7 +2823,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 64,
+            funcId: 68,
             port: port_,
           );
         },
@@ -2724,7 +2853,7 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 65,
+            funcId: 69,
             port: port_,
           );
         },
@@ -3331,6 +3460,22 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
       nome: dco_decode_String(arr[1]),
       episodi: dco_decode_i_64(arr[2]),
       poster: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  StatoMagnet dco_decode_stato_magnet(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return StatoMagnet(
+      attivo: dco_decode_bool(arr[0]),
+      trovato: dco_decode_bool(arr[1]),
+      pronto: dco_decode_bool(arr[2]),
+      utenti: dco_decode_u_32(arr[3]),
+      velocita: dco_decode_u_32(arr[4]),
+      errore: dco_decode_opt_String(arr[5]),
     );
   }
 
@@ -4298,6 +4443,25 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
   }
 
   @protected
+  StatoMagnet sse_decode_stato_magnet(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_attivo = sse_decode_bool(deserializer);
+    var var_trovato = sse_decode_bool(deserializer);
+    var var_pronto = sse_decode_bool(deserializer);
+    var var_utenti = sse_decode_u_32(deserializer);
+    var var_velocita = sse_decode_u_32(deserializer);
+    var var_errore = sse_decode_opt_String(deserializer);
+    return StatoMagnet(
+      attivo: var_attivo,
+      trovato: var_trovato,
+      pronto: var_pronto,
+      utenti: var_utenti,
+      velocita: var_velocita,
+      errore: var_errore,
+    );
+  }
+
+  @protected
   StatoServizio sse_decode_stato_servizio(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_servizio = sse_decode_servizio(deserializer);
@@ -5156,6 +5320,17 @@ class CoreApiImpl extends CoreApiImplPlatform implements CoreApi {
     sse_encode_String(self.nome, serializer);
     sse_encode_i_64(self.episodi, serializer);
     sse_encode_opt_String(self.poster, serializer);
+  }
+
+  @protected
+  void sse_encode_stato_magnet(StatoMagnet self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.attivo, serializer);
+    sse_encode_bool(self.trovato, serializer);
+    sse_encode_bool(self.pronto, serializer);
+    sse_encode_u_32(self.utenti, serializer);
+    sse_encode_u_32(self.velocita, serializer);
+    sse_encode_opt_String(self.errore, serializer);
   }
 
   @protected

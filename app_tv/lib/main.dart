@@ -24,7 +24,14 @@ Future<void> main() async {
   final ponte = Ponte();
   final cartella = await ponte.cartella();
   runApp(
-    App(StatoTv(Preferenze('$cartella/dati'), ponte, await ponte.capacita())),
+    App(
+      StatoTv(
+        Preferenze('$cartella/dati'),
+        ponte,
+        await ponte.capacita(),
+        programmi: await ponte.programmi(),
+      ),
+    ),
   );
 }
 

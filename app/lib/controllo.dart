@@ -9,6 +9,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import 'src/rust/tv.dart';
+import 'vpn.dart' show clientHttp;
+
+export 'vpn.dart' show clientHttp;
 
 /// L'agente con cui il player si presenta se la lista non ne indica uno.
 const agentePredefinito = 'libmpv';
@@ -18,11 +21,6 @@ final _rai = RegExp(r'^http://(?=mediapolis(event)?\.rai\.it/)');
 /// La Rai ha spento la versione http, che molte liste usano ancora.
 String indirizzoEffettivo(String indirizzo) =>
     indirizzo.replaceFirst(_rai, 'https://');
-
-/// Un client che passa da [proxy], se c'è.
-HttpClient clientHttp({String? proxy}) => HttpClient()
-  ..connectionTimeout = const Duration(seconds: 10)
-  ..findProxy = ((_) => proxy == null ? 'DIRECT' : 'PROXY $proxy');
 
 class _Risposta {
   _Risposta(this.indirizzo, this.dati);

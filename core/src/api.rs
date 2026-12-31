@@ -394,3 +394,34 @@ pub async fn episodi_stremio(addon: Addon, id: String) -> Esito<Vec<EpisodioAddo
     let esito = crate::stremio::episodi(&addon, &id).await;
     esito.map_err(testo)
 }
+
+/// Che cosa sta facendo il motore torrent.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct StatoMagnet {
+    pub attivo: bool,
+    /// Si sa che cosa contiene.
+    pub trovato: bool,
+    /// L'inizio è arrivato: il player può partire.
+    pub pronto: bool,
+    pub utenti: u32,
+    /// Byte al secondo.
+    pub velocita: u32,
+    pub errore: Option<String>,
+}
+
+/// Comincia a scaricare il video di un magnet e dà il link locale da aprire
+/// quando [`stato_torrent`] lo dice pronto. `proxy` è il SOCKS5 locale della
+/// VPN ("127.0.0.1:porta"); senza, il traffico esce con l'indirizzo di casa. I
+/// file stanno in una sottocartella di `cartella`, che si svuota ogni volta.
+pub async fn apri_magnet(magnet: String, proxy: Option<String>, cartella: String) -> Esito<String> {
+    crate::torrent::apri(&magnet, proxy.as_deref(), Path::new(&cartella)).await
+}
+
+pub async fn stato_torrent() -> StatoMagnet {
+    crate::torrent::stato()
+}
+
+/// Smette di scaricare e inviare, e cancella i file.
+pub async fn ferma_torrent() {
+    crate::torrent::ferma().await
+}

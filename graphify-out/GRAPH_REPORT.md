@@ -1,17 +1,17 @@
 # Graph Report - Studio  (2026-12-31)
 
 ## Corpus Check
-- 261 files · ~588,828 words
+- 271 files · ~603,033 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 46 file(s) not represented in the graph (top: (none) 18, .xml 7, .cmake 4)
 
 ## Summary
-- 6033 nodes · 10579 edges · 241 communities (163 shown, 78 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 205 edges (avg confidence: 0.85)
+- 6243 nodes · 10906 edges · 271 communities (185 shown, 86 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 210 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `96a887a7`
+- Built from commit: `14cbe23b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -50,8 +50,7 @@
 - player_desktop/lib/main.dart
 - Tmdb
 - filtri_test.dart
-- lib/vpn.dart
-- String?
+- app_tv/test/vpn_test.dart
 - controllo.dart
 - app/lib/motore_video.dart
 - trasmetti_test.dart
@@ -93,14 +92,14 @@
 - comune/lib/estrattore.dart
 - modelli.rs
 - _MyApplication
-- package:flutter_test/flutter_test.dart
+- app/test/vpn_test.dart
 - _MyApplication
 - prova_motore.py
 - comune/lib/src/rust/tv.dart
 - app/linux/flutter/generated_plugin_registrant.cc
 - app/windows/flutter/generated_plugin_registrant.cc
 - 001.sql
-- Studio
+- MessagePort
 - re
 - tests/visioni.rs
 - torrent_test.dart
@@ -110,7 +109,7 @@
 - app/strumenti/prova_windows.ps1
 - attivita_test.dart
 - extractor_gx_decoded.js
-- Ricevitore
+- principale.dart
 - 002.sql
 - _extractor_payload.js
 - CoreApi
@@ -126,16 +125,16 @@
 - Map
 - buildStremioDeepLink
 - Studio
-- crate::modelli::Titolo
+- comune/lib/vpn.dart
 - crea_server
-- crate::servizi::Servizio
+- motore.rs
 - app_tv/lib/elementi.dart
 - Motore
 - buildStremioDeepLink
 - _
 - crate::tv::ListaTv
 - buildStremioDeepLink
-- crate::modelli::Immagine
+- segreti.rs
 - buildStremioDeepLink
 - CoreApiImplPlatform
 - 004.sql
@@ -179,8 +178,8 @@
 - _vdRefresh
 - _vdRefresh
 - _vdRefresh
-- Figura
-- crate::api::Riga
+- pagine/stream.dart
+- wWinMain
 - crate::modelli::StatoServizio
 - crate::servizi::Fase
 - guarda_test.dart
@@ -190,21 +189,27 @@
 - crate::servizi::CodiceAccesso
 - crate::stremio::VoceCanale
 - app/lib/pagine/cerca.dart
-- Selezionabile
+- .apri
 - pde_ffi_dispatcher_primary_impl
 - comune/lib/src/rust/servizi.dart
 - app_tv/lib/pagine/benvenuto.dart
 - telefono.dart
 - Addon
 - comune/pubspec.yaml
+- player_desktop/lib/motore_video.dart
+- ponte.dart
+- prove.rs
+- torrent/mod.rs
 - tests/esplora.rs
 - .chiudi
 - comune/lib/genre.dart
-- WindowClassRegistrar
-- crate::stremio::CatalogoAddon
+- main.go
+- ChangeNotifier
+- anteprima_test.dart
+- app_tv/lib/torrent.dart
 - app_tv/analysis_options.yaml
 - comune/analysis_options.yaml
-- .video_di
+- Titolo
 - wire__crate__api__Studio_stati_impl
 - crate::modelli::Episodio
 - crate::modelli::Tipo
@@ -212,32 +217,54 @@
 - crate::stremio::Addon
 - crate::tv::Programma
 - cerca_canali
-- Size
+- uno_sciame_finto
+- Aperto
 - ClientBuilder
 - wire__crate__api__Studio_registra_impl
-- _CaricaState
+- lib/stream.dart
+- json_patterns.dart
+- Path
+- Point
+- Video
+- .rispondi
+- crate::modelli::EsitoLibreria
+- crate::modelli::RifOpera
+- crate::modelli::Video
+- crate::stremio::EpisodioAddon
+- crate::stremio::SorgenteStream
+- crate::tv::Canale
+- Studio
+- .prepara
+- wire__crate__api__Studio_aggiorna_libreria_impl
+- wire__crate__api__Studio_segnala_impl
+- Studio
+- studio-vpn
+- cross_platform_paths.dart
+- proxy_stream_test.dart
+- @visibleForTesting
+- Ambito
 
 ## God Nodes (most connected - your core abstractions)
-1. `_` - 261 edges
+1. `_` - 264 edges
 2. `Risultato` - 244 edges
-3. `()` - 91 edges
+3. `()` - 95 edges
 4. `_` - 73 edges
-5. `pde_ffi_dispatcher_primary_impl()` - 68 edges
+5. `pde_ffi_dispatcher_primary_impl()` - 72 edges
 6. `Catalogo` - 64 edges
-7. `Esito` - 63 edges
+7. `Esito` - 64 edges
 8. `Studio` - 57 edges
 9. `Win32Window` - 48 edges
 10. `Archivio` - 44 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `wWinMain()` --calls--> `CreateAndAttachConsole()`  [INFERRED]
+  prototipi/player_desktop/windows/runner/main.cpp → prototipi/player_desktop/windows/runner/utils.cpp
 - `_Finta` --implements--> `CoreApi`  [EXTRACTED]
   app/test/addon_test.dart → comune/lib/src/rust/frb_generated.dart
 - `_Finta` --implements--> `CoreApi`  [EXTRACTED]
   app/test/scoperta_test.dart → comune/lib/src/rust/frb_generated.dart
-- `wWinMain()` --calls--> `CreateAndAttachConsole()`  [INFERRED]
-  prototipi/player_desktop/windows/runner/main.cpp → prototipi/player_desktop/windows/runner/utils.cpp
-- `VideoWindow::SyncOverlay()` --references--> `Win32Window`  [INFERRED]
-  prototipi/player_desktop/windows/runner/video_window.cpp → prototipi/player_desktop/windows/runner/win32_window.h
+- `wWinMain()` --references--> `VideoWindow`  [INFERRED]
+  app/windows/runner/main.cpp → app/windows/runner/video_window.h
 - `VideoWindow::SyncOverlay()` --references--> `Win32Window`  [INFERRED]
   app/windows/runner/video_window.cpp → app/windows/runner/win32_window.h
 
@@ -248,19 +275,19 @@
 - 4-file cycle: `core/src/archivio.rs -> core/src/nomi.rs -> core/src/lib.rs -> core/src/catalogo.rs -> core/src/archivio.rs`
 - 4-file cycle: `core/src/catalogo.rs -> core/src/servizi/mod.rs -> core/src/segreti.rs -> core/src/lib.rs -> core/src/catalogo.rs`
 
-## Communities (241 total, 78 thin omitted)
+## Communities (271 total, 86 thin omitted)
 
 ### Community 0 - "comune/lib/src/rust/frb_generated.dart"
 Cohesion: 0.00
-Nodes (440): abbina, aggiornaHome, aggiornaLibreria, aggiornaTv, aggiungiCanale, aggiungiCartella, aggiungiListaTv, annullaAccesso (+432 more)
+Nodes (451): abbina, aggiornaHome, aggiornaLibreria, aggiornaTv, aggiungiCanale, aggiungiCartella, aggiungiListaTv, annullaAccesso (+443 more)
 
 ### Community 1 - "frb_generated.io.dart"
 Cohesion: 0.01
-Nodes (247): dco_decode_addon, dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio, dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio, dco_decode_bool, dco_decode_box_autoadd_addon, dco_decode_box_autoadd_f_64, dco_decode_box_autoadd_i_64, dco_decode_box_autoadd_programma (+239 more)
+Nodes (250): dco_decode_addon, dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio, dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio, dco_decode_bool, dco_decode_box_autoadd_addon, dco_decode_box_autoadd_f_64, dco_decode_box_autoadd_i_64, dco_decode_box_autoadd_programma (+242 more)
 
 ### Community 2 - "_"
 Cohesion: 0.01
-Nodes (246): _, dco_decode_addon, dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio, dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio, dco_decode_bool, dco_decode_box_autoadd_addon, dco_decode_box_autoadd_f_64, dco_decode_box_autoadd_i_64 (+238 more)
+Nodes (249): _, dco_decode_addon, dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio, dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio, dco_decode_bool, dco_decode_box_autoadd_addon, dco_decode_box_autoadd_f_64, dco_decode_box_autoadd_i_64 (+241 more)
 
 ### Community 3 - "SseDecode"
 Cohesion: 0.03
@@ -287,24 +314,24 @@ Cohesion: 0.03
 Nodes (74): addon, aggiorna, aggiornaApp, aggiornamento, _aggiornaTv, aggiungiAddon, anteprima, _apri (+66 more)
 
 ### Community 9 - "Win32Window"
-Cohesion: 0.05
-Nodes (30): Numbers(), Win32Window::Destroy(), Win32Window::GetClientArea(), Win32Window::GetHandle(), Win32Window::MinPipWidth(), Win32Window::OnCreate(), Win32Window::OnDestroy(), Win32Window::Show() (+22 more)
+Cohesion: 0.06
+Nodes (26): Win32Window::Destroy(), Win32Window::GetClientArea(), Win32Window::GetHandle(), Win32Window::MinPipWidth(), Win32Window::OnCreate(), Win32Window::OnDestroy(), Win32Window::Show(), Win32Window::ToggleFullscreen() (+18 more)
 
 ### Community 10 - "comune/lib/src/rust/api.dart"
-Cohesion: 0.03
-Nodes (71): abbina, addonsStremio, aggiornaHome, aggiornaLibreria, aggiornaTv, aggiungiCanale, aggiungiCartella, aggiungiListaTv (+63 more)
+Cohesion: 0.02
+Nodes (81): abbina, addonsStremio, aggiornaHome, aggiornaLibreria, aggiornaTv, aggiungiCanale, aggiungiCartella, aggiungiListaTv (+73 more)
 
 ### Community 11 - "Risultato"
 Cohesion: 0.05
 Nodes (13): Catalogo, Chiave, EsitoRiga, MASSIMO_RICERCA, Orologio, RICERCHE_INSIEME, righe_iniziali(), TTL_DETTAGLI (+5 more)
 
 ### Community 12 - "Win32Window"
-Cohesion: 0.06
-Nodes (25): FlutterWindow::OnCreate(), Win32Window::Destroy(), Win32Window::GetClientArea(), Win32Window::GetHandle(), Win32Window::OnCreate(), Win32Window::OnDestroy(), Win32Window::Show(), Win32Window::ToggleFullscreen() (+17 more)
+Cohesion: 0.05
+Nodes (29): FlutterWindow::OnCreate(), VideoWindow::SyncOverlay(), Win32Window::Destroy(), Win32Window::GetClientArea(), Win32Window::GetHandle(), Win32Window::OnCreate(), Win32Window::OnDestroy(), Win32Window::Show() (+21 more)
 
 ### Community 13 - "Archivio"
-Cohesion: 0.08
-Nodes (10): Archivio, COLONNE, ETA_MASSIMA, GIORNO, MIGRAZIONI, salva(), titolo(), Risultato (+2 more)
+Cohesion: 0.07
+Nodes (8): Archivio, COLONNE, ETA_MASSIMA, GIORNO, MIGRAZIONI, salva(), titolo(), RigaHome
 
 ### Community 14 - "elementi.dart"
 Cohesion: 0.04
@@ -319,12 +346,12 @@ Cohesion: 0.06
 Nodes (29): _addonPerEpisodi, apriDettaglio, AzioniVideo, build, createState, d, _dimentica, _durata (+21 more)
 
 ### Community 18 - "addon.dart"
-Cohesion: 0.06
-Nodes (32): accettaTorrent, addons, _aggiungi, apriOpera, apriVoceAddon, apriVoceAddonDaLista, _attesa, build (+24 more)
+Cohesion: 0.05
+Nodes (37): accettaTorrent, addons, _aggiungi, apriOpera, apriVoceAddon, apriVoceAddonDaLista, _attesa, build (+29 more)
 
 ### Community 19 - "IntoIntoDart"
-Cohesion: 0.05
-Nodes (12): crate::modelli::Dettaglio, crate::modelli::EsitoLibreria, crate::modelli::RifOpera, crate::modelli::Riproduzione, crate::modelli::Stagione, crate::modelli::StatoTitolo, crate::modelli::Video, crate::stremio::EpisodioAddon (+4 more)
+Cohesion: 0.06
+Nodes (11): crate::api::Riga, crate::api::StatoMagnet, crate::modelli::Dettaglio, crate::modelli::Immagine, crate::modelli::Riproduzione, crate::modelli::Stagione, crate::modelli::StatoTitolo, crate::modelli::Titolo (+3 more)
 
 ### Community 20 - "trasmetti.dart"
 Cohesion: 0.05
@@ -335,16 +362,16 @@ Cohesion: 0.04
 Nodes (46): Conversione, apri, _base, _canale, _chiave, _chiedi, chiudi, _cifra (+38 more)
 
 ### Community 22 - "Servizio"
-Cohesion: 0.10
-Nodes (4): e_visto(), Archivio, Catalogo, opera()
+Cohesion: 0.11
+Nodes (6): Risultato, applica_sospeso(), Archivio, Catalogo, opera(), Archivio
 
 ### Community 23 - "nomi.rs"
-Cohesion: 0.06
-Nodes (42): scansiona(), Scansione, scegli(), confrontabile(), dalla_cartella(), e_un_video(), ESTENSIONI, film() (+34 more)
+Cohesion: 0.07
+Nodes (38): dalla_cartella(), e_un_video(), ESTENSIONI, film(), legge_gli_episodi(), legge_i_film(), leggi(), regex! (+30 more)
 
 ### Community 24 - "anteprima.dart"
 Cohesion: 0.05
-Nodes (38): _accoda, apri, _ascolti, _attesa, _avvia, build, _canale, chiudi (+30 more)
+Nodes (39): _accoda, apri, _ascolti, _attesa, _avvia, build, _canale, chiudi (+31 more)
 
 ### Community 25 - "release"
 Cohesion: 0.05
@@ -356,47 +383,43 @@ Nodes (19): accesso_annullato_o_client_id_errato(), attivita(), Banco, EPISODI, 
 
 ### Community 27 - "cast.dart"
 Cohesion: 0.05
-Nodes (35): apri, _arrivo, _attese, _battito, cercaRicevitori, chiudi, _chiusa, Collega (+27 more)
+Nodes (36): apri, _arrivo, _attese, _battito, cercaRicevitori, chiudi, _chiusa, Collega (+28 more)
 
 ### Community 28 - "comune/lib/src/rust/modelli.dart"
 Cohesion: 0.03
 Nodes (64): addonId, anno, autori, avanzamento, cartelleNonLette, cast, clientId, collegato (+56 more)
 
 ### Community 30 - "FlutterWindow"
-Cohesion: 0.07
-Nodes (11): FlutterWindow::OnDestroy(), EnableTransparency(), FlutterWindow, channel_, flutter_controller_, FlutterWindow::FlutterWindow(), project_, video_ (+3 more)
+Cohesion: 0.06
+Nodes (12): FlutterWindow::OnDestroy(), EnableTransparency(), FlutterWindow, channel_, flutter_controller_, FlutterWindow::FlutterWindow(), project_, video_ (+4 more)
 
 ### Community 31 - "scoperta.dart"
-Cohesion: 0.06
-Nodes (31): Anteprima, addonsPerTipo, _aggiorna, _attivo, _barra, build, _caricatore, createState (+23 more)
+Cohesion: 0.08
+Nodes (25): addonsPerTipo, _aggiorna, _attivo, _barra, build, _caricatore, createState, dispose (+17 more)
 
 ### Community 32 - "player_desktop/lib/main.dart"
 Cohesion: 0.06
 Nodes (28): _aggiorna, App, _avvia, _avvisi, _azione, build, _Controlli, _controlliVisibili (+20 more)
 
 ### Community 33 - "Tmdb"
-Cohesion: 0.08
-Nodes (7): elimina_immagini_vecchie(), Indirizzi, ATTESA_MASSIMA, progressiva(), risultati(), TENTATIVI, Tmdb
+Cohesion: 0.10
+Nodes (5): ATTESA_MASSIMA, progressiva(), risultati(), TENTATIVI, Tmdb
 
 ### Community 34 - "filtri_test.dart"
-Cohesion: 0.08
-Nodes (19): Pulsante, carica, catalogo, chiesti, main, _Stato, _voce, build (+11 more)
+Cohesion: 0.07
+Nodes (20): main, Pulsante, carica, catalogo, chiesti, main, _Stato, _voce (+12 more)
 
-### Community 35 - "lib/vpn.dart"
-Cohesion: 0.06
-Nodes (29): ambiente, attesa, cartella, _chiave, _chiudi, collega, ConfigurazioneVpn, disponibile (+21 more)
-
-### Community 36 - "String?"
-Cohesion: 0.12
-Nodes (3): GetCommandLineArguments(), Utf8FromUtf16(), CreateAndAttachConsole()
+### Community 35 - "app_tv/test/vpn_test.dart"
+Cohesion: 0.33
+Nodes (3): _chiave, _conf, main
 
 ### Community 37 - "controllo.dart"
 Cohesion: 0.06
-Nodes (27): agentePredefinito, avanzamento, cartella, _chiave, clientHttp, daFare, dati, esegui (+19 more)
+Nodes (26): agentePredefinito, avanzamento, cartella, _chiave, daFare, dati, esegui, _falliti (+18 more)
 
 ### Community 38 - "app/lib/motore_video.dart"
-Cohesion: 0.04
-Nodes (41): apri, apriDiretta, apriRiquadro, ascoltaPrimoPiano, _canale, chiudi, chiudiRiquadro, controller (+33 more)
+Cohesion: 0.06
+Nodes (27): apri, apriDiretta, apriRiquadro, ascoltaPrimoPiano, _canale, chiudi, chiudiRiquadro, controller (+19 more)
 
 ### Community 39 - "trasmetti_test.dart"
 Cohesion: 0.07
@@ -404,7 +427,7 @@ Nodes (18): adatta, alternaMuto, completa, fatti, ferma, finisce, _Finta, impost
 
 ### Community 40 - "cast_test.dart"
 Cohesion: 0.06
-Nodes (26): ErroreConversione, FormatoNonAdatto, ErroreCast, accesa, _canale, _emittente, _finche, _inCorso (+18 more)
+Nodes (27): ErroreConversione, FormatoNonAdatto, ErroreCast, accesa, _canale, _emittente, _finche, _inCorso (+19 more)
 
 ### Community 41 - "dart:async"
 Cohesion: 0.09
@@ -427,16 +450,16 @@ Cohesion: 0.08
 Nodes (25): Errore, AccessoNegato, AccessoServizio, Addon, AddonFormato, AddonNonValido, Attendi, ClientId (+17 more)
 
 ### Community 49 - "tv/mod.rs"
-Cohesion: 0.07
-Nodes (27): ChiaveVisto, DURATA_IGNOTA, GRUPPO, LAVORO, PAUSA_CONTROLLI, Pulita, pulita(), STESSO (+19 more)
+Cohesion: 0.09
+Nodes (17): Canale, dal_web(), espandi(), FUTURO, LAVORO, leggi_lista(), leggi_origine(), ListaTv (+9 more)
 
 ### Community 50 - "tv_categoria.dart"
-Cohesion: 0.04
-Nodes (38): abbina, apriImpostazioni, build, createState, _daAbbinare, _griglia, PaginaLibreria, _PaginaLibreriaState (+30 more)
+Cohesion: 0.06
+Nodes (27): abbina, apriImpostazioni, build, createState, _daAbbinare, _griglia, PaginaLibreria, _PaginaLibreriaState (+19 more)
 
 ### Community 51 - "List"
-Cohesion: 0.17
-Nodes (10): alternative, dopo, formattaTempo, intestazioni, leggi, Motore, mpv, Opzioni (+2 more)
+Cohesion: 0.10
+Nodes (12): alternative, dopo, formattaTempo, intestazioni, leggi, Motore, mpv, Opzioni (+4 more)
 
 ### Community 52 - "comune/lib/src/rust/stremio.dart"
 Cohesion: 0.08
@@ -451,7 +474,7 @@ Cohesion: 0.15
 Nodes (14): create_video_window(), my_application_activate(), my_application_class_init(), my_application_dispose(), my_application_local_command_line(), my_application_shutdown(), my_application_startup(), overlay_destroy_cb() (+6 more)
 
 ### Community 55 - "FlutterWindow"
-Cohesion: 0.08
+Cohesion: 0.10
 Nodes (6): EnableTransparency(), FlutterWindow, channel_, flutter_controller_, project_, video_
 
 ### Community 56 - "tv_test.dart"
@@ -464,26 +487,26 @@ Nodes (14): create_video_window(), my_application_activate(), my_application_cla
 
 ### Community 58 - "addon_test.dart"
 Cohesion: 0.06
-Nodes (27): Ambito, acceso, _addon, addons, aperti, apri, crateApiAddonsStremio, crateApiCanaliStremio (+19 more)
+Nodes (25): acceso, _addon, addons, aperti, apri, crateApiAddonsStremio, crateApiCanaliStremio, crateApiCataloghiStremio (+17 more)
 
 ### Community 59 - "conversione.dart"
 Cohesion: 0.03
 Nodes (64): altezza, avvia, _avvia, _avvio, _bande, _cartella, _chiesto, chiudi (+56 more)
 
 ### Community 60 - ".MessageHandler"
-Cohesion: 0.11
-Nodes (6): wWinMain(), GetCommandLineArguments(), Utf8FromUtf16(), VideoWindow::SyncOverlay(), VideoWindow, overlay_
+Cohesion: 0.15
+Nodes (3): wWinMain(), VideoWindow, overlay_
 
 ### Community 61 - "pagine/servizi.dart"
-Cohesion: 0.05
+Cohesion: 0.09
 Nodes (20): _attesa, _avvia, build, Extension on Servizio, _codice, _Collega, _CollegaState, createState (+12 more)
 
 ### Community 62 - ".MessageHandler"
-Cohesion: 0.12
-Nodes (6): FlutterWindow::OnCreate(), wWinMain(), CreateAndAttachConsole(), VideoWindow::SyncOverlay(), VideoWindow, overlay_
+Cohesion: 0.16
+Nodes (4): FlutterWindow::OnCreate(), VideoWindow::SyncOverlay(), VideoWindow, overlay_
 
 ### Community 63 - "tests/libreria.rs"
-Cohesion: 0.19
+Cohesion: 0.25
 Nodes (6): abbina_solo_quando_e_sicuro(), Banco, continua_propone_l_episodio_dopo(), file_e_cartelle_mancanti(), lista_ed_episodi(), senza_rete_la_scansione_vale_e_poi_riprende()
 
 ### Community 64 - "torrent.dart"
@@ -491,7 +514,7 @@ Cohesion: 0.06
 Nodes (30): _accendi, _acceso, apri, attesa, _base, cartella, _chiedi, chiudi (+22 more)
 
 ### Community 65 - "tests/catalogo.rs"
-Cohesion: 0.23
+Cohesion: 0.18
 Nodes (12): Banco, dettaglio_usa_la_cache_e_resiste_senza_rete(), film(), GIORNO, ok(), ricerca_locale(), riprova_su_429_e_errori_del_server_ma_non_sul_token(), scheda() (+4 more)
 
 ### Community 66 - "scheda.dart"
@@ -500,14 +523,14 @@ Nodes (27): apriOpera, apriScheda, apriVoce, build, createState, d, _elenco, _ep
 
 ### Community 67 - "src/visioni.rs"
 Cohesion: 0.08
-Nodes (23): Archivio, Catalogo, chiavi(), COLONNE, copia_di_sicurezza(), DEL_TITOLO, di_riserva(), dimentica() (+15 more)
+Nodes (24): e_visto(), Archivio, Catalogo, chiavi(), COLONNE, copia_di_sicurezza(), DEL_TITOLO, di_riserva() (+16 more)
 
 ### Community 68 - "servizi/mod.rs"
-Cohesion: 0.07
-Nodes (32): Attesa, cambiato(), Cliente, CodiceAccesso, Credenziali, Fase, Fine, Inizio (+24 more)
+Cohesion: 0.06
+Nodes (38): Attesa, cambiato(), ChiaveVisto, Cliente, CodiceAccesso, Credenziali, Fase, Fine (+30 more)
 
 ### Community 69 - "tv.rs"
-Cohesion: 0.18
+Cohesion: 0.21
 Nodes (14): Banco, canali_inseriti_a_mano(), categoria_e_rimozione_resistono_alla_rilettura(), esportazione_si_reimporta_uguale(), GUIDA, guida_sbagliata_non_toglie_i_canali(), gz(), LISTA (+6 more)
 
 ### Community 70 - "player_desktop/pubspec.yaml"
@@ -516,39 +539,39 @@ Nodes (20): dependencies, cupertino_icons, flutter, material_ui, media_kit, medi
 
 ### Community 71 - "Community 71"
 Cohesion: 0.10
-Nodes (9): (), FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH, FLUTTER_RUST_BRIDGE_CODEGEN_VERSION, frbgen_studio_comune_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(), frbgen_studio_comune_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(), rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(), rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(), wire__crate__api__Studio_aggiungi_lista_tv_impl() (+1 more)
+Nodes (11): vpn_salvata(), (), FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH, FLUTTER_RUST_BRIDGE_CODEGEN_VERSION, frbgen_studio_comune_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(), frbgen_studio_comune_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio(), pde_ffi_dispatcher_sync_impl(), rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStudio() (+3 more)
 
 ### Community 72 - "StatelessWidget"
 Cohesion: 0.03
-Nodes (67): VistaAnteprima, GrigliaTitoli, Locandina, Messaggio, _Segno, PaginaAddon, _SceltaStream, build (+59 more)
+Nodes (59): GrigliaTitoli, Locandina, Messaggio, _Segno, PaginaAddon, build, PaginaFilm, build (+51 more)
 
 ### Community 73 - "aggiornamenti.dart"
 Cohesion: 0.11
 Nodes (16): aggiornabile, Aggiornamento, cercaAggiornamento, impronta, indirizzo, installa, _installer, leggiRelease (+8 more)
 
 ### Community 74 - "api.rs"
-Cohesion: 0.12
-Nodes (16): addons_stremio(), canali_stremio(), cataloghi_stremio(), episodi_stremio(), flussi_stremio(), inizializza(), leggi_addon_stremio(), Riga (+8 more)
+Cohesion: 0.11
+Nodes (17): addons_stremio(), canali_stremio(), cataloghi_stremio(), episodi_stremio(), flussi_stremio(), leggi_addon_stremio(), stato_torrent(), StatoMagnet (+9 more)
 
 ### Community 75 - "dart:io"
-Cohesion: 0.04
-Nodes (35): main, main, main, main, main, main, math_min, main (+27 more)
+Cohesion: 0.05
+Nodes (30): main, main, main, main, main, main, math_min, main (+22 more)
 
 ### Community 76 - "comune/lib/estrattore.dart"
 Cohesion: 0.07
 Nodes (29): _agente, _canPlayFhd, _estraiCookie, _expiresSingolo, _extractMdStream, FlussoEstratto, _gx, indirizzo (+21 more)
 
 ### Community 77 - "modelli.rs"
-Cohesion: 0.10
-Nodes (23): Dettaglio, .MAX_CAST, elenco(), Episodio, EsitoLibreria, Interprete, nomi(), RifOpera (+15 more)
+Cohesion: 0.08
+Nodes (29): Dettaglio, .MAX_CAST, elenco(), Episodio, EsitoLibreria, Immagine, Fotogramma, Poster (+21 more)
 
 ### Community 78 - "_MyApplication"
 Cohesion: 0.13
 Nodes (11): first_frame_cb(), method_call_cb(), my_application_init(), _MyApplication, channel, dart_entrypoint_arguments, fullscreen, overlay_window (+3 more)
 
-### Community 79 - "package:flutter_test/flutter_test.dart"
-Cohesion: 0.06
-Nodes (20): main, apri, canale, chiudi, esito, fatti, ferma, main (+12 more)
+### Community 79 - "app/test/vpn_test.dart"
+Cohesion: 0.10
+Nodes (12): canale, main, _canale, _file, main, _portaLibera, _privataClient, _privataServer (+4 more)
 
 ### Community 80 - "_MyApplication"
 Cohesion: 0.13
@@ -566,29 +589,29 @@ Nodes (26): agente, aggiornataIl, Canale, canali, conGuida, descrizione, dopo, e
 Cohesion: 0.29
 Nodes (11): impostazioni, righe_home, righe_titoli, righe_titoli_titolo, titoli, titoli_ad, titoli_ai, titoli_au (+3 more)
 
-### Community 86 - "Studio"
-Cohesion: 0.11
-Nodes (9): Studio, wire__crate__api__Studio_aggiorna_home_impl(), wire__crate__api__Studio_aggiorna_libreria_impl(), wire__crate__api__Studio_aggiorna_tv_impl(), wire__crate__api__Studio_apri_impl(), wire__crate__api__Studio_continua_a_guardare_impl(), wire__crate__api__Studio_invia_modifiche_impl(), wire__crate__api__Studio_libreria_impl() (+1 more)
+### Community 86 - "MessagePort"
+Cohesion: 0.12
+Nodes (10): apri_magnet(), inizializza(), wire__crate__api__apri_magnet_impl(), wire__crate__api__inizializza_impl(), wire__crate__api__stato_magnet_default_impl(), wire__crate__api__Studio_aggiorna_tv_impl(), wire__crate__api__Studio_continua_a_guardare_impl(), wire__crate__api__Studio_imposta_guida_tv_impl() (+2 more)
 
 ### Community 87 - "re"
 Cohesion: 0.12
 Nodes (10): test_css(), test_v12(), unpack_all(), toBaseN(), unpack_all(), toBaseN(), unpack_all(), toBaseN() (+2 more)
 
 ### Community 88 - "tests/visioni.rs"
-Cohesion: 0.07
-Nodes (37): token_salvato(), blocca(), conserva_e_sostituisce(), Deposito, Memoria, Sistema, elimina(), elimina_breve() (+29 more)
+Cohesion: 0.16
+Nodes (20): Banco, cartella(), correggere_l_abbinamento_sposta_l_attivita(), dallo_stream_al_file_e_ritorno(), due_id_diventano_una_voce(), episodio(), FILM, film() (+12 more)
 
 ### Community 89 - "torrent_test.dart"
-Cohesion: 0.09
-Nodes (12): Torrent, _TorrentFinto, main, _manifesto, diario, _finto, main, n (+4 more)
+Cohesion: 0.12
+Nodes (10): Torrent, _TorrentFinto, main, _manifesto, diario, _finto, main, n (+2 more)
 
 ### Community 90 - "Servizio"
 Cohesion: 0.20
 Nodes (4): wire__crate__api__Studio_annulla_accesso_impl(), wire__crate__api__Studio_attendi_accesso_impl(), wire__crate__api__Studio_collega_impl(), wire__crate__api__Studio_scollega_impl()
 
 ### Community 91 - "MessagePort"
-Cohesion: 0.14
-Nodes (6): wire__crate__api__Studio_abbina_impl(), wire__crate__api__Studio_cataloghi_tmdb_impl(), wire__crate__api__Studio_dettaglio_impl(), wire__crate__api__Studio_imposta_lista_impl(), wire__crate__api__Studio_in_lista_impl(), wire__crate__api__Studio_voci_tmdb_impl()
+Cohesion: 0.13
+Nodes (10): pde_ffi_dispatcher_primary_impl(), wire__crate__api__Studio_abbina_impl(), wire__crate__api__Studio_cataloghi_tmdb_impl(), wire__crate__api__Studio_dettaglio_impl(), wire__crate__api__Studio_imposta_lista_impl(), wire__crate__api__Studio_in_lista_impl(), wire__crate__api__Studio_non_abbinati_impl(), wire__crate__api__Studio_video_di_impl() (+2 more)
 
 ### Community 92 - "app/linux/runner/my_application.h"
 Cohesion: 0.22
@@ -605,6 +628,10 @@ Nodes (25): cancellaAttivita, cancellata, continuaAGuardare, dettaglio, episodi,
 ### Community 95 - "extractor_gx_decoded.js"
 Cohesion: 0.08
 Nodes (29): bytesToB64(), clickaCookies, encodeStream(), EXTRACTORS, extractVidxgo(), HEADERS, _hostCandidates(), _isUprotStickyCaptcha() (+21 more)
+
+### Community 96 - "principale.dart"
+Cohesion: 0.07
+Nodes (20): build, _cerca, createState, _errore, _inCorso, PaginaCerca, _PaginaCercaState, _testo (+12 more)
 
 ### Community 97 - "002.sql"
 Cohesion: 0.39
@@ -651,8 +678,8 @@ Cohesion: 0.08
 Nodes (29): bytesToB64(), clickaCookies, encodeStream(), EXTRACTORS, extractVidxgo(), HEADERS, _hostCandidates(), _isUprotStickyCaptcha() (+21 more)
 
 ### Community 109 - "Map"
-Cohesion: 0.10
-Nodes (17): ApiResponse, code, data, ErrorResponse, main, message, parseApiResponse, processUserPayload (+9 more)
+Cohesion: 0.20
+Nodes (8): dopo, formattaTempo, leggi, Motore, mpv, Opzioni, rapporto, sorgente
 
 ### Community 110 - "buildStremioDeepLink"
 Cohesion: 0.12
@@ -662,13 +689,21 @@ Nodes (22): buildProxyUrl(), buildStremioDeepLink(), _buildUprotDeepLink(), _cli
 Cohesion: 0.17
 Nodes (5): wire__crate__api__Studio_cancella_attivita_impl(), wire__crate__api__Studio_nascondi_impl(), wire__crate__api__Studio_segna_opere_impl(), wire__crate__api__Studio_visione_impl(), wire__crate__api__Studio_visioni_di_impl()
 
+### Community 112 - "comune/lib/vpn.dart"
+Cohesion: 0.05
+Nodes (37): ambiente, android, attesa, cartella, _chiave, _chiudi, clientHttp, collega (+29 more)
+
 ### Community 113 - "crea_server"
 Cohesion: 0.33
 Nodes (7): crea_server(), do_GET(), do_HEAD(), do_POST(), _parti(), _testo(), _video()
 
+### Community 114 - "motore.rs"
+Cohesion: 0.08
+Nodes (9): ATTESA_INIZIO, ATTESA_PEZZO, CODA, MARGINE_DISCO, TESTA, TIPI, TURNO, UPLOAD (+1 more)
+
 ### Community 115 - "app_tv/lib/elementi.dart"
 Cohesion: 0.04
-Nodes (49): alFuoco, altezza, _altezzaVoce, _aspetta, _attesa, _attivo, autofocus, avanzamento (+41 more)
+Nodes (53): alFuoco, altezza, _altezzaVoce, _aspetta, _attesa, _attivo, autofocus, avanzamento (+45 more)
 
 ### Community 116 - "Motore"
 Cohesion: 0.13
@@ -679,12 +714,16 @@ Cohesion: 0.12
 Nodes (22): buildProxyUrl(), buildStremioDeepLink(), _buildUprotDeepLink(), _clickaCookieHeader(), decodeUrlSafeB64(), extractAdn(), _extractDeltabitOrTurbovidClient(), extractDropload() (+14 more)
 
 ### Community 118 - "_"
-Cohesion: 0.03
-Nodes (57): _, addon, _aggiungi, anniDi, anno, _attese, attivi, _canonico (+49 more)
+Cohesion: 0.04
+Nodes (53): _, addon, _aggiungi, anniDi, anno, _attese, attivi, _canonico (+45 more)
 
 ### Community 120 - "buildStremioDeepLink"
 Cohesion: 0.12
 Nodes (22): buildProxyUrl(), buildStremioDeepLink(), _buildUprotDeepLink(), _clickaCookieHeader(), decodeUrlSafeB64(), extractAdn(), _extractDeltabitOrTurbovidClient(), extractDropload() (+14 more)
+
+### Community 121 - "segreti.rs"
+Cohesion: 0.12
+Nodes (17): token_salvato(), blocca(), conserva_e_sostituisce(), Deposito, Memoria, Sistema, elimina(), elimina_breve() (+9 more)
 
 ### Community 122 - "buildStremioDeepLink"
 Cohesion: 0.12
@@ -708,11 +747,11 @@ Nodes (22): buildProxyUrl(), buildStremioDeepLink(), _buildUprotDeepLink(), _cli
 
 ### Community 132 - "app_tv/lib/stato.dart"
 Cohesion: 0.04
-Nodes (47): addon, aggiorna, aggiornamento, aggiungiAddon, _apri, attivitaCambiata, avvia, _cambiaAddon (+39 more)
+Nodes (50): addon, aggiorna, aggiornamento, aggiungiAddon, _apri, attivitaCambiata, avvia, _cambiaAddon (+42 more)
 
 ### Community 155 - "bin/catalogo.rs"
-Cohesion: 0.13
-Nodes (11): esegui(), main(), stampa(), USO, Immagine, Fotogramma, Poster, PosterGrande (+3 more)
+Cohesion: 0.29
+Nodes (4): esegui(), main(), stampa(), USO
 
 ### Community 156 - "src/esplora.rs"
 Cohesion: 0.13
@@ -763,8 +802,8 @@ Cohesion: 0.19
 Nodes (16): callClickaProxy(), _clickaFetchAbs(), _clickaLoadCookies(), _clickaPostAbs(), _clientFollow(), extractClicka(), _fetchHtmlAbs(), _findClickaAdeltaUrl() (+8 more)
 
 ### Community 168 - "comune/lib/attivita.dart"
-Cohesion: 0.04
-Nodes (44): _apertura, _apri, apriStream, build, createState, dispose, _errore, _nodi (+36 more)
+Cohesion: 0.11
+Nodes (17): _addon, _coda, diAddon, diTmdb, _guardato, nomeOpera, opera, Registrazione (+9 more)
 
 ### Community 169 - "extractUprot"
 Cohesion: 0.33
@@ -830,17 +869,25 @@ Nodes (7): _vdDecodeBlocks(), _vdExtractMaster(), _vdLocalFetch(), _vdMasterFrom
 Cohesion: 0.52
 Nodes (7): _vdDecodeBlocks(), _vdExtractMaster(), _vdLocalFetch(), _vdMasterFromPage(), _vdMasterFromTokenUrl(), _vdRefresh(), _vdXorDecode()
 
+### Community 185 - "pagine/stream.dart"
+Cohesion: 0.10
+Nodes (18): _accetta, _apertura, _apri, apriStream, _attesa, build, createState, dispose (+10 more)
+
+### Community 187 - "wWinMain"
+Cohesion: 0.13
+Nodes (7): wWinMain(), CreateAndAttachConsole(), GetCommandLineArguments(), Utf8FromUtf16(), CreateAndAttachConsole(), GetCommandLineArguments(), Utf8FromUtf16()
+
 ### Community 190 - "guarda_test.dart"
 Cohesion: 0.09
 Nodes (19): _Studio, _Studio, _Core, Ponte, completaVisioni, guarda, inizi, main (+11 more)
 
 ### Community 192 - "PlatformGeneralizedUint8ListPtr"
 Cohesion: 0.12
-Nodes (7): pde_ffi_dispatcher_sync_impl(), wire__crate__api__Studio_aggiungi_cartella_impl(), wire__crate__api__Studio_cerca_locale_impl(), wire__crate__api__Studio_immagine_impl(), wire__crate__api__Studio_liste_tv_impl(), wire__crate__api__Studio_sincronizza_impl(), wire__crate__api__token_salvato_impl()
+Nodes (9): ferma_torrent(), wire__crate__api__ferma_torrent_impl(), wire__crate__api__Studio_aggiungi_cartella_impl(), wire__crate__api__Studio_canali_impl(), wire__crate__api__Studio_cartelle_impl(), wire__crate__api__Studio_imposta_gruppi_canale_impl(), wire__crate__api__Studio_liste_tv_impl(), wire__crate__api__Studio_sincronizza_impl() (+1 more)
 
 ### Community 196 - "griglia.dart"
 Cohesion: 0.12
-Nodes (14): _barra, build, colonneGriglia, createState, delegatoGriglia, dispose, _filtra, _filtri (+6 more)
+Nodes (15): _barra, build, colonneGriglia, createState, delegatoGriglia, dispose, _filtra, _filtri (+7 more)
 
 ### Community 197 - "app_tv/pubspec.yaml"
 Cohesion: 0.10
@@ -850,9 +897,13 @@ Nodes (20): dependencies, flutter, flutter_rust_bridge, material_ui, qr_flutter,
 Cohesion: 0.10
 Nodes (19): _addon, _attesa, build, _cambia, _cerca, createState, dispose, _errore (+11 more)
 
+### Community 201 - ".apri"
+Cohesion: 0.24
+Nodes (6): elimina_immagini_vecchie(), Indirizzi, Servizio, Simkl, Trakt, .TUTTI
+
 ### Community 202 - "pde_ffi_dispatcher_primary_impl"
-Cohesion: 0.08
-Nodes (27): conserva_vpn(), Esito, vpn_salvata(), pde_ffi_dispatcher_primary_impl(), wire__crate__api__conserva_vpn_impl(), wire__crate__api__Studio_aggiungi_canale_impl(), wire__crate__api__Studio_canali_impl(), wire__crate__api__Studio_cartelle_impl() (+19 more)
+Cohesion: 0.07
+Nodes (21): conserva_vpn(), Esito, Studio, wire__crate__api__conserva_vpn_impl(), wire__crate__api__Studio_aggiorna_home_impl(), wire__crate__api__Studio_aggiungi_canale_impl(), wire__crate__api__Studio_aggiungi_lista_tv_impl(), wire__crate__api__Studio_completa_visioni_impl() (+13 more)
 
 ### Community 204 - "comune/lib/src/rust/servizi.dart"
 Cohesion: 0.15
@@ -863,8 +914,8 @@ Cohesion: 0.05
 Nodes (32): App, Avvio, build, createHttpClient, createState, dispose, initState, main (+24 more)
 
 ### Community 208 - "telefono.dart"
-Cohesion: 0.09
-Nodes (17): aperto, apri, chiudi, codice, _corpoMassimo, _errori, erroriMassimi, _esegui (+9 more)
+Cohesion: 0.11
+Nodes (15): aperto, apri, chiudi, codice, _corpoMassimo, _errori, erroriMassimi, _esegui (+7 more)
 
 ### Community 209 - "Addon"
 Cohesion: 0.19
@@ -874,17 +925,45 @@ Nodes (17): Addon, canali(), cataloghi(), CatalogoAddon, da_indirizzo(), easystr
 Cohesion: 0.13
 Nodes (14): dependencies, flutter, flutter_rust_bridge, description, dev_dependencies, flutter_lints, flutter_test, environment (+6 more)
 
+### Community 212 - "player_desktop/lib/motore_video.dart"
+Cohesion: 0.11
+Nodes (14): alternaSchermoIntero, apri, _canale, chiudi, controller, metriche, motore, MotoreVideo (+6 more)
+
+### Community 213 - "ponte.dart"
+Cohesion: 0.11
+Nodes (15): _canale, capacita, cartella, durata, errore, esito, EsitoVisione, _fine (+7 more)
+
+### Community 214 - "prove.rs"
+Cohesion: 0.16
+Nodes (6): Annotati, Proxy, proxy(), Sciame, sciame(), tracker()
+
+### Community 215 - "torrent/mod.rs"
+Cohesion: 0.17
+Nodes (8): IMPRONTA, legge_impronta_file_e_tracker(), Magnet, scarta_i_tracker_che_aggirerebbero_il_proxy(), senza_motore_non_c_e_nulla_di_aperto(), stato(), TRACKER, un_indice_strano_non_sceglie_nulla()
+
 ### Community 217 - "tests/esplora.rs"
-Cohesion: 0.42
+Cohesion: 0.32
 Nodes (7): banco(), chiesto(), i_filtri_li_applica_tmdb(), l_elenco_dei_cataloghi_ha_piattaforme_e_generi(), le_voci_arrivano_a_blocchi_di_cento(), oltre_il_limite_di_tmdb_non_si_chiede(), scoperte()
 
 ### Community 219 - "comune/lib/genre.dart"
 Cohesion: 0.33
 Nodes (5): _canonici, _generi, generiCanonici, _giaVisti, _separatori
 
-### Community 221 - "WindowClassRegistrar"
-Cohesion: 0.25
-Nodes (3): WindowClassRegistrar, class_registered_, instance_
+### Community 220 - "main.go"
+Cohesion: 0.15
+Nodes (3): avvia(), main(), trasporto
+
+### Community 221 - "ChangeNotifier"
+Cohesion: 0.29
+Nodes (6): Anteprima, Stato, Trasmissione, StatoTv, _Voci, CaricatoreVoci
+
+### Community 222 - "anteprima_test.dart"
+Cohesion: 0.15
+Nodes (8): apri, canale, chiudi, esito, fatti, ferma, main, video
+
+### Community 223 - "app_tv/lib/torrent.dart"
+Cohesion: 0.17
+Nodes (11): apri, cartella, ferma, motivo, passo, testo, Torrent, _via (+3 more)
 
 ### Community 224 - "app_tv/analysis_options.yaml"
 Cohesion: 0.50
@@ -894,33 +973,69 @@ Nodes (3): analyzer, exclude, include
 Cohesion: 0.50
 Nodes (3): analyzer, exclude, include
 
+### Community 226 - "Titolo"
+Cohesion: 0.17
+Nodes (6): Riga, wire__crate__api__Studio_cerca_impl(), wire__crate__api__Studio_cerca_locale_impl(), wire__crate__api__Studio_home_impl(), wire__crate__api__Studio_libreria_impl(), wire__crate__api__Studio_lista_impl()
+
 ### Community 243 - "cerca_canali"
 Cohesion: 0.33
 Nodes (6): cerca_canali(), encode(), magnet(), VoceCanale, cerca_canali_codifica_il_testo_della_ricerca(), l_anno_da_release_info_non_si_perde()
 
-### Community 244 - "Size"
-Cohesion: 0.50
-Nodes (3): Size, height, width
+### Community 244 - "uno_sciame_finto"
+Cohesion: 0.26
+Nodes (9): apri(), attuale(), chiudi(), ferma(), aspetta(), chiedi(), uno_sciame_finto(), stato() (+1 more)
+
+### Community 245 - "Aperto"
+Cohesion: 0.20
+Nodes (3): Aperto, ATTUALE, FILA
+
+### Community 248 - "lib/stream.dart"
+Cohesion: 0.29
+Nodes (5): adatto, av1, Capacita, ordinaStream, quattroK
+
+### Community 249 - "json_patterns.dart"
+Cohesion: 0.22
+Nodes (9): ApiResponse, code, data, ErrorResponse, main, message, parseApiResponse, processUserPayload (+1 more)
+
+### Community 250 - "Path"
+Cohesion: 0.28
+Nodes (4): scansiona(), Scansione, scegli(), confrontabile()
+
+### Community 251 - "Point"
+Cohesion: 0.21
+Nodes (6): Point, x, y, Size, height, width
+
+### Community 253 - ".rispondi"
+Cohesion: 0.47
+Nodes (4): leggi_intervallo(), leggi_testa(), intervalli(), vuota()
+
+### Community 261 - ".prepara"
+Cohesion: 0.67
+Nodes (3): sceglie_il_video(), scegli(), tipo()
+
+### Community 267 - "cross_platform_paths.dart"
+Cohesion: 0.29
+Nodes (5): computeWebAssetKey, insertContentHash, isCanvasKitWasmAsset, main, toGitPath
 
 ## Knowledge Gaps
-- **2718 isolated node(s):** `tipo`, `titolo`, `righeIniziali`, `_caricatore`, `_filtri` (+2713 more)
-  These have ≤1 connection - possible missing edges. (Counts symbols only; 3436 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **78 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2788 isolated node(s):** `abbina`, `aggiornaHome`, `aggiornaLibreria`, `aggiornaTv`, `aggiungiCanale` (+2783 more)
+  These have ≤1 connection - possible missing edges. (Counts symbols only; 3561 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **86 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Risultato` connect `Archivio` to `stremio/mod.rs`, `Risultato`, `Servizio`, `Tmdb`, `tv/mod.rs`, `pagine/servizi.dart`, `src/visioni.rs`, `servizi/mod.rs`, `tests/visioni.rs`, `stremio.rs`, `bin/catalogo.rs`, `src/esplora.rs`, `Addon`, `cerca_canali`?**
-  _High betweenness centrality (0.060) - this node is a cross-community bridge._
-- **What connects `tipo`, `titolo`, `righeIniziali` to the rest of the system?**
-  _2718 weakly-connected nodes found - possible missing edges._
+- **Why does `_` connect `_` to `frb_generated.io.dart`, `comune/lib/src/rust/api.dart`, `dart:async`, `StatelessWidget`, `dart:io`, `CoreApiImplPlatform`, `CoreWasmModule`, `BaseWire`, `comune/lib/src/rust/servizi.dart`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+- **What connects `abbina`, `aggiornaHome`, `aggiornaLibreria` to the rest of the system?**
+  _2788 weakly-connected nodes found - possible missing edges._
 - **Should `comune/lib/src/rust/frb_generated.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.004454342984409799 - nodes in this community are weakly interconnected._
-- **Why does `()` connect `Community 71` to `SseDecode`, `IntoIntoDart`, `PlayerActivity.kt`, `String?`, `pagine/servizi.dart`, `api.rs`, `Studio`, `Servizio`, `MessagePort`, `Studio`, `PlatformGeneralizedUint8ListPtr`, `pde_ffi_dispatcher_primary_impl`, `.video_di`, `wire__crate__api__Studio_stati_impl`, `wire__crate__api__Studio_registra_impl`?**
-  _High betweenness centrality (0.054) - this node is a cross-community bridge._
+  _Cohesion score 0.004347826086956522 - nodes in this community are weakly interconnected._
+- **Why does `Risultato` connect `Servizio` to `stremio/mod.rs`, `Risultato`, `Archivio`, `nomi.rs`, `Tmdb`, `tv/mod.rs`, `src/visioni.rs`, `servizi/mod.rs`, `segreti.rs`, `stremio.rs`, `src/esplora.rs`, `.apri`, `Addon`, `lib.rs`, `cerca_canali`?**
+  _High betweenness centrality (0.052) - this node is a cross-community bridge._
 - **Should `frb_generated.io.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.00796812749003984 - nodes in this community are weakly interconnected._
-- **Why does `Catalogo` connect `Risultato` to `Archivio`, `Servizio`, `servizi.rs`, `Tmdb`, `tv/mod.rs`, `pagine/servizi.dart`, `tests/libreria.rs`, `tests/catalogo.rs`, `src/visioni.rs`, `servizi/mod.rs`, `tv.rs`, `api.rs`, `Studio`, `tests/visioni.rs`, `bin/catalogo.rs`, `tests/esplora.rs`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+  _Cohesion score 0.007874015748031496 - nodes in this community are weakly interconnected._
+- **Why does `()` connect `Community 71` to `SseDecode`, `IntoIntoDart`, `PlayerActivity.kt`, `api.rs`, `MessagePort`, `Servizio`, `MessagePort`, `Studio`, `wWinMain`, `PlatformGeneralizedUint8ListPtr`, `pde_ffi_dispatcher_primary_impl`, `lib.rs`, `Titolo`, `wire__crate__api__Studio_stati_impl`, `wire__crate__api__Studio_registra_impl`, `wire__crate__api__Studio_aggiorna_libreria_impl`, `wire__crate__api__Studio_segnala_impl`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `_` be split into smaller, more focused modules?**
-  _Cohesion score 0.008032128514056224 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.007936507936507936 - nodes in this community are weakly interconnected._

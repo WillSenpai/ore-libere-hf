@@ -19,8 +19,8 @@ bool adatto(SorgenteStream s, Capacita c) {
       (c.av1 || !_av1.hasMatch(nome));
 }
 
-/// Gli stream apribili, dal più promettente. I torrent qui non ci sono: sulla
-/// TV mancano la VPN e il motore che servono.
+/// Gli stream apribili, dal più promettente. I torrent stanno in fondo: sono
+/// lenti a partire e chiedono la VPN.
 List<SorgenteStream> ordinaStream(List<SorgenteStream> tutti, Capacita c) {
   final web = [
     for (final s in tutti)
@@ -43,5 +43,15 @@ List<SorgenteStream> ordinaStream(List<SorgenteStream> tutti, Capacita c) {
       }
       return a.$4 - b.$4;
     });
-  return [for (final p in posti) web[p.$4]];
+  final torrent = [
+    for (final s in tutti)
+      if (eTorrent(s.url)) s,
+  ];
+  return [
+    for (final p in posti) web[p.$4],
+    for (final s in torrent)
+      if (adatto(s, c)) s,
+    for (final s in torrent)
+      if (!adatto(s, c)) s,
+  ];
 }

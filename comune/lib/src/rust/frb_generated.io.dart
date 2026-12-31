@@ -247,6 +247,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
   Stagione dco_decode_stagione(dynamic raw);
 
   @protected
+  StatoMagnet dco_decode_stato_magnet(dynamic raw);
+
+  @protected
   StatoServizio dco_decode_stato_servizio(dynamic raw);
 
   @protected
@@ -517,6 +520,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   Stagione sse_decode_stagione(SseDeserializer deserializer);
+
+  @protected
+  StatoMagnet sse_decode_stato_magnet(SseDeserializer deserializer);
 
   @protected
   StatoServizio sse_decode_stato_servizio(SseDeserializer deserializer);
@@ -838,6 +844,9 @@ abstract class CoreApiImplPlatform extends BaseApiImpl<CoreWire> {
 
   @protected
   void sse_encode_stagione(Stagione self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stato_magnet(StatoMagnet self, SseSerializer serializer);
 
   @protected
   void sse_encode_stato_servizio(StatoServizio self, SseSerializer serializer);

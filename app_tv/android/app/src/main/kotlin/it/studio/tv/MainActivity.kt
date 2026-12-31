@@ -48,6 +48,7 @@ class MainActivity : FlutterActivity() {
             setMethodCallHandler { chiamata, esito ->
                 when (chiamata.method) {
                     "cartella" -> esito.success(filesDir.path)
+                    "programmi" -> esito.success(applicationInfo.nativeLibraryDir)
                     "capacita" -> esito.success(capacita())
                     "sveglia" -> {
                         val tieni = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -70,6 +71,7 @@ class MainActivity : FlutterActivity() {
                                 .putExtra("titolo", chiamata.argument<String>("titolo"))
                                 .putExtra("lingua", chiamata.argument<String>("lingua"))
                                 .putExtra("inizio", chiamata.argument<Number>("inizio")?.toLong() ?: 0L)
+                                .putExtra("paziente", chiamata.argument<Boolean>("paziente") == true)
                                 .putExtra("intestazioni", intestazioni),
                         )
                         esito.success(null)

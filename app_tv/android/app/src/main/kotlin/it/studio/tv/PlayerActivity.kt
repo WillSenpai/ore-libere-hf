@@ -59,11 +59,13 @@ class PlayerActivity : Activity() {
         val intestazioni = intent.getBundleExtra("intestazioni")
             ?.let { b -> b.keySet().associateWith { b.getString(it).orEmpty() } }.orEmpty()
         val agente = intestazioni.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+        // Un torrent deve ancora scaricare i pezzi: il motore si arrende dopo 90 s.
+        val pazienza = if (intent.getBooleanExtra("paziente", false)) 100_000 else 0
         // Solo rete: una playlist non può far aprire i file della TV.
         val rete = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000)
-            .setReadTimeoutMs(20_000)
+            .setReadTimeoutMs(maxOf(20_000, pazienza))
             .setUserAgent(agente ?: "libmpv")
             .setDefaultRequestProperties(intestazioni.filterKeys { !it.equals("User-Agent", true) })
 
@@ -143,7 +145,7 @@ class PlayerActivity : Activity() {
         player.seekTo(intent.getLongExtra("inizio", 0))
         apri()
         orologio.postDelayed(battito, 10_000)
-        orologio.postDelayed(resa, 40_000)
+        orologio.postDelayed(resa, maxOf(40_000L, pazienza.toLong()))
     }
 
     private fun apri() {

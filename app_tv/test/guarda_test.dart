@@ -48,6 +48,7 @@ class _Ponte implements Ponte {
     required Map<String, String> intestazioni,
     required Duration inizio,
     required _Segui segui,
+    bool paziente = false,
   }) async {
     inizi.add(inizio);
     return copione(segui);

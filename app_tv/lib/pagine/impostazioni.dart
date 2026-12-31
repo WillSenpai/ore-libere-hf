@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:studio_comune/vpn.dart';
 
 import '../elementi.dart';
 import '../stato.dart';
@@ -45,6 +46,25 @@ class PaginaImpostazioni extends StatelessWidget {
     ]);
     if (si == true) stato.togliAddon(a);
   }
+
+  Future<void> _togliVpn(BuildContext context) async {
+    final stato = Ambito.di(context);
+    final si = await scegli(context, 'Togliere la VPN da questa TV?', [
+      (false, 'Annulla'),
+      (true, 'Togli'),
+    ]);
+    if (si == true) await stato.togliVpn();
+  }
+
+  static String _comeVa(StatoTv stato) => switch (stato.vpn.fase) {
+    FaseVpn.collegamento => 'Mi collego…',
+    FaseVpn.collegata => ['Collegata', ?stato.vpn.paese].join(' · '),
+    FaseVpn.errore => stato.vpn.errore ?? 'Non funziona.',
+    FaseVpn.spenta =>
+      stato.preferenze.vpn
+          ? 'Si collega quando apri un torrent.'
+          : 'Scollegata.',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +120,29 @@ class PaginaImpostazioni extends StatelessWidget {
                 ),
               ),
             ),
+        sezione('VPN'),
+        if (!stato.vpnPronta)
+          const Text('Serve solo per i torrent: mandala dal telefono.')
+        else ...[
+          Text(_comeVa(stato)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              Pulsante(
+                stato.vpn.socks == null ? 'Collega' : 'Scollega',
+                icona: Icons.vpn_key_outlined,
+                onTap: () => stato.usaVpn(stato.vpn.socks == null),
+              ),
+              Pulsante(
+                'Togli la VPN',
+                icona: Icons.delete_outline,
+                onTap: () => _togliVpn(context),
+              ),
+            ],
+          ),
+        ],
         sezione('Attività'),
         Align(
           alignment: Alignment.centerLeft,

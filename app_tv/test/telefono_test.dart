@@ -7,6 +7,7 @@ import 'package:studio_tv/telefono.dart';
 void main() {
   final chiavi = <String>[];
   final addon = <String>[];
+  final vpn = <String>[];
   late ServerTelefono server;
 
   Future<(int, String)> chiedi(
@@ -28,6 +29,7 @@ void main() {
   setUp(() async {
     chiavi.clear();
     addon.clear();
+    vpn.clear();
     server = await ServerTelefono.apri(
       durata: const Duration(seconds: 2),
       usaChiave: (t) async {
@@ -39,6 +41,10 @@ void main() {
         return 'Prova';
       },
       addon: () => [('Mio', 'https://host.it/SEGRETO/manifest')],
+      importaVpn: (t) async {
+        if (!t.startsWith('[Interface]')) throw 'Non è un file WireGuard.';
+        vpn.add(t);
+      },
       cambiato: () {},
     );
   });
@@ -110,6 +116,27 @@ void main() {
     expect(testo, contains('host.it'));
     expect(testo, isNot(contains('SEGRETO')));
     expect(testo, isNot(contains('buona')));
+  });
+
+  test('la VPN arriva intera e non si rilegge più', () async {
+    const file = '[Interface]\nPrivateKey = PRIVATA\n';
+    var (stato, testo) = await chiedi(
+      '/${server.codice}/vpn',
+      corpo: {'valore': file},
+    );
+    expect((stato, jsonDecode(testo)['ok']), (200, true));
+    expect(testo, isNot(contains('PRIVATA')));
+    expect(vpn.single, file.trim());
+    (_, testo) = await chiedi('/${server.codice}', metodo: 'GET');
+    expect(testo, isNot(contains('PRIVATA')));
+    (_, testo) = await chiedi(
+      '/${server.codice}/vpn',
+      corpo: {'valore': 'altro'},
+    );
+    expect(jsonDecode(testo)['ok'], isFalse);
+    (stato, _) = await chiedi('/xxxxxxxx/vpn', corpo: {'valore': file});
+    expect(stato, 404);
+    expect(vpn, hasLength(1));
   });
 
   test('dopo un po’ si chiude da solo', () async {

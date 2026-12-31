@@ -13,6 +13,7 @@ import 'stremio.dart';
 import 'tv.dart';
 
 // These functions are ignored because they are not marked as `pub`: `testo`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_receiver_is_total_eq`, `clone`, `eq`, `fmt`
 
 /// Token salvato in precedenza, se c'è.
 Future<String?> tokenSalvato({required String cartellaDati}) =>
@@ -75,6 +76,25 @@ Future<List<EpisodioAddon>> episodiStremio({
   required Addon addon,
   required String id,
 }) => Core.instance.api.crateApiEpisodiStremio(addon: addon, id: id);
+
+/// Comincia a scaricare il video di un magnet e dà il link locale da aprire
+/// quando [`stato_torrent`] lo dice pronto. `proxy` è il SOCKS5 locale della
+/// VPN ("127.0.0.1:porta"); senza, il traffico esce con l'indirizzo di casa. I
+/// file stanno in una sottocartella di `cartella`, che si svuota ogni volta.
+Future<String> apriMagnet({
+  required String magnet,
+  String? proxy,
+  required String cartella,
+}) => Core.instance.api.crateApiApriMagnet(
+  magnet: magnet,
+  proxy: proxy,
+  cartella: cartella,
+);
+
+Future<StatoMagnet> statoTorrent() => Core.instance.api.crateApiStatoTorrent();
+
+/// Smette di scaricare e inviare, e cancella i file.
+Future<void> fermaTorrent() => Core.instance.api.crateApiFermaTorrent();
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Studio>>
 abstract class Studio implements RustOpaqueInterface {
@@ -282,4 +302,53 @@ class Riga {
           id == other.id &&
           nome == other.nome &&
           titoli == other.titoli;
+}
+
+/// Che cosa sta facendo il motore torrent.
+class StatoMagnet {
+  final bool attivo;
+
+  /// Si sa che cosa contiene.
+  final bool trovato;
+
+  /// L'inizio è arrivato: il player può partire.
+  final bool pronto;
+  final int utenti;
+
+  /// Byte al secondo.
+  final int velocita;
+  final String? errore;
+
+  const StatoMagnet({
+    required this.attivo,
+    required this.trovato,
+    required this.pronto,
+    required this.utenti,
+    required this.velocita,
+    this.errore,
+  });
+
+  static Future<StatoMagnet> default_() =>
+      Core.instance.api.crateApiStatoMagnetDefault();
+
+  @override
+  int get hashCode =>
+      attivo.hashCode ^
+      trovato.hashCode ^
+      pronto.hashCode ^
+      utenti.hashCode ^
+      velocita.hashCode ^
+      errore.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StatoMagnet &&
+          runtimeType == other.runtimeType &&
+          attivo == other.attivo &&
+          trovato == other.trovato &&
+          pronto == other.pronto &&
+          utenti == other.utenti &&
+          velocita == other.velocita &&
+          errore == other.errore;
 }

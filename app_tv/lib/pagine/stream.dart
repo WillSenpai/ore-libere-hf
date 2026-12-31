@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:studio_comune/attivita.dart';
 import 'package:studio_comune/core.dart';
+import 'package:studio_comune/flusso.dart';
 
 import '../elementi.dart';
 import '../stato.dart';
@@ -28,8 +29,23 @@ class _PaginaStreamState extends State<PaginaStream> {
   int? _apertura;
   String? _errore;
 
+  /// A che punto è il torrent che si sta aprendo.
+  String? _attesa;
+  bool _nascosta = false;
+  late final _vista = AppLifecycleListener(
+    onHide: () => _nascosta = true,
+    onShow: () => _nascosta = false,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _vista;
+  }
+
   @override
   void dispose() {
+    _vista.dispose();
     for (final n in _nodi.values) {
       n.dispose();
     }
@@ -37,13 +53,24 @@ class _PaginaStreamState extends State<PaginaStream> {
   }
 
   /// Apre lo stream [scelto]; se non va passa da solo ai successivi, poi a
-  /// quelli prima. Con Indietro ci si ferma.
+  /// quelli prima. Con Indietro ci si ferma. Un torrent si apre solo se lo si
+  /// sceglie, e se non va si resta lì a leggere perché.
   Future<void> _apri(List<SorgenteStream> tutti, int scelto) async {
     if (_apertura != null) return;
     final stato = Ambito.di(context);
+    final torrent = eTorrent(tutti[scelto].url);
+    if (torrent && !await _accetta(stato)) return;
+    if (!mounted) return;
     setState(() => _errore = null);
-    for (var n = 0; n < tutti.length; n++) {
-      final i = (scelto + n) % tutti.length;
+    final giro = [
+      scelto,
+      if (!torrent)
+        for (var n = 1; n < tutti.length; n++)
+          if ((scelto + n) % tutti.length case final i
+              when !eTorrent(tutti[i].url))
+            i,
+    ];
+    for (final (n, i) in giro.indexed) {
       setState(() => _apertura = i);
       _nodi[i]?.requestFocus();
       String? errore;
@@ -52,7 +79,11 @@ class _PaginaStreamState extends State<PaginaStream> {
         final esito = await stato.guarda(
           widget.opera,
           tutti[i],
-          ancora: () => mounted,
+          // Col tasto Home non si continua a scaricare di nascosto.
+          ancora: () => mounted && !(torrent && _nascosta),
+          segui: (testo) {
+            if (mounted) setState(() => _attesa = testo);
+          },
         );
         if (!mounted) return;
         if (esito == 'finito') return Navigator.pop(context);
@@ -63,8 +94,9 @@ class _PaginaStreamState extends State<PaginaStream> {
         errore = e is String ? e : 'Il video non si apre: $e';
       }
       if (!mounted) return;
+      _attesa = null;
       if (errore == null) return setState(() => _apertura = null);
-      final altre = insisti && n + 1 < tutti.length;
+      final altre = insisti && n + 1 < giro.length;
       setState(() {
         _errore = altre
             ? '$errore Provo la sorgente successiva…'
@@ -75,6 +107,21 @@ class _PaginaStreamState extends State<PaginaStream> {
       });
       if (!altre) return;
     }
+  }
+
+  Future<bool> _accetta(StatoTv stato) async {
+    if (stato.preferenze.torrentAccettati) return true;
+    final si = await scegli(
+      context,
+      'Un torrent arriva da altri utenti e, mentre lo guardi, ne invii dei '
+      'pezzi ad altri. Studio lo fa solo attraverso la VPN: se cade, si ferma. '
+      'Chi gestisce la VPN può comunque saperlo. Il file si cancella quando '
+      'chiudi il video. Usalo solo per titoli che hai il diritto di vedere e '
+      'condividere.',
+      [(false, 'Annulla'), (true, 'Ho capito, apri')],
+    );
+    if (si == true) stato.preferenze.torrentAccettati = true;
+    return si == true;
   }
 
   @override
@@ -167,6 +214,8 @@ class _PaginaStreamState extends State<PaginaStream> {
                       maxLines: 4,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if (_apertura == i && _attesa != null)
+                      Text(_attesa!, style: const TextStyle(color: oro)),
                     if (!adatta)
                       const Text(
                         'Potrebbe non funzionare su questa TV',

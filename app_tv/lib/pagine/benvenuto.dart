@@ -105,6 +105,7 @@ class _DalTelefonoState extends State<DalTelefono> {
         usaChiave: stato.usaChiave,
         aggiungiAddon: stato.aggiungiAddon,
         addon: () => [for (final a in stato.preferenze.addon) (a.nome, a.base)],
+        importaVpn: stato.importaVpn,
         cambiato: () {
           if (!mounted) return;
           setState(() {});
@@ -183,7 +184,8 @@ class _DalTelefonoState extends State<DalTelefono> {
                 const Text(
                   'Inquadra il codice con il telefono, collegato alla stessa '
                   'rete Wi-Fi. Nella pagina che si apre incolla la chiave TMDB '
-                  'e gli indirizzi dei tuoi addon.',
+                  'e gli indirizzi dei tuoi addon. La VPN serve solo per i '
+                  'torrent.',
                 ),
                 if (aperto && indirizzo != null)
                   Text(
@@ -196,6 +198,7 @@ class _DalTelefonoState extends State<DalTelefono> {
                         ? '✓ Chiave TMDB salvata'
                         : 'Chiave TMDB: manca',
                     'Addon tuoi: ${stato.preferenze.addon.length}',
+                    if (stato.vpnPronta) '✓ VPN salvata',
                   ].join('   ·   '),
                 ),
                 if (_errore != null)

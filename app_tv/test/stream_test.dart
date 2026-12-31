@@ -25,7 +25,7 @@ void main() {
     for (final x in ordinaStream(v, c)) x.nome,
   ];
 
-  test('restano solo gli stream web', () {
+  test('restano gli stream apribili, con i torrent in fondo', () {
     expect(
       nomi([
         s('torrent', url: 'magnet:?xt=urn:btih:abc', hash: 'abc'),
@@ -34,7 +34,7 @@ void main() {
         s('buono'),
         s('fuori', fuori: 'https://h/p'),
       ], potente),
-      ['buono', 'fuori'],
+      ['buono', 'fuori', 'torrent'],
     );
   });
 
