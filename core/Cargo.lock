@@ -3103,7 +3103,6 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
 name = "studio_core"
 version = "1.4.0"
 dependencies = [
- "anyhow",
  "flate2",
  "flutter_rust_bridge",
  "fs4",

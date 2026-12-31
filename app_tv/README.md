@@ -28,7 +28,8 @@ DNS e non va usata insieme su un altro dispositivo.
   resto dell'app funziona e i torrent chiedono la VPN.
 - **Motore** (`core/src/torrent/`): c'è solo se il core si compila con
   `--features torrent`; Windows usa il suo. Tutto passa dal SOCKS5: niente DHT,
-  porte aperte o tracker UDP. Il file si cancella alla chiusura.
+  connessioni in arrivo o tracker UDP. La libreria apre comunque un socket UDP
+  per i tracker, che resta inutilizzato. Il file si cancella alla chiusura.
 - **Limiti**: il video deve stare sul disco della TV lasciando 500 MB liberi.
 
 Per provare: `cargo test --features torrent` in `core/` (uno sciame finto

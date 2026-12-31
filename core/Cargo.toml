@@ -11,10 +11,9 @@ crate-type = ["rlib", "cdylib"]
 
 [features]
 # Il motore torrent: serve solo alla TV, Windows ne ha uno suo.
-torrent = ["dep:anyhow", "dep:fs4", "dep:librqbit", "dep:rand", "dep:tokio-util", "tokio/io-util", "tokio/net", "tokio/sync"]
+torrent = ["dep:fs4", "dep:librqbit", "dep:rand", "dep:tokio-util", "tokio/io-util", "tokio/net", "tokio/sync"]
 
 [dependencies]
-anyhow = { version = "1", optional = true }
 flutter_rust_bridge = "=2.13.0"
 flate2 = "1"
 fs4 = { version = "0.13", default-features = false, features = ["sync"], optional = true }
