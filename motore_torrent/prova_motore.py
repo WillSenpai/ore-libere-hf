@@ -127,6 +127,30 @@ class Semplici(unittest.TestCase):
         with self.assertRaises(ValueError):
             st.leggi_intervallo("bytes=10-", 10)
 
+    def test_solo_video_veri(self):
+        ts = b"G" + bytes(187)
+        for si in [
+            b"\x1aE\xdf\xa3" + bytes(900),
+            bytes([0, 0, 0, 32]) + b"ftypisom" + bytes(900),
+            b"RIFF\0\0\0\0AVI LIST" + bytes(900),
+            bytes.fromhex("3026b2758e66cf11") + bytes(900),
+            bytes.fromhex("000001ba") + bytes(900),
+            ts * 4,
+            (bytes(4) + ts) * 4,
+        ]:
+            self.assertTrue(st.e_video(si), si[:12])
+        for no in [
+            b"#EXTM3U\nhttp://a/b.ts\n".ljust(1024),
+            b"<?xml version='1.0'?><MPD>".ljust(1024),
+            b"ffconcat version 1.0\nfile http://a\n".ljust(1024),
+            b"[playlist]\nFile1=http://a".ljust(1024),
+            b"# mpv EDL v0\nhttp://a".ljust(1024),
+            b"GG http://a".ljust(1024),
+            b"RIFF\0\0\0\0WAVE" + bytes(900),
+            b"",
+        ]:
+            self.assertFalse(st.e_video(no), no[:12])
+
     def test_senza_proxy_non_parte(self):
         for no in ["", "127.0.0.1:0", "10.0.0.1:80", "esempio.it:80"]:
             with self.assertRaises(st.Errore):
@@ -139,7 +163,9 @@ class Sciame(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.t, ignore_errors=True)
         origine = self.t / "origine" / "Serie"
         origine.mkdir(parents=True)
-        self.dati = [os.urandom(9_000_001), os.urandom(12_345_678)]
+        inizio = b"\x1aE\xdf\xa3"
+        self.dati = [inizio + os.urandom(8_999_997), inizio + os.urandom(12_345_674)]
+        (origine / "finto.mkv").write_bytes(b"#EXTM3U\nhttp://127.0.0.1/a.ts\n" * 20_000)
         (origine / "e1.mkv").write_bytes(self.dati[0])
         (origine / "e2.mkv").write_bytes(self.dati[1])
         (origine / "leggimi.txt").write_bytes(b"x" * 100)
@@ -234,6 +260,18 @@ class Sciame(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as e:
             self.chiama(self.apri("leggimi.txt"))
         self.assertEqual(e.exception.code, 504)
+
+    def test_playlist_travestita_da_video(self):
+        link = self.apri("finto.mkv")
+        for testa in [{}, {"Range": "bytes=5000-5999"}]:
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                self.chiama(link, **testa)
+            self.assertEqual(e.exception.code, 504)
+            self.assertNotIn(b"EXTM3U", e.exception.read())
+        self.assertIn("non è un video", json.load(self.chiama("/stato"))["errore"])
+        # Il motore resta buono per il prossimo.
+        with self.chiama(self.apri("e1.mkv"), Range="bytes=0-9") as r:
+            self.assertEqual(r.read(), self.dati[0][:10])
 
     def test_chiusura_con_studio(self):
         link = self.apri()

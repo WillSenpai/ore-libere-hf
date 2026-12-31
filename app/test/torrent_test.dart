@@ -113,6 +113,19 @@ void main() {
     expect(righe().where((r) => r.startsWith('acceso')).last, contains(':2222'));
   }, testOn: 'windows');
 
+  test('riconosce il link del motore, che va aperto solo come video', () {
+    expect(delMotore('http://127.0.0.1:5000/aB-_9/video/12'), isTrue);
+    for (final no in [
+      'http://127.0.0.1:5000/aB/video/12/lista.m3u8',
+      'http://127.0.0.1:5000/video/12',
+      'http://esempio.it/a/video/12',
+      r'C:\film\video\12',
+      '',
+    ]) {
+      expect(delMotore(no), isFalse, reason: no);
+    }
+  });
+
   test('un torrent non arriva mai al player come indirizzo', () async {
     const s = SorgenteStream(
       addon: 'a',

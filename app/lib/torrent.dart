@@ -14,6 +14,14 @@ const vpnCaduta =
     'La VPN si è scollegata: il torrent è stato fermato. '
     'Ricollegala nelle Impostazioni e riprova.';
 
+/// Vero se [indirizzo] è un link del motore. Si apre solo come video: gli
+/// indirizzi scritti in una playlist si aprirebbero fuori dalla VPN.
+bool delMotore(String indirizzo) =>
+    RegExp(r'^http://127\.0\.0\.1:\d+/[\w-]+/video/\d+$').hasMatch(indirizzo);
+
+/// I formati di FFmpeg ammessi per quei link.
+const formatiVideo = 'matroska,mov,avi,asf,mpeg,mpegts';
+
 class StatoTorrent {
   const StatoTorrent({
     this.trovato = false,

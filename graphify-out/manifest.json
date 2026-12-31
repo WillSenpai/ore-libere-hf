@@ -72,9 +72,9 @@
     "semantic_hash": "9894675fcb2c7e5ad3004e4f46b17049"
   },
   "app/lib/motore_video.dart": {
-    "mtime": 1798718522.493834,
-    "seen": 1798718830.953886,
-    "ast_hash": "fa708c681c6b17c84bad0213567840dc",
+    "mtime": 1798737205.1683908,
+    "seen": 1798737598.1638606,
+    "ast_hash": "88fcfbbff014ad51b73e470bd80e1354",
     "semantic_hash": ""
   },
   "app/lib/opzioni.dart": {
@@ -270,9 +270,9 @@
     "semantic_hash": "326a85d68857137fdfe8698a0c071baf"
   },
   "app/pubspec.yaml": {
-    "mtime": 1798721281.7558067,
-    "seen": 1798722059.8264828,
-    "ast_hash": "3825abd299ddbd0684f2beb50ee6a0b0",
+    "mtime": 1798737176.4659894,
+    "seen": 1798737598.1693382,
+    "ast_hash": "fdde270e45d24670d17f7da08461de34",
     "semantic_hash": ""
   },
   "app/strumenti/prova_installer.ps1": {
@@ -1026,9 +1026,9 @@
     "semantic_hash": ""
   },
   "app/lib/conversione.dart": {
-    "mtime": 1798722325.9884622,
-    "seen": 1798725012.7204418,
-    "ast_hash": "54c34310abb8e101b7ac1f60522c25ab",
+    "mtime": 1798737205.1972375,
+    "seen": 1798737598.1627812,
+    "ast_hash": "b8be96c72fc4f878e47e0e9f81b9ce14",
     "semantic_hash": ""
   },
   "app/lib/genre.dart": {
@@ -3168,9 +3168,9 @@
     "semantic_hash": ""
   },
   "app/lib/torrent.dart": {
-    "mtime": 1798703682.2653058,
-    "seen": 1798705766.9692588,
-    "ast_hash": "db7d95d266f38f09e719fd13aee5c87d",
+    "mtime": 1798737176.4639823,
+    "seen": 1798737598.1682124,
+    "ast_hash": "e611f0b3f244e20f406431a54a728257",
     "semantic_hash": ""
   },
   "app/strumenti/torrent.ps1": {
@@ -3180,21 +3180,21 @@
     "semantic_hash": ""
   },
   "app/test/torrent_test.dart": {
-    "mtime": 1798681603.8405528,
-    "seen": 1798682933.2968314,
-    "ast_hash": "12af79f0fcfaa07eacec91795bb9d82e",
+    "mtime": 1798737152.793317,
+    "seen": 1798737598.1721942,
+    "ast_hash": "b88f6f5f9492911e0de8e576d7f04b9a",
     "semantic_hash": ""
   },
   "motore_torrent/prova_motore.py": {
-    "mtime": 1798682813.8007662,
-    "seen": 1798682933.3067863,
-    "ast_hash": "c0563a4e414d6bdccacc53c777b15770",
+    "mtime": 1798737152.7462726,
+    "seen": 1798737598.191949,
+    "ast_hash": "83501187cbd604b5b1177b2ad8142d41",
     "semantic_hash": ""
   },
   "motore_torrent/studio_torrent.py": {
-    "mtime": 1798681545.8422873,
-    "seen": 1798682933.3067892,
-    "ast_hash": "71546010a509f917f870128b00e8e022",
+    "mtime": 1798737176.4629767,
+    "seen": 1798737598.191952,
+    "ast_hash": "64bbb900e3dcb72d75a9ca014135e43d",
     "semantic_hash": ""
   },
   "motore_torrent/LICENZE.txt": {
@@ -3216,8 +3216,8 @@
     "semantic_hash": ""
   },
   "app_tv/android/app/build.gradle.kts": {
-    "mtime": 1798726493.647565,
-    "seen": 1798726655.261742,
+    "mtime": 1798736652.5870976,
+    "seen": 1798737598.174953,
     "ast_hash": "659b52b3ae3d4489dd28fa7407c05af3",
     "semantic_hash": ""
   },

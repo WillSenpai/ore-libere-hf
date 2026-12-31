@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 
 import 'controllo.dart' show agentePredefinito;
+import 'torrent.dart' show delMotore, formatiVideo;
 
 /// Che cosa fare quando il video non ha le proporzioni dello schermo.
 enum Formato { originale, riempi, allunga }
@@ -262,6 +263,7 @@ class Convertitore {
     return [
       // Una playlist non deve poter leggere i file del PC.
       ...['-protocol_whitelist', 'http,https,tcp,tls,crypto'],
+      if (delMotore(o.indirizzo)) ...['-format_whitelist', formatiVideo],
       ...['-user_agent', agente],
       if (righe.isNotEmpty) ...['-headers', '$righe'],
       ...['-i', o.indirizzo],

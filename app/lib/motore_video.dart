@@ -7,6 +7,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import 'controllo.dart' show agentePredefinito, indirizzoEffettivo;
 import 'opzioni.dart';
+import 'torrent.dart' show delMotore, formatiVideo;
 
 /// Un solo player mpv, con l'uscita video scelta da [Motore].
 class MotoreVideo {
@@ -56,11 +57,14 @@ class MotoreVideo {
   /// Decide se FFmpeg può leggere file. media_kit lo permette sempre, ma così
   /// una playlist in rete aprirebbe file del PC e cartelle di rete, a cui
   /// Windows manda le credenziali: solo i video della libreria possono.
-  Future<void> _limita({required bool rete}) => _mpv.setProperty(
+  /// Con [soloVideo] valgono solo [formatiVideo] e i sottotitoli aggiunti.
+  Future<void> _limita({required bool rete, bool soloVideo = false}) =>
+      _mpv.setProperty(
     'demuxer-lavf-o',
     'seg_max_retry=5,strict=experimental,allowed_extensions=ALL,'
         'protocol_whitelist=[udp,rtp,tcp,tls,data,http,https,crypto'
-        '${rete ? '' : ',file'}]',
+        '${rete ? '' : ',file'}]'
+        '${soloVideo ? ',format_whitelist=[$formatiVideo,srt,ass,webvtt]' : ''}',
   );
 
   Future<void> prepara() async {
@@ -141,7 +145,10 @@ class MotoreVideo {
     _percento = da == null ? percento : null;
     // media_kit risolve i percorsi relativi rispetto alla cartella temporanea.
     final file = File(sorgente);
-    await _limita(rete: rete || !file.existsSync());
+    await _limita(
+      rete: rete || !file.existsSync(),
+      soloVideo: delMotore(sorgente),
+    );
     await player.open(
       Media(
         file.existsSync() ? file.absolute.path : sorgente,

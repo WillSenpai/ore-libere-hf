@@ -103,6 +103,18 @@ def leggi_intervallo(testo: str | None, totale: int) -> tuple[int, int] | None:
     return inizio, fine
 
 
+def e_video(inizio: bytes) -> bool:
+    """Vero se il file comincia come un video. Una playlist con il nome di un
+    video farebbe aprire al player i suoi indirizzi, fuori dalla VPN."""
+    return (
+        inizio.startswith((b"\x1aE\xdf\xa3", b"\x30\x26\xb2\x75", b"\0\0\1\xba", b"\0\0\1\xb3"))
+        or inizio[4:8] in (b"ftyp", b"moov", b"mdat", b"free", b"skip", b"wide")
+        or (inizio[:4] == b"RIFF" and inizio[8:12] == b"AVI ")
+        # MPEG-TS: un pacchetto ogni 188 byte, 192 nei .m2ts.
+        or any(inizio[da::passo][:4] == b"GGGG" for da, passo in ((0, 188), (4, 192)))
+    )
+
+
 def impostazioni(proxy: str) -> dict:
     host, _, porta = proxy.rpartition(":")
     if host != "127.0.0.1" or not porta.isdigit() or not 0 < int(porta) < 65536:
@@ -166,6 +178,7 @@ class Motore:
         self.file = -1
         self.errore: str | None = None
         self._scelto: int | None = None
+        self._verificato = -1
         self._vivo = True
         self._avvisi = threading.Thread(target=self._ascolta, daemon=True)
         self._avvisi.start()
@@ -322,6 +335,30 @@ class Motore:
                 time.sleep(0.05)
         raise Errore("Il download si è fermato.")
 
+    def verifica(self, turno: int, interrotto) -> None:
+        """Aspetta l'inizio del file e accetta solo un video."""
+        if self._verificato == turno:
+            return
+        with self._blocco:
+            if turno != self.turno or self.info is None:
+                raise Errore("Interrotto.")
+            f, lungo = self.info.layout(), self.info.piece_length()
+            base, resta = f.file_offset(self.file), min(1024, f.file_size(self.file))
+        self.punta(turno, 0, True)
+        inizio = b""
+        while len(inizio) < resta:
+            indice, da = divmod(base + len(inizio), lungo)
+            parte = self.pezzo(turno, indice, interrotto)[da : da + resta - len(inizio)]
+            if not parte:
+                raise Errore("Pezzo incompleto.")
+            inizio += parte
+        with self._blocco:
+            if turno != self.turno:
+                raise Errore("Interrotto.")
+            if not e_video(inizio):
+                raise self._fallisce("Il file di questo torrent non è un video.")
+            self._verificato = turno
+
     def stato(self) -> dict:
         with self._blocco:
             if self.handle is None:
@@ -406,6 +443,7 @@ def crea_server(motore: Motore, segreto: str) -> ThreadingHTTPServer:
                 return self._testo(410, {})
             try:
                 nome, totale = motore.aspetta_file(turno, self._interrotto)
+                motore.verifica(turno, self._interrotto)
             except Errore as e:
                 self.close_connection = True
                 return self._testo(504, {"errore": str(e)})
