@@ -123,7 +123,7 @@ class RigaContinua extends StatelessWidget {
             nome: 'Continua a guardare',
             numero: voci.length,
             larghezza: 280,
-            altezza: 206,
+            altezza: 158,
             elemento: (i) => _Continua(voci[i]),
           ),
   );
@@ -190,6 +190,7 @@ class _Continua extends StatelessWidget {
         ],
       ),
       titolo: voce.titolo.titolo,
+      sopra: true,
       sottotitolo: [
         ripresa || sigla == null ? 'Riprendi' : 'Prossimo episodio',
         ?sigla,

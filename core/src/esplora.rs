@@ -130,7 +130,7 @@ impl Tmdb {
             let n = n.to_string();
             let mut query: Vec<_> = query.iter().map(|(k, v)| (*k, v.as_str())).collect();
             query.push(("page", &n));
-            self.leggi(&percorso, &query).await
+            self.leggi_titoli(&percorso, &query).await
         };
         // La prima dice quante sono: le altre si chiedono solo se esistono.
         let inizio = pagina(prima).await?;

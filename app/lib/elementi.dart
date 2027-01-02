@@ -185,6 +185,7 @@ class Riquadro extends StatefulWidget {
     this.avanzamento,
     this.visto = false,
     this.rimasti,
+    this.sopra = false,
     required this.onTap,
     this.suPresenza,
   });
@@ -197,6 +198,10 @@ class Riquadro extends StatefulWidget {
 
   /// Episodi usciti e non ancora visti.
   final int? rimasti;
+
+  /// Il nome sta sopra l'immagine, in basso, e si legge tutto; altrimenti sta
+  /// sotto, su una riga.
+  final bool sopra;
   final VoidCallback onTap;
 
   /// Il mouse o la tastiera arrivano sul riquadro, o se ne vanno.
@@ -259,36 +264,76 @@ class _RiquadroState extends State<Riquadro> {
                         alignment: Alignment.topRight,
                         child: _Segno(widget.visto ? null : _mancano),
                       ),
-                    if (widget.avanzamento != null)
-                      Align(
-                        alignment: Alignment.bottomCenter,
-                        child: LinearProgressIndicator(
-                          value: widget.avanzamento,
-                          minHeight: 5,
-                        ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (widget.sopra) _nome(tema.textTheme),
+                          if (widget.avanzamento != null)
+                            LinearProgressIndicator(
+                              value: widget.avanzamento,
+                              minHeight: 5,
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              widget.titolo,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tema.textTheme.bodyMedium,
-            ),
-            Text(
-              widget.sottotitolo ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: tema.textTheme.bodySmall?.copyWith(color: tema.hintColor),
-            ),
+            if (!widget.sopra) ...[
+              const SizedBox(height: 8),
+              Text(
+                widget.titolo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tema.textTheme.bodyMedium,
+              ),
+              Text(
+                widget.sottotitolo ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tema.textTheme.bodySmall?.copyWith(
+                  color: tema.hintColor,
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
+
+  static const _ombra = [Shadow(blurRadius: 3)];
+
+  Widget _nome(TextTheme testi) => Container(
+    width: double.infinity,
+    color: Colors.black.withValues(alpha: 0.5),
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.titolo,
+          style: testi.bodySmall?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+            // Su una locandina chiara il nero a metà non basta.
+            shadows: _ombra,
+          ),
+        ),
+        if (widget.sottotitolo case final testo? when testo.isNotEmpty)
+          Text(
+            testo,
+            style: testi.labelSmall?.copyWith(
+              color: Colors.white,
+              shadows: _ombra,
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// Spunta per ciò che si è visto, o quanti episodi mancano.
@@ -327,7 +372,9 @@ class Locandina extends StatelessWidget {
   const Locandina(this.titolo, {super.key, this.onTap});
 
   static const larghezza = 140.0;
-  static const altezza = 245.0;
+
+  /// Le locandine sono in 2:3: così si vedono intere.
+  static const altezza = larghezza * 1.5;
 
   final Titolo titolo;
   final VoidCallback? onTap;
@@ -348,6 +395,7 @@ class Locandina extends StatelessWidget {
       avanzamento: segno?.avanzamento,
       visto: segno?.visto ?? false,
       rimasti: segno?.rimasti,
+      sopra: true,
       onTap: onTap ?? () => apriDettaglio(context, titolo),
     );
   }
@@ -368,7 +416,7 @@ class GrigliaTitoli extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(margine, 8, margine, margine),
     gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
       maxCrossAxisExtent: Locandina.larghezza + 20,
-      mainAxisExtent: Locandina.altezza,
+      childAspectRatio: 2 / 3,
       crossAxisSpacing: 16,
       mainAxisSpacing: 20,
     ),

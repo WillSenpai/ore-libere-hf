@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:studio/attivita.dart';
@@ -201,6 +202,48 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byIcon(Icons.check), findsNWidgets(2));
     expect(find.text('3'), findsNothing);
+  });
+
+  testWidgets('il titolo si vede tutto, anche se è lungo', (t) async {
+    final lungo = 'Borat - Studio culturale sull\'America ' * 2 + 'a beneficio';
+    await apri(
+      t,
+      Row(
+        children: [
+          SizedBox(
+            width: Locandina.larghezza,
+            height: Locandina.altezza,
+            child: Locandina(
+              Titolo(
+                tipo: Tipo.film,
+                tmdbId: 9,
+                titolo: lungo,
+                titoloOriginale: lungo,
+                trama: '',
+                anno: 2006,
+                voto: 0,
+                popolarita: 0,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: Locandina.larghezza,
+            height: Locandina.altezza,
+            child: VoceAddonCard(
+              VoceFonte(VoceCanale(id: 'tmdb:9', nome: lungo, generi: []), 'A'),
+              tipo: 'movie',
+            ),
+          ),
+        ],
+      ),
+    );
+    expect(t.takeException(), isNull);
+    expect(find.text(lungo), findsNWidgets(2));
+    for (final e in find.text(lungo).evaluate()) {
+      final testo = e.renderObject! as RenderParagraph;
+      expect(testo.didExceedMaxLines, isFalse);
+      expect(testo.size.height, greaterThan(60));
+    }
   });
 
   testWidgets('Continua a guardare: una riga sola, e si può togliere', (

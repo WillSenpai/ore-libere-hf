@@ -136,3 +136,77 @@ async fn l_elenco_dei_cataloghi_ha_piattaforme_e_generi() {
     assert!(!nomi.contains(&"Discovery+"));
     assert_eq!(cataloghi[0].generi, ["Azione", "Dramma"]);
 }
+
+/// Due titoli senza traduzione, e uno in alfabeto latino che resta com'è.
+fn pagina_mista(lingua: &str) -> Value {
+    let inglese = lingua == "en-US";
+    let t = |id: i64, lingua: &str, originale: &str, en: &str| {
+        json!({"id": id, "title": if inglese { en } else { originale },
+               "original_title": originale, "original_language": lingua})
+    };
+    let mut elenco = vec![
+        t(1, "ja", "ゼルダの伝説", "The Legend of Zelda"),
+        t(2, "es", "Élite", "Elite"),
+        t(3, "ko", "실종느와르 M", "Missing Noir M"),
+    ];
+    if inglese {
+        elenco.reverse();
+    }
+    json!({"results": elenco, "total_pages": 1})
+}
+
+async fn banco_misto(inglese: bool) -> (MockServer, Catalogo) {
+    let server = MockServer::start().await;
+    Mock::given(path("/genre/movie/list"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"genres": []})))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(move |r: &Request| {
+            let lingua = chiesto(r, "language").unwrap();
+            if lingua == "en-US" && !inglese {
+                return ResponseTemplate::new(400);
+            }
+            let pagina = pagina_mista(&lingua);
+            let corpo = match r.url.path() {
+                "/movie/1" => pagina["results"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|t| t["id"] == 1)
+                    .unwrap()
+                    .clone(),
+                _ => pagina,
+            };
+            ResponseTemplate::new(200).set_body_json(corpo)
+        })
+        .mount(&server)
+        .await;
+    let tmdb = Tmdb::con_base(&server.uri(), "segreto", "it-IT").unwrap();
+    (server, Catalogo::in_memoria(tmdb, || 0).unwrap())
+}
+
+async fn nomi(c: &Catalogo) -> Vec<String> {
+    let voci = c.voci_tmdb(Tipo::Film, "tutti", None, None, 0).await;
+    voci.unwrap().into_iter().filter_map(|v| v.nome).collect()
+}
+
+#[tokio::test]
+async fn senza_traduzione_un_altro_alfabeto_diventa_inglese() {
+    let (_server, c) = banco_misto(true).await;
+    assert_eq!(
+        nomi(&c).await,
+        ["The Legend of Zelda", "Élite", "Missing Noir M"]
+    );
+    let scheda = c.dettaglio(Tipo::Film, 1).await.unwrap().titolo;
+    assert_eq!(scheda.titolo, "The Legend of Zelda");
+    assert_eq!(scheda.titolo_originale, "ゼルダの伝説");
+}
+
+#[tokio::test]
+async fn senza_titoli_inglesi_restano_gli_originali() {
+    let (_server, c) = banco_misto(false).await;
+    assert_eq!(nomi(&c).await, ["ゼルダの伝説", "Élite", "실종느와르 M"]);
+    let scheda = c.dettaglio(Tipo::Film, 1).await.unwrap().titolo;
+    assert_eq!(scheda.titolo, "ゼルダの伝説");
+}

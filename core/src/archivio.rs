@@ -82,6 +82,25 @@ impl Archivio {
         Ok(tx.commit()?)
     }
 
+    /// Invecchia fino a `il` i titoli non tradotti in un altro alfabeto, e fa
+    /// scadere le righe della Home: al prossimo aggiornamento si riscaricano.
+    pub fn rinnova_illeggibili(&mut self, il: i64) -> Risultato<()> {
+        let tx = self.db.transaction()?;
+        let titoli: Vec<(i64, String)> = tx
+            .prepare("SELECT id, titolo FROM titoli WHERE titolo = titolo_originale")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        for (id, _) in titoli.iter().filter(|t| crate::tmdb::altro_alfabeto(&t.1)) {
+            tx.execute(
+                "UPDATE titoli SET aggiornato_il = min(aggiornato_il, ?2),
+                                   dettagli_il = min(dettagli_il, ?2) WHERE id = ?1",
+                params![id, il],
+            )?;
+        }
+        tx.execute("UPDATE righe_home SET aggiornata_il = NULL", [])?;
+        Ok(tx.commit()?)
+    }
+
     pub fn elimina_scaduti(&self, ora: i64) -> Risultato<usize> {
         let limite = ora - ETA_MASSIMA;
         // Una lista può rinfrescare il titolo ma non la scheda: scadono separate.
@@ -552,4 +571,42 @@ fn titolo(r: &Row) -> rusqlite::Result<Titolo> {
         voto: r.get(8)?,
         popolarita: r.get(9)?,
     })
+}
+
+#[cfg(test)]
+mod prove {
+    use super::*;
+
+    #[test]
+    fn si_rinnovano_solo_i_titoli_illeggibili() {
+        let mut a = Archivio::in_memoria().unwrap();
+        let t = |id, titolo: &str, originale: &str| Titolo {
+            tipo: Tipo::Film,
+            tmdb_id: id,
+            titolo: titolo.into(),
+            titolo_originale: originale.into(),
+            anno: None,
+            trama: String::new(),
+            poster: None,
+            sfondo: None,
+            voto: 0.0,
+            popolarita: 0.0,
+        };
+        let titoli = [
+            t(1, "실종느와르 M", "실종느와르 M"),
+            t(2, "Élite", "Élite"),
+            t(3, "La città incantata", "千と千尋の神隠し"),
+        ];
+        a.salva_titoli(&titoli, 1000).unwrap();
+        a.rinnova_illeggibili(400).unwrap();
+        let date: Vec<i64> = a
+            .db
+            .prepare("SELECT aggiornato_il FROM titoli ORDER BY tmdb_id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(date, [400, 1000, 1000]);
+    }
 }

@@ -144,7 +144,7 @@ class _GrigliaVociState extends State<GrigliaVoci> {
           sliver: SliverGrid.builder(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: colonne,
-              childAspectRatio: 0.66,
+              childAspectRatio: 2 / 3,
               mainAxisSpacing: 20,
               crossAxisSpacing: 16,
             ),
@@ -368,6 +368,7 @@ class _VoceAddonCardState extends State<VoceAddonCard> {
       avanzamento: segno?.avanzamento,
       visto: segno?.visto ?? false,
       rimasti: segno?.rimasti,
+      sopra: true,
       titolo: widget.voce.voce.nome ?? 'Senza titolo',
       immagine: Stack(
         fit: StackFit.expand,

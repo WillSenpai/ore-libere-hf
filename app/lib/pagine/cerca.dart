@@ -129,7 +129,7 @@ class _PaginaCercaState extends State<PaginaCerca> {
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: Locandina.larghezza + 20,
-                          mainAxisExtent: Locandina.altezza,
+                          childAspectRatio: 2 / 3,
                           crossAxisSpacing: 16,
                           mainAxisSpacing: 20,
                         ),

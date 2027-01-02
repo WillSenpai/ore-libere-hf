@@ -14,6 +14,7 @@ use tokio::sync::OnceCell;
 use crate::{Errore, Risultato, Sorgente, Tipo, Titolo};
 
 const TENTATIVI: u32 = 4;
+const INGLESE: &str = "en-US";
 const ATTESA_MASSIMA: Duration = Duration::from_secs(30);
 
 /// Client dell'API v3 di TMDB, con limite di richieste e nuovi tentativi.
@@ -88,14 +89,14 @@ impl Tmdb {
     pub(crate) async fn elenco(&self, sorgente: &Sorgente) -> Risultato<Vec<Titolo>> {
         match sorgente {
             Sorgente::Tendenze => {
-                let v = self.leggi("/trending/all/week", &[]).await?;
+                let v = self.leggi_titoli("/trending/all/week", &[]).await?;
                 Ok(risultati(&v, None))
             }
             Sorgente::Scopri { tipo, filtri } => {
                 let mut query = vec![("include_adult", "false")];
                 query.extend(filtri.iter().map(|(k, v)| (k.as_str(), v.as_str())));
                 let v = self
-                    .leggi(&format!("/discover/{}", tipo.tmdb()), &query)
+                    .leggi_titoli(&format!("/discover/{}", tipo.tmdb()), &query)
                     .await?;
                 Ok(risultati(&v, Some(*tipo)))
             }
@@ -104,7 +105,8 @@ impl Tmdb {
 
     pub(crate) async fn cerca(&self, testo: &str) -> Risultato<Vec<Titolo>> {
         let query = [("query", testo), ("include_adult", "false")];
-        Ok(risultati(&self.leggi("/search/multi", &query).await?, None))
+        let v = self.leggi_titoli("/search/multi", &query).await?;
+        Ok(risultati(&v, None))
     }
 
     /// Ricerca di un solo tipo, usata per abbinare i file.
@@ -155,17 +157,69 @@ impl Tmdb {
         // Molti trailer esistono solo in inglese o senza lingua.
         let codice = self.lingua.split('-').next().unwrap_or("en");
         let video = format!("{codice},en,null");
-        self.leggi(
-            &format!("/{}/{id}", tipo.tmdb()),
-            &[
-                (
-                    "append_to_response",
-                    "credits,external_ids,videos,watch/providers",
-                ),
-                ("include_video_language", &video),
-            ],
-        )
-        .await
+        let percorso = format!("/{}/{id}", tipo.tmdb());
+        let mut scheda = self
+            .leggi(
+                &percorso,
+                &[
+                    (
+                        "append_to_response",
+                        "credits,external_ids,videos,watch/providers",
+                    ),
+                    ("include_video_language", &video),
+                ],
+            )
+            .await?;
+        if self.illeggibile(&scheda)
+            && let Ok(inglese) = self.leggi_in(INGLESE, &percorso, &[]).await
+        {
+            sostituisci_titolo(&mut scheda, &inglese);
+        }
+        Ok(scheda)
+    }
+
+    /// Come [`Tmdb::leggi`], per un elenco di titoli. Se manca la traduzione
+    /// TMDB dà il titolo originale: quando è in un altro alfabeto si usa quello
+    /// inglese, che almeno si legge.
+    pub(crate) async fn leggi_titoli(
+        &self,
+        percorso: &str,
+        query: &[(&str, &str)],
+    ) -> Risultato<Value> {
+        let mut v = self.leggi(percorso, query).await?;
+        let Some(elenco) = v["results"].as_array_mut() else {
+            return Ok(v);
+        };
+        if !elenco.iter().any(|t| self.illeggibile(t)) {
+            return Ok(v);
+        }
+        // Senza i titoli inglesi l'elenco vale comunque.
+        if let Ok(inglese) = self.leggi_in(INGLESE, percorso, query).await {
+            for t in elenco.iter_mut().filter(|t| self.illeggibile(t)) {
+                let suo = inglese["results"].as_array().and_then(|e| {
+                    e.iter()
+                        .find(|i| i["id"] == t["id"] && i["media_type"] == t["media_type"])
+                });
+                if let Some(suo) = suo {
+                    sostituisci_titolo(t, suo);
+                }
+            }
+        }
+        Ok(v)
+    }
+
+    /// Il titolo non è tradotto ed è scritto in un altro alfabeto.
+    fn illeggibile(&self, v: &Value) -> bool {
+        let lingua = self.lingua.split('-').next();
+        v["original_language"]
+            .as_str()
+            .is_some_and(|l| Some(l) != lingua)
+            && [("title", "original_title"), ("name", "original_name")]
+                .iter()
+                .any(|(t, o)| {
+                    v[t].as_str()
+                        .is_some_and(|t| v[o] == t && altro_alfabeto(t))
+                })
     }
 
     pub(crate) async fn generi(&self, tipo: Tipo) -> Risultato<&[(i64, String)]> {
@@ -187,6 +241,15 @@ impl Tmdb {
     }
 
     pub(crate) async fn leggi(&self, percorso: &str, query: &[(&str, &str)]) -> Risultato<Value> {
+        self.leggi_in(&self.lingua, percorso, query).await
+    }
+
+    async fn leggi_in(
+        &self,
+        lingua: &str,
+        percorso: &str,
+        query: &[(&str, &str)],
+    ) -> Risultato<Value> {
         let url = format!("{}{percorso}", self.base);
         let mut tentativo = 0;
         loop {
@@ -195,7 +258,7 @@ impl Tmdb {
             let esito = self
                 .http
                 .get(&url)
-                .query(&[("language", self.lingua.as_str())])
+                .query(&[("language", lingua)])
                 .query(query)
                 .send()
                 .await;
@@ -235,6 +298,22 @@ fn progressiva(tentativo: u32) -> Duration {
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0, |d| d.subsec_nanos() % 250);
     Duration::from_millis(250 * 2u64.pow(tentativo - 1) + u64::from(casuale))
+}
+
+/// C'è almeno una lettera che non è latina.
+pub(crate) fn altro_alfabeto(testo: &str) -> bool {
+    testo
+        .chars()
+        .any(|c| c.is_alphabetic() && !matches!(c, '\0'..='\u{24f}' | '\u{1e00}'..='\u{1eff}'))
+}
+
+/// Il titolo originale resta: serve alla ricerca.
+fn sostituisci_titolo(v: &mut Value, inglese: &Value) {
+    for campo in ["title", "name"] {
+        if v[campo].is_string() && inglese[campo].as_str().is_some_and(|t| !t.is_empty()) {
+            v[campo] = inglese[campo].clone();
+        }
+    }
 }
 
 fn risultati(v: &Value, tipo: Option<Tipo>) -> Vec<Titolo> {

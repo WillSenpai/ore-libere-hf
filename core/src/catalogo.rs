@@ -115,6 +115,11 @@ impl Catalogo {
             }
             archivio.imposta("righe_iniziali", "1")?;
         }
+        // Una volta sola: i titoli salvati in altri alfabeti si riscaricano.
+        if archivio.impostazione("titoli_leggibili")?.is_none() {
+            archivio.rinnova_illeggibili(ora() - TTL_LIBRERIA - 1)?;
+            archivio.imposta("titoli_leggibili", "1")?;
+        }
         // La prima volta porta nelle visioni i punti già salvati sui file.
         archivio.allinea_visioni()?;
         Ok(Self {

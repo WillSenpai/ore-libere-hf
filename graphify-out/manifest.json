@@ -48,9 +48,9 @@
     "semantic_hash": ""
   },
   "app/lib/elementi.dart": {
-    "mtime": 1798673375.398378,
-    "seen": 1798674839.0849535,
-    "ast_hash": "80c932ef3ea62b256d905a1404214644",
+    "mtime": 1798882469.69269,
+    "seen": 1798898675.6496177,
+    "ast_hash": "a9e558d5d7a20a41dc46cf0bccd83e2b",
     "semantic_hash": ""
   },
   "app/lib/estrattore.dart": {
@@ -96,9 +96,9 @@
     "semantic_hash": "d6a254ebf7ae13fd711ddeb94045ba6f"
   },
   "app/lib/pagine/cerca.dart": {
-    "mtime": 1798654933.2622595,
-    "seen": 1798655729.4735534,
-    "ast_hash": "69b5b01ad74c659f9141c57b94bef8e0",
+    "mtime": 1798881798.5233216,
+    "seen": 1798898675.6510613,
+    "ast_hash": "62113b33b771758be867a9b2c7b61b8d",
     "semantic_hash": ""
   },
   "app/lib/pagine/dettaglio.dart": {
@@ -114,9 +114,9 @@
     "semantic_hash": "b553dd9e64c1b9be3373766d78862e55"
   },
   "app/lib/pagine/home.dart": {
-    "mtime": 1798673376.4207094,
-    "seen": 1798674839.0866632,
-    "ast_hash": "c94fd74a6e386aac623a323392b43bae",
+    "mtime": 1798881798.5233216,
+    "seen": 1798898675.6513758,
+    "ast_hash": "01b4124542627f9bbb74edc2224ff9ef",
     "semantic_hash": ""
   },
   "app/lib/pagine/impostazioni.dart": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "app/lib/pagine/scoperta.dart": {
-    "mtime": 1798721253.6396222,
-    "seen": 1798722059.8221586,
-    "ast_hash": "d7793a58b3d97e8f45647c5ffc69d546",
+    "mtime": 1798881798.524826,
+    "seen": 1798898675.6518745,
+    "ast_hash": "cca95012861872efca17a46b0d9ec3a2",
     "semantic_hash": ""
   },
   "app/lib/pagine/serie_tv.dart": {
@@ -270,9 +270,9 @@
     "semantic_hash": "326a85d68857137fdfe8698a0c071baf"
   },
   "app/pubspec.yaml": {
-    "mtime": 1798737176.4659894,
-    "seen": 1798737598.1693382,
-    "ast_hash": "fdde270e45d24670d17f7da08461de34",
+    "mtime": 1798893358.8250854,
+    "seen": 1798898675.6555002,
+    "ast_hash": "a422ca9b79e7318b9165d723eaaa44a7",
     "semantic_hash": ""
   },
   "app/strumenti/prova_installer.ps1": {
@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "core/src/archivio.rs": {
-    "mtime": 1798673119.3065646,
-    "seen": 1798674839.0950413,
-    "ast_hash": "2ebcfb71e4f09afa206090894788da9a",
+    "mtime": 1798881321.1055152,
+    "seen": 1798881654.256805,
+    "ast_hash": "75399e763c57bb075088c4903fe94985",
     "semantic_hash": ""
   },
   "core/src/bin/catalogo.rs": {
@@ -474,9 +474,9 @@
     "semantic_hash": "a96161aef8824b57441811ec7e758486"
   },
   "core/src/catalogo.rs": {
-    "mtime": 1798720268.3058288,
-    "seen": 1798721078.5796554,
-    "ast_hash": "427831800feab58644fd3de2ea99b919",
+    "mtime": 1798881290.8348432,
+    "seen": 1798881654.2569692,
+    "ast_hash": "96f2acc0f42cdcf2cd7a292dc2e3d63e",
     "semantic_hash": ""
   },
   "core/src/errore.rs": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "core/src/tmdb.rs": {
-    "mtime": 1798720238.607567,
-    "seen": 1798721078.5814338,
-    "ast_hash": "e63c016074e4cd0ae74cd2ce3ef50c0f",
+    "mtime": 1798881439.1545494,
+    "seen": 1798881654.2590585,
+    "ast_hash": "c4cd90ecd0b2f27648d4184ff3c317f8",
     "semantic_hash": ""
   },
   "core/src/tv/guida.rs": {
@@ -3144,9 +3144,9 @@
     "semantic_hash": ""
   },
   "app/test/attivita_test.dart": {
-    "mtime": 1798673502.5045228,
-    "seen": 1798674839.0907323,
-    "ast_hash": "0c8c789aa73a26c66156e4e568cd5f18",
+    "mtime": 1798882469.69269,
+    "seen": 1798898675.6573665,
+    "ast_hash": "33641239c6e2c1bb5ccbdaeb3a023004",
     "semantic_hash": ""
   },
   "core/src/visioni.rs": {
@@ -3546,15 +3546,15 @@
     "semantic_hash": ""
   },
   "core/src/esplora.rs": {
-    "mtime": 1798720831.8026993,
-    "seen": 1798721078.5798197,
-    "ast_hash": "5c4e231ad8a2f0cc0c73152377408dbc",
+    "mtime": 1798881290.8338442,
+    "seen": 1798881654.2571275,
+    "ast_hash": "ee5b37b2bd113133d49e6ee3badd091b",
     "semantic_hash": ""
   },
   "core/tests/esplora.rs": {
-    "mtime": 1798720831.8036969,
-    "seen": 1798721078.5825222,
-    "ast_hash": "1707101b5b55ee84d7c760c1c2d02f45",
+    "mtime": 1798881290.923834,
+    "seen": 1798881654.2603214,
+    "ast_hash": "7bb4bbdff28a65bf20d2dcae872ae6b6",
     "semantic_hash": ""
   },
   "app_tv/lib/torrent.dart": {
